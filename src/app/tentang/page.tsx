@@ -17,7 +17,7 @@ import { PageShell } from "@/components/public/page-shell";
 import { ShareButton } from "@/components/public/share-save";
 import { SiteIdentityCard } from "@/components/public/site-identity-card";
 import { SiteColophon } from "@/components/public/site-colophon";
-import { Card } from "@/components/ui/card";
+import { Card, cardClass } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
 import { CountUp } from "@/components/ui/count-up";
 import { MemberCard } from "@/components/public/member-card";
@@ -229,7 +229,8 @@ export default async function TentangPage() {
           <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3">
             <MotionLink
               href="/buat"
-              className="motion-pressable glass-well rounded-2xl p-3.5 transition-colors hover:bg-white/40 dark:hover:bg-white/10"
+              data-depth-tilt
+              className={cardClass("interactive", "p-4")}
             >
               <p className="font-display text-sm font-bold">Kirim Pin Galeri</p>
               <p className="text-muted mt-0.5 text-xs leading-relaxed">
@@ -238,7 +239,8 @@ export default async function TentangPage() {
             </MotionLink>
             <MotionLink
               href="/pesan"
-              className="motion-pressable glass-well rounded-2xl p-3.5 transition-colors hover:bg-white/40 dark:hover:bg-white/10"
+              data-depth-tilt
+              className={cardClass("interactive", "p-4")}
             >
               <p className="font-display text-sm font-bold">Tulis Pesan &amp; Songfess</p>
               <p className="text-muted mt-0.5 text-xs leading-relaxed">
@@ -247,7 +249,8 @@ export default async function TentangPage() {
             </MotionLink>
             <MotionLink
               href="/kilas-balik"
-              className="motion-pressable glass-well rounded-2xl p-3.5 transition-colors hover:bg-white/40 dark:hover:bg-white/10"
+              data-depth-tilt
+              className={cardClass("interactive", "p-4")}
             >
               <p className="font-display text-sm font-bold">Jelajahi Kilas Balik</p>
               <p className="text-muted mt-0.5 text-xs leading-relaxed">
@@ -284,10 +287,10 @@ export default async function TentangPage() {
               ))}
 
               {settings.contact_email && (
-                <div className="flex items-center justify-between gap-3">
+                <div className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]">
                   <a
                     href={`mailto:${settings.contact_email}`}
-                    className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+                    className="flex min-w-0 flex-1 items-center gap-3"
                   >
                     <ContactIcon icon={<Mail className="h-4 w-4" />} />
                     <ContactText label="Email" value={settings.contact_email} />
@@ -302,10 +305,10 @@ export default async function TentangPage() {
               )}
 
               {settings.contact_phone && (
-                <div className="flex items-center justify-between gap-3">
+                <div className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]">
                   <a
                     href={toTelHref(settings.contact_phone)}
-                    className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+                    className="flex min-w-0 flex-1 items-center gap-3"
                   >
                     <ContactIcon icon={<Phone className="h-4 w-4" />} />
                     <ContactText
@@ -323,12 +326,12 @@ export default async function TentangPage() {
               )}
 
               {settings.contact_address && (
-                <div className="flex items-center justify-between gap-3">
+                <div className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]">
                   <a
                     href={eventMapsUrl(settings.contact_address)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+                    className="flex min-w-0 flex-1 items-center gap-3"
                   >
                     <ContactIcon icon={<MapPin className="h-4 w-4" />} />
                     <ContactText

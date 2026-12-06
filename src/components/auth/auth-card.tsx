@@ -29,11 +29,11 @@ export function AuthCard({
     <MotionPage profile="present" className="w-full sm:max-w-[27rem]">
       <section
         aria-labelledby="auth-title"
-        className="sheet-panel rounded-t-[2rem] px-5 pt-6 pb-[calc(1.5rem+var(--safe-bottom))] sm:rounded-[2rem] sm:p-8"
+        className="sheet-panel relative rounded-t-[2rem] px-5 pt-6 pb-[calc(1.5rem+var(--safe-bottom))] sm:rounded-[2rem] sm:p-8"
       >
         <div className="motion-blur-in flex items-center gap-3">
           <span className="avatar-ring motion-ring-spin shrink-0 rounded-full p-[2.5px]">
-            <span className="bg-bg block rounded-full p-[2px]">
+            <span className="block rounded-full bg-white/85 p-[2px] backdrop-blur-sm dark:bg-black/60">
               <SiteLogo name={siteName} url={logoUrl} size={44} />
             </span>
           </span>

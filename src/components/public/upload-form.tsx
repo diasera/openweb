@@ -9,6 +9,8 @@ import {
   GroupLabel,
   groupedInputClass,
 } from "@/components/ui/grouped-field";
+import { IconPlate } from "@/components/ui/icon-plate";
+import { LiquidBanner } from "@/components/ui/liquid-banner";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { MenuGroup } from "@/components/ui/menu-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
@@ -179,7 +181,7 @@ export function UploadForm() {
 
   return (
     <>
-      <form ref={formRef} onSubmit={onSubmit} className="space-y-6 pb-4">
+      <form ref={formRef} onSubmit={onSubmit} className="space-y-6 pb-8">
         <MediaComposer
           drafts={drafts}
           activeIndex={activeIndex}
@@ -260,9 +262,9 @@ export function UploadForm() {
           />
         </section>
 
-        <MenuGroup className="scroll-mb-28">
+        <MenuGroup className="scroll-mb-32">
           <ToggleRow
-            icon={<MessageCircle className="size-5" aria-hidden="true" />}
+            icon={<IconPlate icon={MessageCircle} size="sm" className="bg-tone-blue text-white" />}
             label="Izinkan komentar"
             description="Pengunjung dapat berkomentar setelah pin tampil."
             checked={allowComments}
@@ -272,42 +274,45 @@ export function UploadForm() {
         </MenuGroup>
 
         {note && (
-          <p
-            className={cn("px-1 text-footnote", state === "error" ? "text-danger" : "text-success")}
+          <LiquidBanner
+            tone={state === "error" ? "danger" : "success"}
             role={state === "error" ? "alert" : "status"}
+            className="text-footnote font-medium"
           >
             {note}
-          </p>
+          </LiquidBanner>
         )}
 
-        <div className="safe-bottom sticky bottom-0 z-20 -mx-4 mt-4 bg-linear-to-t from-bg via-bg/92 to-transparent px-4 pt-5">
-          <Button
-            type="submit"
-            size="lg"
-            variant={!drafts.ready && !busy && state !== "sent" ? "glass" : "primary"}
-            disabled={busy || state === "sent" || !drafts.ready}
-            className={cn(
-              "relative w-full overflow-hidden",
-              // Progres dan status terkirim tetap pekat meski tombol terkunci.
-              (busy || state === "sent") && "disabled:opacity-100",
-              !drafts.ready && !busy && state !== "sent" && "text-muted disabled:opacity-90",
-              state === "sent" && "bg-success",
-            )}
-          >
-            {busy && (
-              <span
-                aria-hidden="true"
-                className={cn(styles.submitFill, "absolute inset-0 bg-white/20")}
-                style={{ transform: `scaleX(${state === "saving" ? 1 : uploads.overallProgress / 100})` }}
-              />
-            )}
-            <span className="relative flex items-center gap-2" aria-live="polite">
-              {state === "sent" && (
-                <CircleCheck className="animate-control-pop size-5" aria-hidden="true" />
+        <div className="sticky bottom-[calc(0.75rem+var(--safe-bottom))] z-20 mt-4">
+          <div className="glass rounded-full p-1.5 shadow-elevated">
+            <Button
+              type="submit"
+              size="lg"
+              variant={!drafts.ready && !busy && state !== "sent" ? "glass" : "primary"}
+              disabled={busy || state === "sent" || !drafts.ready}
+              className={cn(
+                "relative w-full overflow-hidden",
+                // Progres dan status terkirim tetap pekat meski tombol terkunci.
+                (busy || state === "sent") && "disabled:opacity-100",
+                !drafts.ready && !busy && state !== "sent" && "border-0 bg-transparent text-muted shadow-none disabled:opacity-85",
+                state === "sent" && "bg-success",
               )}
-              {submitLabel}
-            </span>
-          </Button>
+            >
+              {busy && (
+                <span
+                  aria-hidden="true"
+                  className={cn(styles.submitFill, "absolute inset-0 bg-white/20")}
+                  style={{ transform: `scaleX(${state === "saving" ? 1 : uploads.overallProgress / 100})` }}
+                />
+              )}
+              <span className="relative flex items-center gap-2" aria-live="polite">
+                {state === "sent" && (
+                  <CircleCheck className="animate-control-pop size-5" aria-hidden="true" />
+                )}
+                {submitLabel}
+              </span>
+            </Button>
+          </div>
         </div>
       </form>
 

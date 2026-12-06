@@ -39,9 +39,18 @@
   z-index: 3;
 }
 
-/* Level intensitas — dari permukaan netral ke aksen utama pekat. */
+.cellScrubbed {
+  transform: scale(1.38);
+  box-shadow:
+    0 0 0 1.5px rgb(255 255 255 / 0.85),
+    0 0 10px rgb(var(--primary) / 0.55);
+  z-index: 4;
+}
+
+/* Level intensitas — sumur kaca transparan ke aksen utama bercahaya. */
 .heat0 {
-  background-color: rgb(var(--surface-2));
+  background-color: rgb(var(--foreground) / 0.065);
+  box-shadow: inset 0 0 0 0.5px rgb(var(--foreground) / 0.06);
 }
 .heat1 {
   background-color: rgb(var(--primary) / 0.3);

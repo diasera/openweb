@@ -28,6 +28,9 @@ import { KineticWords, MotionLink, blurDelay, listReveal } from "@/components/mo
 import { PageShell } from "@/components/public/page-shell";
 import { Avatar } from "@/components/ui/avatar";
 import { cardClass } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { IconPlate } from "@/components/ui/icon-plate";
+import { LiquidBanner } from "@/components/ui/liquid-banner";
 import { MediaPreview } from "@/components/ui/media-preview";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -246,21 +249,20 @@ export function AdminDashboard({
         </section>
 
         {!clientIpDetected && (
-          <div
+          <LiquidBanner
+            tone="warning"
             role="status"
-            className="border-warning/30 bg-warning/10 flex gap-3 rounded-2xl border p-4"
+            icon={<TriangleAlert className="size-5" aria-hidden="true" />}
+            className="p-4"
           >
-            <TriangleAlert className="text-warning mt-0.5 size-5 shrink-0" aria-hidden="true" />
-            <div className="text-sm">
-              <p className="font-semibold">IP pengunjung tidak terdeteksi</p>
-              <p className="text-muted mt-1">
-                Setel <code className="font-mono text-xs">TRUSTED_PROXY</code> sesuai
-                proxy server (cloudflare, x-real-ip, atau x-forwarded-for). Tanpa itu,
-                batas permintaan berlaku bersama untuk semua pengunjung dan blokir IP
-                tidak berfungsi.
-              </p>
-            </div>
-          </div>
+            <p className="font-semibold">IP pengunjung tidak terdeteksi</p>
+            <p className="text-muted mt-1">
+              Setel <code className="font-mono text-xs">TRUSTED_PROXY</code> sesuai
+              proxy server (cloudflare, x-real-ip, atau x-forwarded-for). Tanpa itu,
+              batas permintaan berlaku bersama untuk semua pengunjung dan blokir IP
+              tidak berfungsi.
+            </p>
+          </LiquidBanner>
         )}
 
         {/* ---- Checklist Kesiapan Situs (otomatis hilang bila 100% siap) --- */}
@@ -371,6 +373,7 @@ export function AdminDashboard({
                       key={item.href}
                       href={item.href}
                       data-spotlight
+                      data-depth-tilt
                       className={cardClass(
                         "interactive",
                         "animate-rise group border-primary/25 flex items-center gap-4 p-4 sm:p-5",
@@ -471,7 +474,7 @@ export function AdminDashboard({
                         className="motion-media-image"
                       />
                       <span className="media-tint" aria-hidden="true" />
-                      <span className="absolute inset-x-1.5 bottom-1.5 truncate rounded-full bg-black/45 px-2 py-0.5 text-caption2 font-semibold text-white backdrop-blur">
+                      <span className="media-badge absolute inset-x-1.5 bottom-1.5 truncate rounded-full px-2 py-0.5 text-caption2 font-semibold">
                         <RelativeTime iso={item.created_at} />
                       </span>
                     </MotionLink>
@@ -561,9 +564,7 @@ export function AdminDashboard({
                 "group text-danger flex w-full items-center gap-3 p-4 text-left",
               )}
             >
-              <span className="bg-danger/10 grid size-10 place-items-center rounded-xl">
-                <LogOut className="size-5" aria-hidden="true" />
-              </span>
+              <IconPlate icon={LogOut} size="md" className="bg-tone-red text-white" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">Keluar</span>
                 <span className="text-muted block truncate text-caption1">Akhiri sesi admin</span>
@@ -589,6 +590,7 @@ function FeatureCard({
     <MotionLink
       href={adminFeatureHref(feature)}
       data-spotlight
+      data-depth-tilt
       className={cardClass(
         "interactive",
         "group relative flex h-full min-h-40 flex-col justify-between overflow-hidden p-4 sm:p-5",
@@ -608,17 +610,13 @@ function FeatureCard({
         <p className="text-muted mt-1 line-clamp-2 text-caption1 leading-relaxed sm:text-footnote">
           {presentation.description}
         </p>
-        <span
-          className={cn(
-            "mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption2 font-semibold tabular-nums",
-            badge.urgent
-              ? "bg-primary/14 text-primary-readable"
-              : "glass-pill-subtle text-muted border-0 shadow-none",
-          )}
+        <Chip
+          variant={badge.urgent ? "softPrimary" : "soft"}
+          className="mt-3 gap-1.5 px-2.5 py-1 text-caption2 font-semibold tabular-nums"
         >
           {badge.urgent && <span className="motion-live-dot size-1.5" aria-hidden="true" />}
           {badge.label}
-        </span>
+        </Chip>
       </div>
     </MotionLink>
   );
@@ -636,6 +634,7 @@ function SeoStatusCard({ seo }: { seo: DashboardSeoStatus }) {
     <MotionLink
       href={`${adminFeatureHref("setting")}?tab=seo`}
       data-spotlight
+      data-depth-tilt
       className={cardClass("interactive", "group flex h-full min-h-40 flex-col justify-between p-4 sm:p-5")}
     >
       <div className="flex items-start justify-between gap-3">
@@ -675,6 +674,7 @@ function PushStatusCard({
     <MotionLink
       href={`${adminFeatureHref("pengunjung")}#kirim-notifikasi`}
       data-spotlight
+      data-depth-tilt
       className={cardClass(
         "interactive",
         "group flex h-full min-h-40 flex-col justify-between p-4 sm:p-5",

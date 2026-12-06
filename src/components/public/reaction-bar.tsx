@@ -182,11 +182,12 @@ export function ReactionBar({
             aria-pressed={active}
             aria-label={`${item.label}${count > 0 ? `, ${count}` : ""}`}
             title={item.label}
+            data-liquid-interactive
             onClick={() => void toggle(item.key)}
             className={cn(
-              "motion-pressable inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              "motion-pressable relative inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
               active
-                ? "border border-primary/40 bg-primary/14 text-primary-readable shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]"
+                ? "border border-primary/40 bg-primary/14 text-primary-readable shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]"
                 : "glass-pill-subtle text-muted hover:text-foreground",
               popping && "animate-reaction-pop",
             )}

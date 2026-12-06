@@ -506,7 +506,7 @@ function PhotoEditorSession({
       aria-label="Edit foto"
     >
       <header
-        className="flex min-h-16 shrink-0 items-center gap-2 border-b border-white/10 px-4 pb-2"
+        className="flex min-h-16 shrink-0 items-center gap-2 border-b border-white/12 bg-black/62 px-4 pb-2 backdrop-blur-2xl"
         style={{ paddingTop: "max(0.5rem, var(--safe-top))" }}
       >
         <button
@@ -514,13 +514,13 @@ function PhotoEditorSession({
           type="button"
           onClick={cancel}
           disabled={exporting}
-          className="min-h-11 min-w-18 text-left text-subhead font-medium text-white/80 transition active:opacity-60 disabled:opacity-40"
+          className="motion-pressable min-h-11 min-w-18 rounded-full px-2 text-left text-subhead font-medium text-white/82 transition hover:text-white disabled:opacity-40"
         >
           Batal
         </button>
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-subhead font-semibold">Edit Foto</p>
-          <p className="text-caption2 text-white/40">
+          <p className="text-caption2 text-white/45 tabular-nums">
             {selectedAspect.label} · {Math.round(snapshot.recipe.straighten * 10) / 10}°
           </p>
         </div>
@@ -528,10 +528,10 @@ function PhotoEditorSession({
           type="button"
           onClick={() => void save()}
           disabled={!previewUrl || preparing || exporting}
-          className="min-h-11 min-w-18 text-right text-subhead font-semibold text-[#59a7ff] transition active:opacity-60 disabled:opacity-40"
+          className="gloss motion-pressable inline-flex min-h-9 min-w-18 items-center justify-center rounded-full border border-white/25 bg-[#0a84ff]/85 px-3.5 text-footnote font-semibold text-white shadow-sm transition hover:bg-[#0a84ff] disabled:opacity-40"
         >
           {exporting ? (
-            <LoaderCircle className="ml-auto h-5 w-5 animate-spin" />
+            <LoaderCircle className="h-4.5 w-4.5 animate-spin" />
           ) : (
             "Selesai"
           )}
@@ -587,7 +587,7 @@ function PhotoEditorSession({
               if (event.key === " " || event.key === "Enter") setComparing(true);
             }}
             onKeyUp={() => setComparing(false)}
-            className="absolute left-3 top-3 z-20 flex h-11 items-center gap-2 rounded-full bg-black/55 px-3 text-xs font-medium backdrop-blur-xl active:scale-95"
+            className="media-badge motion-pressable absolute left-3 top-3 z-20 flex h-11 items-center gap-2 rounded-full px-3.5 text-xs font-semibold text-white"
             aria-label="Tahan untuk melihat foto asli"
           >
             <Eye className="h-4 w-4" /> Asli
@@ -596,15 +596,15 @@ function PhotoEditorSession({
       </main>
 
       <footer
-        className="shrink-0 border-t border-white/10 bg-[#111]/95 backdrop-blur-xl"
+        className="shrink-0 border-t border-white/14 bg-black/72 shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-2xl"
         style={{ paddingBottom: "max(0.35rem, var(--safe-bottom))" }}
       >
-        <div className="mx-auto flex max-w-2xl items-center justify-center gap-2 px-4 pt-2">
+        <div className="mx-auto flex max-w-2xl items-center justify-center gap-2 px-4 pt-2.5">
           <button
             type="button"
             onClick={undo}
             disabled={!hasPast || exporting}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white/10 active:scale-95 disabled:opacity-30"
+            className="motion-pressable grid h-11 w-11 place-items-center rounded-full border border-white/18 bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.22)] transition hover:bg-white/18 disabled:opacity-30"
             aria-label="Urungkan"
           >
             <Undo2 className="h-5 w-5" />
@@ -613,7 +613,7 @@ function PhotoEditorSession({
             type="button"
             onClick={redo}
             disabled={!hasFuture || exporting}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white/10 active:scale-95 disabled:opacity-30"
+            className="motion-pressable grid h-11 w-11 place-items-center rounded-full border border-white/18 bg-white/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.22)] transition hover:bg-white/18 disabled:opacity-30"
             aria-label="Ulangi"
           >
             <Redo2 className="h-5 w-5" />
@@ -622,7 +622,7 @@ function PhotoEditorSession({
             type="button"
             onClick={resetEdits}
             disabled={!dirty || exporting}
-            className="flex h-11 items-center gap-2 rounded-full bg-white/10 px-4 text-xs font-medium active:scale-95 disabled:opacity-30"
+            className="motion-pressable flex h-11 items-center gap-2 rounded-full border border-white/18 bg-white/10 px-4 text-xs font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.22)] transition hover:bg-white/18 disabled:opacity-30"
           >
             <RotateCcw className="h-4 w-4" /> Atur ulang
           </button>

@@ -380,7 +380,7 @@ export function RichEditor({
           </div>
 
           {linkDraft !== null && (
-            <div className="border-border/70 animate-fade-in flex items-center gap-1.5 border-t p-1.5">
+            <div className="animate-fade-in flex items-center gap-1.5 border-t border-white/40 p-1.5 dark:border-white/10">
               <Link2 className="text-muted ml-2 size-4 shrink-0" aria-hidden="true" />
               <input
                 ref={linkInputRef}
@@ -423,7 +423,7 @@ export function RichEditor({
           {active.callout && (
             <div
               onMouseDown={(event) => event.preventDefault()}
-              className="border-border/70 animate-fade-in flex flex-wrap items-center gap-2 border-t px-3 py-1.5"
+              className="animate-fade-in flex flex-wrap items-center gap-2 border-t border-white/40 px-3 py-1.5 dark:border-white/10"
             >
               <span className="text-muted text-caption2 font-semibold uppercase tracking-wide">
                 Gaya sorotan:
@@ -443,7 +443,7 @@ export function RichEditor({
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chain().unsetCallout().run()}
-                className="text-muted hover:text-foreground ml-auto px-2 py-1 text-caption1 font-medium"
+                className="glass-pill-subtle motion-pressable text-muted hover:text-foreground ml-auto rounded-full px-2.5 py-1 text-caption1 font-medium"
               >
                 Lepas kotak
               </button>
@@ -453,7 +453,7 @@ export function RichEditor({
 
         <EditorContent editor={editor} />
 
-        <div className="border-border/70 text-muted flex items-center justify-between border-t px-4 py-2 text-caption1 tabular-nums">
+        <div className="text-muted flex items-center justify-between border-t border-white/40 px-4 py-2 text-caption1 tabular-nums dark:border-white/10">
           <span>{active.words} kata</span>
           <span>±{readingTime(editor.getText())} mnt baca</span>
         </div>
@@ -491,7 +491,7 @@ export function RichEditor({
 
 function ToolGroup({ children, last = false }: { children: React.ReactNode; last?: boolean }) {
   return (
-    <div className={cn("flex shrink-0 items-center gap-0.5", !last && "border-border/70 mr-1 border-r pr-1")}>
+    <div className={cn("flex shrink-0 items-center gap-0.5", !last && "mr-1 border-r border-white/40 pr-1 dark:border-white/12")}>
       {children}
     </div>
   );
@@ -526,9 +526,9 @@ function Tool({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={cn(
-        "motion-pressable grid size-9 shrink-0 place-items-center rounded-xl transition-colors disabled:opacity-35",
+        "motion-pressable grid size-9 shrink-0 place-items-center rounded-xl border border-transparent transition-colors disabled:opacity-35",
         active
-          ? "bg-primary/14 text-primary-readable"
+          ? "border-primary/30 bg-primary/14 text-primary-readable shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]"
           : "text-muted hover:bg-foreground/6 hover:text-foreground",
       )}
     >

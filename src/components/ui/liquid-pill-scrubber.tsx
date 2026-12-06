@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
 import * as m from "motion/react-m";
-import { useLiquidScrub } from "@/components/motion";
+import { MotionLink, useLiquidScrub } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
 
 export interface LiquidPillOption<T extends string = string> {
@@ -10,21 +19,30 @@ export interface LiquidPillOption<T extends string = string> {
   label: ReactNode;
   ariaLabel?: string;
   icon?: ReactNode;
+  badge?: ReactNode;
+  badgeAlert?: boolean;
+  /** Jika diisi, tiap pil dirender sebagai `<MotionLink>` (untuk tab URL, filter, & pagination). */
+  href?: string;
+  scroll?: boolean;
+  prefetch?: boolean;
   disabled?: boolean;
 }
 
 /**
  * Komponen pemilih pil Liquid Glass tunggal (Pola Sarang Laba-Laba):
  * menyatukan mesin `useLiquidScrub` (tetesan pop-out, lensa pembesar
- * `loupeClipPath` lintas-browser, geser jari/kursor, cubitan elastis di tepi
- * maupun saat ditarik, serta navigasi keyboard penuh) untuk seluruh pemilih
- * kategori (`/buat`, Editor Media/Blog Admin), sakelar mode (`/anggota`,
- * Pratinjau Hero Admin, `PhotoEditor`), dan sortir komentar/pesan.
+ * `loupeClipPath` lintas-browser, geser jari/kursor, cubitan elastis 2D,
+ * auto-scroll halus di tepi, serta navigasi keyboard) untuk:
+ * - Pemilih berbasis state (`Segmented`, `Kategori` /buat, `MemberBrowser`,
+ *   `PhotoEditor`, `PinComments`, `MessageFeed`, `SavedBrowser`, `Wrapped`, `Anatomy`)
+ * - Pemilih berbasis rute URL (`FilterChips`, `AdminTabs`, `Pagination`, `Spotlight`)
  */
 export function LiquidPillScrubber<T extends string>({
   options,
   value,
   onChange,
+  onPreviewChange,
+  onOptionClick,
   ariaLabel,
   ariaLabelledBy,
   role = "radiogroup",
@@ -38,23 +56,31 @@ export function LiquidPillScrubber<T extends string>({
 }: {
   options: readonly LiquidPillOption<T>[];
   value: T;
-  onChange: (next: T) => void;
+  onChange?: (next: T) => void;
+  /** Dipanggil waktu nyata saat jari/kursor menyapu pil lain sebelum dilepas (mis. Anatomy SVG live highlight). */
+  onPreviewChange?: (preview: T) => void;
+  /** Opsional untuk guard klik tautan (mis. konfirmasi perubahan belum disimpan di AdminTabs). */
+  onOptionClick?: (
+    option: LiquidPillOption<T>,
+    event: MouseEvent<HTMLAnchorElement>,
+  ) => void;
   ariaLabel?: string;
   ariaLabelledBy?: string;
-  role?: "radiogroup" | "tablist" | "group";
+  role?: "radiogroup" | "tablist" | "group" | "navigation";
   /** "glass" = kaca adaptif Terang/Gelap; "dark" = kaca gelap untuk kanvas gelap (PhotoEditor / Kilas Balik). */
   tone?: "glass" | "dark";
   size?: "xs" | "sm" | "md";
   /** "inline" = lebar sesuai isi; "equal" = tiap kolom sama lebar (grid). */
   layout?: "inline" | "equal";
-  /** Bungkus dengan scroll horizontal mulus bila opsi banyak (mis. daftar kategori). */
+  /** Bungkus dengan scroll horizontal mulus + buffer vertikal anti-clipping. */
   scrollable?: boolean;
   disabled?: boolean;
   className?: string;
   trackClassName?: string;
 }) {
+  const router = useRouter();
   const trackRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const itemRefs = useRef<Array<HTMLElement | null>>([]);
   const activeIndex = Math.max(
     0,
     options.findIndex((opt) => opt.value === value),
@@ -64,9 +90,19 @@ export function LiquidPillScrubber<T extends string>({
     (index: number) => {
       const target = options[index];
       if (!target || target.disabled) return;
-      onChange(target.value);
+      if (target.href) {
+        if (onOptionClick && itemRefs.current[index]) {
+          itemRefs.current[index]?.click();
+          return;
+        }
+        router.push(target.href as Route, {
+          scroll: target.scroll ?? true,
+        });
+        return;
+      }
+      onChange?.(target.value);
     },
-    [onChange, options],
+    [onChange, onOptionClick, options, router],
   );
 
   const scrub = useLiquidScrub(trackRef, {
@@ -74,22 +110,37 @@ export function LiquidPillScrubber<T extends string>({
     itemSelector: "[data-liquid-pill-index]",
     onCommit: handleCommit,
     disabled: disabled || options.length < 2,
-    measureKey: `${options.length}:${size}:${layout}`,
+    measureKey: `${options.length}:${size}:${layout}:${value}`,
     verticalPinch: false,
     horizontalOverdrag: true,
     popOutScale: size === "xs" ? 1.14 : 1.18,
   });
+
+  const previewValue = options[scrub.previewIndex]?.value;
+  useEffect(() => {
+    if (onPreviewChange && previewValue !== undefined) {
+      onPreviewChange(previewValue);
+    }
+  }, [onPreviewChange, previewValue]);
 
   function selectByIndex(nextIdx: number) {
     if (options.length === 0) return;
     const wrapped = ((nextIdx % options.length) + options.length) % options.length;
     const target = options[wrapped];
     if (!target || target.disabled) return;
-    onChange(target.value);
+    if (target.href) {
+      if (onOptionClick && itemRefs.current[wrapped]) {
+        itemRefs.current[wrapped]?.click();
+      } else {
+        router.push(target.href as Route, { scroll: target.scroll ?? true });
+      }
+    } else {
+      onChange?.(target.value);
+    }
     itemRefs.current[wrapped]?.focus();
   }
 
-  function handleKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>) {
+  function handleKeyDown(index: number, event: KeyboardEvent<HTMLElement>) {
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
       selectByIndex(index + 1);
@@ -105,6 +156,7 @@ export function LiquidPillScrubber<T extends string>({
     }
   }
 
+  const isNav = role === "navigation";
   const itemRole =
     role === "radiogroup" ? "radio" : role === "tablist" ? "tab" : undefined;
 
@@ -112,17 +164,37 @@ export function LiquidPillScrubber<T extends string>({
     size === "xs"
       ? "min-h-7.5 px-2.5 py-1 text-caption2 gap-1"
       : size === "sm"
-        ? "min-h-8.5 px-3 py-1 text-caption1 gap-1.5"
+        ? "min-h-8.5 px-2.5 sm:px-3 py-1 text-caption1 gap-1.5"
         : "min-h-9.5 px-3.5 py-1.5 text-sm gap-1.5";
 
   const isDark = tone === "dark";
 
+  const renderBadge = (opt: LiquidPillOption<T>, highlighted: boolean) =>
+    opt.badge !== undefined ? (
+      <span
+        className={cn(
+          "min-w-5 rounded-full px-1.5 text-center text-caption2 font-semibold tabular-nums",
+          opt.badgeAlert
+            ? "bg-tone-orange text-white"
+            : highlighted
+              ? isDark
+                ? "bg-black/15 text-[#0a0a0c]"
+                : "bg-primary/14 text-primary-readable"
+              : isDark
+                ? "bg-white/15 text-white/85"
+                : "glass-pill-subtle border-0 shadow-none",
+        )}
+      >
+        {opt.badge}
+      </span>
+    ) : null;
+
   const track = (
     <m.div
       ref={trackRef}
-      role={role}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy}
+      role={isNav ? undefined : role}
+      aria-label={isNav ? undefined : ariaLabel}
+      aria-labelledby={isNav ? undefined : ariaLabelledBy}
       data-liquid-interactive
       data-scrubbing={scrub.dragging || undefined}
       data-lifted={scrub.lifted || undefined}
@@ -140,7 +212,7 @@ export function LiquidPillScrubber<T extends string>({
           ? "grid w-full auto-cols-fr grid-flow-col"
           : "inline-flex w-max items-center gap-0.5",
         isDark
-          ? "border border-white/22 bg-white/10 shadow-[inset_0_1.5px_3px_rgb(0_0_0/0.35)] backdrop-blur-md"
+          ? "border border-white/22 bg-white/10 shadow-[inset_0_1.5px_3px_rgb(0_0_0/0.35)]"
           : "liquid-pill-track",
         trackClassName,
       )}
@@ -171,6 +243,45 @@ export function LiquidPillScrubber<T extends string>({
       {options.map((opt, idx) => {
         const selected = opt.value === value;
         const highlighted = !scrub.lifted && scrub.previewIndex === idx;
+        const itemClass = cn(
+          "motion-pressable relative z-10 inline-flex shrink-0 touch-pan-y select-none items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-45",
+          sizeClass,
+          isDark
+            ? highlighted
+              ? "text-[#0a0a0c]"
+              : "text-white/78 hover:text-white"
+            : highlighted
+              ? "text-foreground"
+              : "text-muted hover:text-foreground",
+        );
+
+        if (opt.href) {
+          return (
+            <MotionLink
+              key={opt.value}
+              ref={(el) => {
+                itemRefs.current[idx] = el;
+              }}
+              href={opt.href}
+              scroll={opt.scroll}
+              prefetch={opt.prefetch ?? false}
+              draggable={false}
+              aria-label={opt.ariaLabel}
+              aria-current={selected ? (isNav ? "page" : "true") : undefined}
+              data-liquid-pill-index={idx}
+              onClick={
+                onOptionClick ? (event) => onOptionClick(opt, event) : undefined
+              }
+              onKeyDown={(event) => handleKeyDown(idx, event)}
+              className={itemClass}
+            >
+              {opt.icon && <span className="relative z-10 shrink-0">{opt.icon}</span>}
+              <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
+              {renderBadge(opt, highlighted)}
+            </MotionLink>
+          );
+        }
+
         return (
           <button
             key={opt.value}
@@ -186,22 +297,13 @@ export function LiquidPillScrubber<T extends string>({
             tabIndex={itemRole ? (selected ? 0 : -1) : undefined}
             disabled={disabled || opt.disabled}
             data-liquid-pill-index={idx}
-            onClick={() => onChange(opt.value)}
+            onClick={() => onChange?.(opt.value)}
             onKeyDown={itemRole ? (event) => handleKeyDown(idx, event) : undefined}
-            className={cn(
-              "motion-pressable relative z-10 inline-flex shrink-0 touch-pan-y select-none items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-45",
-              sizeClass,
-              isDark
-                ? highlighted
-                  ? "text-[#0a0a0c]"
-                  : "text-white/78 hover:text-white"
-                : highlighted
-                  ? "text-foreground"
-                  : "text-muted hover:text-foreground",
-            )}
+            className={itemClass}
           >
             {opt.icon && <span className="relative z-10 shrink-0">{opt.icon}</span>}
             <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
+            {renderBadge(opt, highlighted)}
           </button>
         );
       })}
@@ -231,6 +333,7 @@ export function LiquidPillScrubber<T extends string>({
               <span className="inline-flex origin-center scale-[1.08] items-center gap-1.5 whitespace-nowrap">
                 {opt.icon && <span className="shrink-0">{opt.icon}</span>}
                 <span>{opt.label}</span>
+                {renderBadge(opt, true)}
               </span>
             </span>
           ))}
@@ -239,13 +342,30 @@ export function LiquidPillScrubber<T extends string>({
     </m.div>
   );
 
+  if (isNav) {
+    return (
+      <nav
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        className={cn(
+          scrollable
+            ? "no-scrollbar -mx-1 -my-3 max-w-full overflow-x-auto px-1 py-3"
+            : "inline-flex max-w-full",
+          className,
+        )}
+      >
+        {scrollable ? <div className="inline-flex pr-3">{track}</div> : track}
+      </nav>
+    );
+  }
+
   if (!scrollable) {
     return <div className={cn("inline-flex max-w-full", className)}>{track}</div>;
   }
 
   return (
-    <div className={cn("no-scrollbar -mx-1 -my-1.5 max-w-full overflow-x-auto px-1 py-2.5", className)}>
-      {track}
+    <div className={cn("no-scrollbar -mx-1 -my-3 max-w-full overflow-x-auto px-1 py-3", className)}>
+      <div className="inline-flex pr-3">{track}</div>
     </div>
   );
 }

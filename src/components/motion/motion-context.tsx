@@ -35,6 +35,7 @@ interface MotionIntent {
 interface MotionContextValue {
   goBack: (fallbackHref: string) => void;
   markPageReady: (pathname: string) => void;
+  registerHydratedRoot: (node: HTMLElement) => () => void;
   navigate: (href: string) => void;
   pathname: string;
   transition: RouteMotionKind;
@@ -63,7 +64,8 @@ function restoreScroll(pathname: string, top: number) {
  * atau data halaman.
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
-  useDepthPointer();
+  const hydratedRootsRef = useRef<WeakSet<HTMLElement>>(new WeakSet());
+  useDepthPointer(hydratedRootsRef);
 
   // Redam penolakan View Transitions API jinak saat tab disembunyikan/dialihkan
   // (Chromium menambahkan akhiran ". Document hidden" yang kadang lolos dari filter React 19.3).
@@ -139,6 +141,14 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     [navigate, pathname, router],
   );
 
+  const registerHydratedRoot = useCallback((node: HTMLElement) => {
+    const roots = hydratedRootsRef.current;
+    roots.add(node);
+    return () => {
+      roots.delete(node);
+    };
+  }, []);
+
   const markPageReady = useCallback((readyPath: string) => {
     const scroll = pendingScroll.current;
     if (scroll?.targetPath === readyPath) {
@@ -164,8 +174,15 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   const value = useMemo(
-    () => ({ goBack, markPageReady, navigate, pathname, transition }),
-    [goBack, markPageReady, navigate, pathname, transition],
+    () => ({
+      goBack,
+      markPageReady,
+      registerHydratedRoot,
+      navigate,
+      pathname,
+      transition,
+    }),
+    [goBack, markPageReady, registerHydratedRoot, navigate, pathname, transition],
   );
 
   return (

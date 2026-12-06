@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { MessageSquareText, Play } from "lucide-react";
+import { MotionLink } from "@/components/motion";
 import { requireFeature } from "@/lib/auth";
 import { getAdminComments } from "@/lib/admin/comments";
 import { MEDIA_ADMIN_SECTIONS } from "@/lib/constants";
@@ -47,10 +47,10 @@ export default async function CommentsPage({
               index={index}
               align="start"
               leading={
-                <Link
+                <MotionLink
                   href={`/pin/${comment.media_id}`}
                   title={comment.media?.title ?? "Buka pin"}
-                  className="bg-surface-2 relative grid size-14 place-items-center overflow-hidden rounded-xl"
+                  className="glass-well motion-pressable relative grid size-14 place-items-center overflow-hidden rounded-xl"
                 >
                   {comment.media ? (
                     <MediaPreview
@@ -64,7 +64,7 @@ export default async function CommentsPage({
                   ) : (
                     <Play className="text-muted size-4" aria-hidden="true" />
                   )}
-                </Link>
+                </MotionLink>
               }
               title={comment.author_name || "Anonim"}
               meta={

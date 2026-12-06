@@ -51,7 +51,7 @@ export function DashboardMessageTriage({
                     onSuccess: () => router.refresh(),
                   })
                 }
-                className="text-muted hover:text-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-45"
+                className="glass-pill-subtle motion-pressable text-muted hover:text-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-45"
               >
                 <CheckCheck className="size-3.5" aria-hidden="true" />
                 Baca semua
@@ -131,7 +131,7 @@ export function DashboardMessageTriage({
                           onSuccess: () => router.refresh(),
                         })
                       }
-                      className="motion-pressable text-muted hover:bg-surface-2 hover:text-foreground grid size-8 place-items-center rounded-xl transition-colors disabled:opacity-40"
+                      className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground dark:hover:bg-white/10 grid size-8 place-items-center rounded-xl transition-colors disabled:opacity-40"
                     >
                       <Check className="size-4" aria-hidden="true" />
                     </button>
@@ -161,7 +161,7 @@ export function DashboardMessageTriage({
                       "motion-pressable grid size-8 place-items-center rounded-xl transition-colors disabled:opacity-40",
                       message.is_pinned
                         ? "bg-primary/12 text-primary-readable"
-                        : "text-muted hover:bg-surface-2 hover:text-foreground",
+                        : "text-muted hover:bg-foreground/8 hover:text-foreground dark:hover:bg-white/10",
                     )}
                   >
                     {message.is_pinned ? (

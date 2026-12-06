@@ -45,25 +45,13 @@
 }
 
 html {
-  scroll-padding-top: calc(3.75rem + var(--safe-top));
+  scroll-padding-top: calc(var(--island-bottom) + 0.75rem + var(--safe-top));
 }
 
 .page-shell {
-  min-height: calc(100vh - 3.75rem - var(--safe-top));
-  min-height: calc(100dvh - 3.75rem - var(--safe-top));
-  scroll-margin-top: calc(3.75rem + var(--safe-top));
-}
-
-@media (min-width: 1024px) {
-  html {
-    scroll-padding-top: calc(4.25rem + var(--safe-top));
-  }
-
-  .page-shell {
-    min-height: calc(100vh - 4.25rem - var(--safe-top));
-    min-height: calc(100dvh - 4.25rem - var(--safe-top));
-    scroll-margin-top: calc(4.25rem + var(--safe-top));
-  }
+  min-height: calc(100vh - var(--island-bottom) - 0.5rem - var(--safe-top));
+  min-height: calc(100dvh - var(--island-bottom) - 0.5rem - var(--safe-top));
+  scroll-margin-top: calc(var(--island-bottom) + 0.75rem + var(--safe-top));
 }
 
 .route-motion {
@@ -151,9 +139,10 @@ html:active-view-transition .route-motion {
 .motion-card,
 [data-depth-tilt] {
   --depth-lift: 0px;
-  --depth-scale: 1;
+  --depth-scale-x: 1;
+  --depth-scale-y: 1;
   transition:
-    transform var(--motion-sheet) var(--motion-spring-snappy),
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
     box-shadow var(--motion-control) var(--motion-ease-out);
 }
 
@@ -162,15 +151,20 @@ html:active-view-transition .route-motion {
     translate3d(0, var(--depth-lift), 0)
     rotateX(calc(var(--depth-py, 0) * var(--depth-tilt-max) * -1deg))
     rotateY(calc(var(--depth-px, 0) * var(--depth-tilt-max) * 1deg))
-    scale(var(--depth-scale));
+    scale3d(var(--depth-scale-x), var(--depth-scale-y), 1);
 }
 
+/* Anisotropic volume-preserving jelly squish saat ditekan (konsisten dengan tombol kaca). */
 .motion-card:active {
-  --depth-scale: 0.985;
+  --depth-scale-x: 1.012;
+  --depth-scale-y: 0.978;
+  transition-duration: var(--motion-press), var(--motion-control);
 }
 
 [data-depth-tilt]:active {
-  --depth-scale: 0.96;
+  --depth-scale-x: 1.02;
+  --depth-scale-y: 0.96;
+  transition-duration: var(--motion-press), var(--motion-control);
 }
 
 /* Saat mengikuti pointer, transform harus responsif; pegas dipakai saat lepas. */
@@ -210,7 +204,15 @@ html:active-view-transition .route-motion {
    Memakai overlay (Terang) & plus-lighter (Gelap) agar tepi kaca memantulkan warna di baliknya. */
 :is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after,
 .glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt])::after,
-:is(.glass-button, .floating-action-button, .floating-tabbar, [data-liquid-interactive]):not(.motion-sheen):not(.grain)::after {
+:is(
+  .glass,
+  .glass-button,
+  .glass-pill-subtle,
+  .sheet-panel,
+  .floating-action-button,
+  .floating-tabbar,
+  [data-liquid-interactive]
+):not(.motion-sheen):not(.grain)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -229,7 +231,15 @@ html:active-view-transition .route-motion {
 
 .dark :is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after,
 .dark .glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt])::after,
-.dark :is(.glass-button, .floating-action-button, .floating-tabbar, [data-liquid-interactive]):not(.motion-sheen):not(.grain)::after {
+.dark :is(
+  .glass,
+  .glass-button,
+  .glass-pill-subtle,
+  .sheet-panel,
+  .floating-action-button,
+  .floating-tabbar,
+  [data-liquid-interactive]
+):not(.motion-sheen):not(.grain)::after {
   background: radial-gradient(
     18rem circle at var(--lg-x, 50%) var(--lg-y, 50%),
     rgb(255 255 255 / 0.2),
@@ -242,8 +252,11 @@ html:active-view-transition .route-motion {
 :is(
   .motion-card,
   [data-depth-tilt],
+  .glass,
   .glass-card,
   .glass-button,
+  .glass-pill-subtle,
+  .sheet-panel,
   .floating-action-button,
   .floating-tabbar,
   [data-liquid-interactive]
@@ -669,37 +682,6 @@ html[data-theme-transition]::view-transition-new(root) {
   );
 }
 
-.segmented-control {
-  display: grid;
-  grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
-  position: relative;
-}
-
-.segmented-pill {
-  position: absolute;
-  inset-block: 0.25rem;
-  inset-inline-start: 0.25rem;
-  width: calc(var(--segment-width) - var(--segment-adjust));
-  border: 1px solid rgb(var(--border));
-  border-radius: 9999px;
-  background: rgb(var(--surface));
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / 0.1),
-    0 3px 8px -4px rgb(0 0 0 / 0.08);
-  transform: translate3d(var(--segment-offset), 0, 0);
-  transition: transform var(--motion-control) var(--motion-spring);
-  pointer-events: none;
-}
-
-/* iOS gelap: segmen terpilih lebih TERANG dari track (bukan lebih gelap). */
-.dark .segmented-pill {
-  border-color: rgb(255 255 255 / 0.06);
-  background: color-mix(in oklab, rgb(var(--tone-gray)) 34%, rgb(var(--surface-2)));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 1px 3px rgb(0 0 0 / 0.4);
-}
-
 .motion-modal-root {
   opacity: 1;
 }
@@ -846,13 +828,22 @@ html[data-theme-transition]::view-transition-new(root) {
  * tepi kiri baru pudar setelah digulir (scroll-driven, tanpa JS). */
 .edge-fade-x {
   --fade-start: 0px;
+  --fade-end: 2.5rem;
   mask-image: linear-gradient(
     to right,
     transparent,
     #000 var(--fade-start),
-    #000 calc(100% - 2.5rem),
+    #000 calc(100% - var(--fade-end)),
     transparent
   );
+}
+
+.edge-fade-x[data-fade-right="false"] {
+  --fade-end: 0px;
+}
+
+.edge-fade-x[data-fade-left="true"] {
+  --fade-start: 2.5rem;
 }
 
 @property --fade-start {

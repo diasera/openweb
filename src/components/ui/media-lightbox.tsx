@@ -704,7 +704,7 @@ function LightboxViewport({
                 selectSlide(safeIndex - 1);
               }}
               aria-label="Media sebelumnya"
-              className="motion-pressable absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 place-items-center rounded-full border border-white/18 bg-black/45 p-2.5 text-white backdrop-blur-xl hover:bg-white/15 disabled:pointer-events-none disabled:opacity-25 sm:grid"
+              className="motion-pressable media-badge absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 place-items-center rounded-full p-2.5 text-white hover:bg-white/18 disabled:pointer-events-none disabled:opacity-25 sm:grid"
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
@@ -716,7 +716,7 @@ function LightboxViewport({
                 selectSlide(safeIndex + 1);
               }}
               aria-label="Media berikutnya"
-              className="motion-pressable absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 place-items-center rounded-full border border-white/18 bg-black/45 p-2.5 text-white backdrop-blur-xl hover:bg-white/15 disabled:pointer-events-none disabled:opacity-25 sm:grid"
+              className="motion-pressable media-badge absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 place-items-center rounded-full p-2.5 text-white hover:bg-white/18 disabled:pointer-events-none disabled:opacity-25 sm:grid"
             >
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>

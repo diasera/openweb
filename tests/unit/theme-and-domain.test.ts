@@ -36,7 +36,10 @@ import {
   resolveScrubTargetIndex,
 } from "@/components/motion/use-liquid-scrub";
 import { computeVolumePreservingPinch } from "@/components/motion/use-liquid-jelly";
+import { resolveClosestCellIndex } from "@/components/motion/use-liquid-chart-scrub";
+import { isDepthTargetHydrated } from "@/components/motion/use-depth-pointer";
 import { rubberBandSigned } from "@/components/motion/springs";
+import { computeSliderValue } from "@/components/ui/liquid-slider";
 
 describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
   const edgeColors = ["#E60023", "#FFEE00", "#00F0FF", "#0A1133", "#7C3AED"];
@@ -288,5 +291,59 @@ describe("Liquid Glass Snell & convex squircle optical profile", () => {
     expect(overRight.scaleX).toBeGreaterThan(1.05);
     expect(overRight.scaleY).toBeLessThan(0.96);
     expect(overRight.originX).toBe("0%");
+  });
+
+  it("mengkuantisasi posisi LiquidSlider secara presisi termasuk step desimal dan batas tepi", () => {
+    // Rentang integer -100..100
+    expect(computeSliderValue(100, 100, 200, -100, 100, 1)).toBe(-100);
+    expect(computeSliderValue(200, 100, 200, -100, 100, 1)).toBe(0);
+    expect(computeSliderValue(300, 100, 200, -100, 100, 1)).toBe(100);
+    // Clamping di luar batas track
+    expect(computeSliderValue(20, 100, 200, 0, 100, 1)).toBe(0);
+    expect(computeSliderValue(500, 100, 200, 0, 100, 1)).toBe(100);
+    // Step desimal 0.1 (straighten / audio seek) bebas artefak floating-point
+    expect(computeSliderValue(150, 100, 200, 0, 10, 0.1)).toBe(2.5);
+    expect(computeSliderValue(100, 100, 0, -45, 45, 0.1)).toBe(-45);
+  });
+
+  it("memilih sel terdekat 1D (grafik batang/dot) dan 2D (heatmap) pada useLiquidChartScrub", () => {
+    expect(resolveClosestCellIndex([], 50, 50)).toBe(-1);
+    const grid2x2 = [
+      { left: 0, right: 20, top: 0, bottom: 20 },
+      { left: 24, right: 44, top: 0, bottom: 20 },
+      { left: 0, right: 20, top: 24, bottom: 44 },
+      { left: 24, right: 44, top: 24, bottom: 44 },
+    ];
+    // 1D hanya memakai sumbu X
+    expect(resolveClosestCellIndex(grid2x2.slice(0, 2), 36)).toBe(1);
+    // 2D memilih kuadran kanan bawah (indeks 3)
+    expect(resolveClosestCellIndex(grid2x2, 35, 35)).toBe(3);
+    // 2D memilih kuadran kiri bawah (indeks 2)
+    expect(resolveClosestCellIndex(grid2x2, 8, 36)).toBe(2);
+  });
+
+  it("menahan mutasi useDepthPointer sampai dokumen & kontainer MotionPage selesai hidrasi", () => {
+    const hydratedRoots = new WeakSet<HTMLElement>();
+    const fakeRouteRoot = {} as HTMLElement;
+    const insidePage = {
+      closest: (sel: string) => (sel === ".route-motion" ? fakeRouteRoot : null),
+    };
+    const chromeControl = {
+      closest: () => null,
+    };
+
+    // Saat HTML/RSC masih loading: tidak boleh memutasi apa pun
+    expect(isDepthTargetHydrated(insidePage, hydratedRoots, "loading")).toBe(false);
+    expect(isDepthTargetHydrated(chromeControl, hydratedRoots, "loading")).toBe(false);
+
+    // Setelah interactive, chrome layout (di luar .route-motion) boleh aktif,
+    // tetapi elemen di dalam .route-motion WAJIB menunggu registrasi MotionPage
+    expect(isDepthTargetHydrated(chromeControl, hydratedRoots, "interactive")).toBe(true);
+    expect(isDepthTargetHydrated(insidePage, hydratedRoots, "interactive")).toBe(false);
+
+    // Setelah MotionPage commit useEffect -> baru diizinkan
+    hydratedRoots.add(fakeRouteRoot);
+    expect(isDepthTargetHydrated(insidePage, hydratedRoots, "interactive")).toBe(true);
+    expect(isDepthTargetHydrated(insidePage, hydratedRoots, "complete")).toBe(true);
   });
 });

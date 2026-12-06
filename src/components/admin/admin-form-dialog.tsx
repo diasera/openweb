@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { CircleAlert, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LiquidBanner } from "@/components/ui/liquid-banner";
 import { Modal } from "@/components/ui/modal";
 import type { ActionResult } from "@/lib/action-result";
 import { actionIconClass } from "./admin-actions";
@@ -105,13 +106,14 @@ export function AdminFormDialog({
           {children}
 
           {note && (
-            <p
+            <LiquidBanner
+              tone="danger"
               role="alert"
-              className="bg-danger/10 text-danger animate-fade-in flex items-start gap-2 rounded-2xl px-3.5 py-3 text-footnote font-medium leading-relaxed"
+              icon={<CircleAlert className="size-4" aria-hidden="true" />}
+              className="animate-fade-in text-footnote font-medium"
             >
-              <CircleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
               {note}
-            </p>
+            </LiquidBanner>
           )}
 
           <div className="grid grid-cols-2 gap-2.5 pt-1">

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { FolderOpen, Images, MessageSquareText } from "lucide-react";
 import { requireFeature } from "@/lib/auth";
 import {
@@ -11,7 +10,7 @@ import { isOneOf } from "@/lib/admin/guard";
 import { adminFeatureHref, MEDIA_ADMIN_SECTIONS } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { parsePageParam } from "@/lib/utils/url";
-import { listReveal } from "@/components/motion";
+import { listReveal, MotionLink } from "@/components/motion";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/public/pagination";
@@ -52,18 +51,18 @@ export default async function MediaPage({
       description="Tinjau kiriman, pilih sorotan halaman depan, dan kelompokkan ke album. Media yang terbit tetap masuk Galeri walau bukan sorotan."
       actions={
         <>
-          <Link
+          <MotionLink
             href={MEDIA_ADMIN_SECTIONS.album.href}
             className={buttonClass({ variant: "outline", size: "sm" })}
           >
             <FolderOpen className="size-4" aria-hidden="true" /> Album
-          </Link>
-          <Link
+          </MotionLink>
+          <MotionLink
             href={MEDIA_ADMIN_SECTIONS.komentar.href}
             className={buttonClass({ variant: "outline", size: "sm" })}
           >
             <MessageSquareText className="size-4" aria-hidden="true" /> Komentar
-          </Link>
+          </MotionLink>
         </>
       }
       toolbar={

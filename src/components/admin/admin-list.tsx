@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { listReveal } from "@/components/motion";
 import { cardClass } from "@/components/ui/card";
+import { Chip, type ChipProps } from "@/components/ui/chip";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -81,18 +82,18 @@ export function AdminRow({
   );
 }
 
-const BADGE_TONES = {
-  primary: "bg-primary/12 text-primary-readable",
-  neutral: "glass-pill-subtle text-muted border-0 shadow-none",
-  success: "bg-success/12 text-success",
-  warning: "bg-warning/12 text-warning",
-  danger: "bg-danger/12 text-danger",
-  outline: "border border-border text-muted",
-} as const;
+const BADGE_CHIP_VARIANT = {
+  primary: "softPrimary",
+  neutral: "soft",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+  outline: "outline",
+} as const satisfies Record<string, NonNullable<ChipProps["variant"]>>;
 
-export type BadgeTone = keyof typeof BADGE_TONES;
+export type BadgeTone = keyof typeof BADGE_CHIP_VARIANT;
 
-/** Badge status kecil (Terbit, Draf, Diblokir, Baru, Owner, …). */
+/** Badge status kecil (Terbit, Draf, Diblokir, Baru, Owner, …) berbasis Chip Liquid Glass. */
 export function StatusBadge({
   tone = "neutral",
   live = false,
@@ -104,15 +105,13 @@ export function StatusBadge({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-caption2 font-semibold",
-        BADGE_TONES[tone],
-      )}
+    <Chip
+      variant={BADGE_CHIP_VARIANT[tone]}
+      className="shrink-0 gap-1.5 px-2 py-0.5 text-caption2 font-semibold"
     >
       {live && <span className="motion-live-dot size-1.5" aria-hidden="true" />}
       {children}
-    </span>
+    </Chip>
   );
 }
 

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { buildPhotoFilter } from "@/lib/media-editor";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
+import { LiquidSlider } from "@/components/ui/liquid-slider";
 import type {
   PhotoAdjustments,
   PhotoAspectId,
@@ -80,34 +81,31 @@ function RangeControl({
   onGestureStart: () => void;
   onGestureEnd: () => void;
 }) {
+  const formatted = `${Math.round(value * 10) / 10}${suffix}`;
   return (
-    <label className="block min-w-0">
-      <span className="mb-1 flex items-center gap-2 text-xs font-medium text-white/65">
+    <div className="block min-w-0">
+      <div className="mb-1 flex items-center gap-2 text-xs font-medium text-white/70">
         <Icon className="h-4 w-4" aria-hidden="true" />
         <span className="flex-1">{label}</span>
         <output className="min-w-11 text-right tabular-nums text-white">
-          {Math.round(value * 10) / 10}
-          {suffix}
+          {formatted}
         </output>
-      </span>
-      <input
-        type="range"
+      </div>
+      <LiquidSlider
+        tone="dark"
+        label={label}
         min={min}
         max={max}
         step={step}
         value={value}
-        aria-label={label}
+        defaultValue={0}
+        displayValue={formatted}
         disabled={disabled}
-        onPointerDown={onGestureStart}
-        onPointerUp={onGestureEnd}
-        onPointerCancel={onGestureEnd}
-        onKeyDown={onGestureStart}
-        onKeyUp={onGestureEnd}
-        onBlur={onGestureEnd}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-        className="h-11 w-full cursor-pointer accent-white disabled:cursor-default disabled:opacity-30"
+        onStart={onGestureStart}
+        onChange={onChange}
+        onCommit={onGestureEnd}
       />
-    </label>
+    </div>
   );
 }
 
@@ -336,14 +334,14 @@ export function PhotoEditorControls({
                       filter: item.id,
                     }))
                   }
-                  className="w-20 shrink-0 text-center text-xs text-white disabled:opacity-40"
+                  className="motion-pressable w-20 shrink-0 text-center text-xs text-white disabled:opacity-40"
                 >
                   <span
                     className={cn(
                       "mx-auto mb-1.5 block h-16 w-16 rounded-xl border-2 bg-cover bg-center transition",
                       recipe.filter === item.id
-                        ? "scale-[1.03] border-white"
-                        : "border-transparent",
+                        ? "scale-[1.03] border-white shadow-[0_6px_16px_-4px_rgb(0_0_0/0.55)]"
+                        : "border-white/18",
                     )}
                     style={{
                       backgroundImage: `url(${JSON.stringify(previewUrl)})`,

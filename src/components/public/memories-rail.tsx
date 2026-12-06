@@ -26,6 +26,7 @@ export function MemoriesRail({ media }: { media: MediaWithSlideCount[] }) {
         <MotionLink
           key={item.id}
           href={`/pin/${item.id}`}
+          data-depth-tilt
           className="group animate-rise motion-pressable relative aspect-3/4 w-32 shrink-0 overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 dark:ring-white/12 sm:w-40"
           style={{ animationDelay: staggerDelay(index, 50) }}
         >

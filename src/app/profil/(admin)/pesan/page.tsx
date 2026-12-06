@@ -104,7 +104,7 @@ export default async function PesanPage({
                 leading={
                   <span
                     aria-hidden="true"
-                    className="text-foreground/70 grid size-10 place-items-center rounded-xl"
+                    className="text-foreground/75 grid size-10 place-items-center rounded-xl border border-white/55 shadow-[inset_0_1px_0_rgb(255_255_255/0.75)] dark:border-white/12 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]"
                     style={{ backgroundColor: pastelTint(message.id) }}
                   >
                     <MessageSquare className="size-4.5" />

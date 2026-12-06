@@ -13,21 +13,28 @@ type Variant =
   | "outline"
   | "ghost"
   | "glass"
-  | "danger";
+  | "danger"
+  | "danger-solid"
+  | "success-solid";
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary: "gloss bg-primary text-primary-foreground hover:brightness-105",
   // Tombol sekunder & outline memakai Liquid Glass bening dengan rim Fresnel.
   secondary: "glass-button text-foreground",
-  dark: "bg-foreground text-bg shadow-soft hover:opacity-90",
+  dark: "gloss border border-white/15 bg-foreground text-bg shadow-soft hover:opacity-92",
   outline: "glass-button text-foreground",
-  ghost: "text-foreground hover:bg-foreground/6",
+  ghost:
+    "text-foreground hover:bg-white/50 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] dark:hover:bg-white/10 dark:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]",
   // Kaca adaptif tema (bukan putih hardcoded) supaya bagus di light & dark.
   glass: "glass-button text-foreground",
-  // Aksi destruktif ala iOS: teks merah di atas kaca tint merah.
+  // Aksi destruktif ala iOS: teks merah di atas kaca tint merah bertepi spekular.
   danger:
-    "border border-danger/25 bg-danger/12 text-danger backdrop-blur-md hover:bg-danger/20",
+    "border border-danger/28 bg-danger/12 text-danger shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] backdrop-blur-md hover:bg-danger/20 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
+  "danger-solid":
+    "gloss border border-white/22 bg-tone-red text-white hover:brightness-105",
+  "success-solid":
+    "gloss border border-white/22 bg-tone-green text-white hover:brightness-105",
 };
 
 const SIZES: Record<Size, string> = {
@@ -56,7 +63,7 @@ export function buttonClass({
   size = "md",
 }: Pick<ButtonProps, "className" | "variant" | "size"> = {}) {
   return cn(
-    "inline-flex select-none items-center justify-center gap-2 rounded-full font-medium",
+    "relative inline-flex select-none items-center justify-center gap-2 rounded-full font-medium",
     "motion-pressable",
     "disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],

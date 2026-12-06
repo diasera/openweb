@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { useLiquidChartScrub } from "@/components/motion";
 import type { MediaSlide } from "@/lib/media/slides";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
@@ -66,6 +67,7 @@ export function MediaCarousel({
   style,
 }: MediaCarouselProps) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const dotPillRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef(0);
   const activeRef = useRef(0);
   // Target scroll terprogram: posisi antara tidak dilaporkan ke induk.
@@ -96,6 +98,13 @@ export function MediaCarousel({
     },
     [total],
   );
+
+  const dotScrub = useLiquidChartScrub(dotPillRef, {
+    itemSelector: "[data-dot-index]",
+    axis: "x",
+    disabled: !multiple,
+    onSelectIndex: (idx) => goTo(idx, true),
+  });
 
   const syncActive = useCallback(() => {
     frameRef.current = 0;
@@ -304,9 +313,12 @@ export function MediaCarousel({
           />
 
           <div
+            ref={dotPillRef}
+            {...dotScrub.handlers}
+            data-scrubbing={dotScrub.scrubbing || undefined}
             className={cn(
-              styles.pager,
-              "absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-2 py-1.5",
+              "media-badge absolute bottom-2.5 left-1/2 z-10 flex -translate-x-1/2 touch-none select-none items-center gap-1.5 rounded-full px-2.5 py-1.5 transition-transform duration-150",
+              dotScrub.scrubbing && "scale-110",
             )}
           >
             {slides.map((slide, slideIndex) => (
@@ -314,6 +326,7 @@ export function MediaCarousel({
                 key={slide.id}
                 type="button"
                 tabIndex={-1}
+                data-dot-index={slideIndex}
                 aria-label={`Ke slide ${slideIndex + 1}`}
                 aria-current={slideIndex === active}
                 onClick={() => goTo(slideIndex)}

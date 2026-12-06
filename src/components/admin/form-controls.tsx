@@ -6,13 +6,13 @@ import {
   type ComponentPropsWithRef,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 import { Check } from "lucide-react";
 import { Field } from "@/components/ui/field";
 import { fieldClass, Input } from "@/components/ui/input";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
+import { LiquidSelect } from "@/components/ui/liquid-select";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -81,31 +81,37 @@ export function SelectField({
   label,
   hint,
   error,
+  id,
+  name,
+  value,
+  defaultValue,
+  onValueChange,
+  disabled,
   options,
   className,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement> &
-  FieldMeta & {
-    options: ReadonlyArray<{ value: string; label: string }>;
-  }) {
+}: FieldMeta & {
+  id?: string;
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (next: string) => void;
+  disabled?: boolean;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  className?: string;
+}) {
   return (
-    <Field label={label} htmlFor={props.id} hint={hint} error={error}>
-      <select
-        className={fieldClass(
-          "self",
-          cn(
-            "text-foreground h-11 w-full rounded-2xl px-4 text-base outline-hidden sm:text-sm",
-            className,
-          ),
-        )}
-        {...props}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+    <Field label={label} htmlFor={id} hint={hint} error={error}>
+      <LiquidSelect
+        id={id}
+        name={name}
+        value={value}
+        defaultValue={defaultValue ?? options[0]?.value ?? ""}
+        onChange={onValueChange}
+        disabled={disabled}
+        ariaLabel={label}
+        options={options}
+        className={className}
+      />
     </Field>
   );
 }
@@ -204,7 +210,7 @@ export function ColorField({
       <input ref={hiddenRef} type="hidden" name={name} value={value} />
       <div className={fieldClass("within", "flex h-11 items-center gap-2.5 rounded-2xl pl-1.5 pr-3")}>
         <span
-          className="relative size-8 shrink-0 overflow-hidden rounded-xl shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
+          className="gloss relative size-8 shrink-0 overflow-hidden rounded-xl shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]"
           style={{ backgroundColor: value }}
         >
           <input
@@ -246,8 +252,8 @@ export function ColorField({
                 aria-label={`Pakai ${preset}`}
                 aria-pressed={active}
                 className={cn(
-                  "motion-pressable grid size-7 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition",
-                  active && "ring-foreground ring-offset-surface ring-2 ring-offset-2",
+                  "gloss motion-pressable grid size-7 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition",
+                  active && "ring-foreground ring-offset-bg ring-2 ring-offset-2",
                 )}
                 style={{ backgroundColor: preset }}
               >
@@ -332,7 +338,7 @@ export function ChoiceChip({
   value?: string;
 }) {
   return (
-    <label className="glass-well group/choice flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl p-3 transition-colors hover:bg-white/40 has-checked:border-primary/50 has-checked:bg-primary/8 dark:hover:bg-white/10">
+    <label className="glass-well motion-pressable group/choice flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl p-3 transition-colors hover:bg-white/40 has-checked:border-primary/45 has-checked:bg-primary/10 has-checked:shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] dark:hover:bg-white/10 dark:has-checked:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
       <input
         type={type}
         name={name}
@@ -354,7 +360,7 @@ export function ChoiceChip({
       <span
         aria-hidden="true"
         className={cn(
-          "border-border/80 bg-white/75 group-has-checked/choice:bg-primary group-has-checked/choice:border-primary grid size-5 shrink-0 place-items-center border text-white transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-readable dark:bg-white/10",
+          "border-border/80 bg-white/75 group-has-checked/choice:gloss group-has-checked/choice:bg-primary group-has-checked/choice:border-primary grid size-5 shrink-0 place-items-center border text-white transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-readable dark:bg-white/10",
           type === "radio" ? "rounded-full" : "rounded-md",
         )}
       >
@@ -388,7 +394,7 @@ export function FormSection({
       id={id}
       aria-labelledby={id ? `${id}-title` : undefined}
       className={cn(
-        "glass-card relative scroll-mt-28 overflow-hidden rounded-card",
+        "glass-card relative scroll-mt-[calc(var(--island-bottom)+1.5rem)] overflow-hidden rounded-card",
         className,
       )}
     >
@@ -425,7 +431,7 @@ export function FieldGroup({
   className?: string;
 }) {
   return (
-    <div className={cn("border-border/70 space-y-4 border-t pt-5", className)}>
+    <div className={cn("space-y-4 border-t border-white/40 pt-5 dark:border-white/10", className)}>
       <div>
         <p className="text-sm font-semibold">{title}</p>
         {description && <p className="text-muted mt-0.5 text-xs leading-relaxed">{description}</p>}

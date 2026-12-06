@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import {
   ChevronDown,
   ListMusic,
@@ -15,6 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { LiquidSlider } from "@/components/ui/liquid-slider";
 import { useToast } from "@/components/ui/toast";
 import { MusicBars } from "@/components/public/music/music-bars";
 import { useMusic, useMusicPlaybackTime } from "@/components/public/music";
@@ -30,23 +30,24 @@ function MusicTimeline({
   onSeek: (seconds: number) => void;
 }) {
   const { currentTime, duration } = useMusicPlaybackTime();
-  const progress =
-    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const safeMax = Math.max(duration, 1);
+  const clamped = Math.min(currentTime, safeMax);
 
   return (
     <div className={styles.musicTimeline}>
       <span className={styles.musicTime}>{formatClock(currentTime)}</span>
-      <input
-        type="range"
+      <LiquidSlider
+        compact
+        tone="glass"
+        label="Posisi lagu"
         min={0}
-        max={Math.max(duration, 1)}
+        max={safeMax}
         step={0.1}
-        value={Math.min(currentTime, Math.max(duration, 1))}
-        onChange={(event) => onSeek(Number(event.currentTarget.value))}
+        value={clamped}
+        displayValue={formatClock(clamped)}
+        onChange={onSeek}
         disabled={disabled}
-        aria-label="Posisi lagu"
-        className={styles.musicProgress}
-        style={{ "--music-progress": `${progress}%` } as CSSProperties}
+        className="min-w-0 flex-1"
       />
       <span className={styles.musicTime}>{formatClock(duration)}</span>
     </div>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import type { AuthState } from "@/lib/auth/actions";
 import { Button } from "@/components/ui/button";
+import { LiquidBanner } from "@/components/ui/liquid-banner";
 import { cn } from "@/lib/utils/cn";
 import styles from "./auth-gate.module.css";
 
@@ -33,13 +34,14 @@ export function AuthForm({
       {children}
 
       {error && (
-        <p
+        <LiquidBanner
+          tone="danger"
           role="alert"
-          className="bg-danger/10 text-danger animate-fade-in flex items-start gap-2 rounded-2xl px-3.5 py-3 text-footnote font-medium leading-relaxed"
+          icon={<CircleAlert className="size-4" aria-hidden="true" />}
+          className="animate-fade-in text-footnote font-medium"
         >
-          <CircleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
           {error}
-        </p>
+        </LiquidBanner>
       )}
 
       <Button

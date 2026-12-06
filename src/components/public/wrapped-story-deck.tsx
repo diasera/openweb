@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import {
@@ -13,7 +13,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { SPRING_SHEET, TWEEN_FAST } from "@/components/motion";
+import { SPRING_SHEET, TWEEN_FAST, useLiquidJelly } from "@/components/motion";
 import { useMusic } from "@/components/public/music";
 import { PrismaticDisplay } from "@/components/ui/prismatic-display";
 import type { CommunityWrappedData } from "@/lib/wrapped";
@@ -93,6 +93,7 @@ function StoryDeckViewport({
   memberPlural: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const music = useMusic();
   const [chapter, setChapter] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -164,18 +165,43 @@ function StoryDeckViewport({
     return () => window.removeEventListener("keydown", onKey);
   }, [total]);
 
-  const goPrev = () => {
+  const goPrev = useCallback(() => {
     setChapter((prev) => Math.max(0, prev - 1));
     setProgress(0);
-  };
-  const goNext = () => {
+  }, []);
+  const goNext = useCallback(() => {
     if (chapter < total - 1) {
       setChapter((prev) => prev + 1);
       setProgress(0);
     } else {
       onClose();
     }
-  };
+  }, [chapter, onClose, total]);
+
+  const handleStageCommit = useCallback(
+    (direction: "up" | "down" | "left" | "right") => {
+      if (direction === "down") onClose();
+      else if (direction === "left") goNext();
+      else if (direction === "right") goPrev();
+    },
+    [goNext, goPrev, onClose],
+  );
+
+  const stageJelly = useLiquidJelly(stageRef, {
+    axis: "both",
+    allowUp: false,
+    allowDown: true,
+    allowLeft: true,
+    allowRight: true,
+    maxShiftX: 28,
+    maxShiftY: 36,
+    maxStretchX: 0.045,
+    maxStretchY: 0.055,
+    commitThresholdDownPx: 72,
+    commitThresholdLeftPx: 52,
+    commitThresholdRightPx: 52,
+    onCommitPull: handleStageCommit,
+  });
 
   return (
     <dialog
@@ -202,9 +228,23 @@ function StoryDeckViewport({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.94, y: 24 }}
         transition={SPRING_SHEET}
-        className="relative z-10 flex h-dvh w-full max-w-md flex-col justify-between overflow-hidden p-5 text-white shadow-2xl transition-[background] duration-700 sm:h-[min(47rem,92dvh)] sm:rounded-[2.25rem] sm:border sm:border-white/25"
-        style={{ background: CHAPTER_BACKDROP[activeKey] }}
+        className="relative z-10 h-dvh w-full max-w-md sm:h-[min(47rem,92dvh)]"
       >
+        <m.div
+          ref={stageRef}
+          data-liquid-interactive
+          data-pinching={stageJelly.pinching || undefined}
+          {...stageJelly.handlers}
+          className="relative flex h-full w-full touch-none select-none flex-col justify-between overflow-hidden p-5 text-white shadow-2xl transition-[background] duration-700 sm:rounded-[2.25rem] sm:border sm:border-white/25"
+          style={{
+            background: CHAPTER_BACKDROP[activeKey],
+            x: stageJelly.motionValues.x,
+            y: stageJelly.motionValues.y,
+            scaleX: stageJelly.motionValues.scaleX,
+            scaleY: stageJelly.motionValues.scaleY,
+            transformOrigin: stageJelly.transformOrigin,
+          }}
+        >
         {/* Kolase foto asli situs di balik kaca saat bab penutup */}
         {activeKey === "outro" && collagePhotos.length > 0 && (
           <div
@@ -252,7 +292,7 @@ function StoryDeckViewport({
             ))}
           </div>
           <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/12 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+            <div className="media-badge inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-white">
               <Sparkles className="size-3.5" aria-hidden="true" />
               <span className="truncate">
                 {siteName} · {data.periodLabel}
@@ -263,7 +303,7 @@ function StoryDeckViewport({
                 type="button"
                 onClick={() => setPaused((prev) => !prev)}
                 aria-label={paused ? "Lanjutkan story" : "Jeda story"}
-                className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/15 backdrop-blur-md transition-colors hover:bg-white/25 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="media-badge motion-pressable grid size-9 place-items-center rounded-full text-white transition-colors hover:bg-white/25 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 {paused ? (
                   <Play className="size-4 fill-current" aria-hidden="true" />
@@ -275,7 +315,7 @@ function StoryDeckViewport({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup mode story"
-                className="grid size-9 place-items-center rounded-full border border-white/20 bg-white/15 backdrop-blur-md transition-colors hover:bg-white/25 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="media-badge motion-pressable grid size-9 place-items-center rounded-full text-white transition-colors hover:bg-white/25 focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <X className="size-4.5" aria-hidden="true" />
               </button>
@@ -283,8 +323,18 @@ function StoryDeckViewport({
           </div>
         </header>
 
-        {/* Konten chapter aktif (popLayout mencegah frame kosong saat berganti bab) */}
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-6 text-center">
+        {/* Konten chapter aktif (ketuk kiri/kanan, geser samping, atau tarik ke bawah untuk tutup) */}
+        <div
+          onClick={(event) => {
+            if (stageJelly.isClickSuppressed()) return;
+            if ((event.target as HTMLElement).closest("button, a")) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const relX = (event.clientX - rect.left) / Math.max(1, rect.width);
+            if (relX < 0.34) goPrev();
+            else goNext();
+          }}
+          className="relative z-10 flex flex-1 cursor-pointer flex-col items-center justify-center py-6 text-center"
+        >
           <AnimatePresence mode="popLayout" initial={false}>
             <m.div
               key={activeKey}
@@ -458,7 +508,7 @@ function StoryDeckViewport({
                           else void music.playTrackById(data.topSong!.id);
                         }}
                         aria-label={isPlayingTopSong ? "Jeda lagu" : "Putar lagu"}
-                        className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-black shadow-lg transition-transform active:scale-95"
+                        className="gloss motion-pressable grid size-12 shrink-0 place-items-center rounded-full border border-white/85 bg-white text-black shadow-lg"
                       >
                         <Disc3
                           className="size-6 animate-spin"
@@ -502,7 +552,7 @@ function StoryDeckViewport({
             disabled={chapter === 0}
             onClick={goPrev}
             aria-label="Bab sebelumnya"
-            className="inline-flex min-h-10 items-center gap-1 rounded-full border border-white/25 bg-white/14 px-4 py-2 text-xs font-semibold backdrop-blur-md transition-colors hover:bg-white/24 disabled:opacity-35"
+            className="media-badge motion-pressable inline-flex min-h-10 items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/24 disabled:opacity-35"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
             Sebelumnya
@@ -513,12 +563,13 @@ function StoryDeckViewport({
           <button
             type="button"
             onClick={goNext}
-            className="inline-flex min-h-10 items-center gap-1 rounded-full bg-white px-5 py-2 text-xs font-bold text-[#0a0a0c] shadow-md transition-colors hover:bg-white/90"
+            className="gloss motion-pressable inline-flex min-h-10 items-center gap-1 rounded-full border border-white/85 bg-white px-5 py-2 text-xs font-bold text-[#0a0a0c] shadow-md transition-colors hover:bg-white/90"
           >
             {chapter < total - 1 ? "Lanjut" : "Selesai"}
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
         </footer>
+        </m.div>
       </m.div>
     </dialog>
   );

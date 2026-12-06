@@ -101,12 +101,18 @@ export interface UseLiquidJellyOptions extends LiquidPinchOptions {
   allowRight?: boolean;
   disabled?: boolean;
   activationThresholdPx?: number;
-  /** Ambang jarak tarikan (px) untuk memicu aksi saat dilepas (mis. buka/tutup Dynamic Island). */
+  /** Ambang jarak tarikan (px) untuk memicu aksi saat dilepas (mis. buka/tutup Dynamic Island / swipe dismiss). */
   commitThresholdUpPx?: number;
   commitThresholdDownPx?: number;
-  onCommitPull?: (direction: "up" | "down") => void;
+  commitThresholdLeftPx?: number;
+  commitThresholdRightPx?: number;
+  onCommitPull?: (direction: "up" | "down" | "left" | "right") => void;
   /** Abaikan gestur jika dimulai dari elemen input/editor. */
   ignoreTypingTargets?: boolean;
+  /** Abaikan gestur jika dimulai di dalam elemen yang cocok dengan selector ini. */
+  ignoreSelector?: string;
+  /** Izinkan wadah scroll vertikal di dalam target tetap menggulir sebelum memicu pull sumbu Y. */
+  respectInnerScroll?: boolean;
   /** Lama penekanan klik setelah tarikan selesai agar tidak memicu navigasi tak sengaja. */
   suppressClickMs?: number;
 }
@@ -135,8 +141,12 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
     volumeFactor = 0.84,
     commitThresholdUpPx,
     commitThresholdDownPx,
+    commitThresholdLeftPx,
+    commitThresholdRightPx,
     onCommitPull,
     ignoreTypingTargets = false,
+    ignoreSelector = "[data-liquid-slider]",
+    respectInnerScroll = false,
     suppressClickMs = 220,
   }: UseLiquidJellyOptions = {},
 ) {
@@ -177,7 +187,28 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
     (event: ReactPointerEvent<T>) => {
       if (disabled || event.button > 0) return;
       if (ignoreTypingTargets && isTypingElement(event.target)) return;
+      if (
+        ignoreSelector &&
+        event.target instanceof Element &&
+        event.target.closest(ignoreSelector)
+      ) {
+        return;
+      }
       if (!targetRef.current) return;
+
+      // Temukan wadah scroll vertikal terdalam antara target sentuhan & kontainer
+      let innerScroller: HTMLElement | null = null;
+      if (respectInnerScroll && event.target instanceof HTMLElement) {
+        let node: HTMLElement | null = event.target;
+        while (node && node !== targetRef.current) {
+          const oy = getComputedStyle(node).overflowY;
+          if ((oy === "auto" || oy === "scroll") && node.scrollHeight > node.clientHeight + 2) {
+            innerScroller = node;
+            break;
+          }
+          node = node.parentElement;
+        }
+      }
 
       cleanupRef.current?.();
 
@@ -185,6 +216,7 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
       const startX = event.clientX;
       const startY = event.clientY;
       let activated = false;
+      let lastDx = 0;
       let lastDy = 0;
 
       const resetPhysics = () => {
@@ -210,6 +242,25 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
         }, suppressClickMs);
 
         if (!commit) return;
+        const horizontalDominant = Math.abs(lastDx) > Math.abs(lastDy);
+        if (horizontalDominant) {
+          if (
+            commitThresholdRightPx !== undefined &&
+            allowRight &&
+            lastDx >= commitThresholdRightPx
+          ) {
+            commitRef.current?.("right");
+            return;
+          }
+          if (
+            commitThresholdLeftPx !== undefined &&
+            allowLeft &&
+            lastDx <= -commitThresholdLeftPx
+          ) {
+            commitRef.current?.("left");
+            return;
+          }
+        }
         if (
           commitThresholdDownPx !== undefined &&
           allowDown &&
@@ -222,6 +273,18 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
           lastDy <= -commitThresholdUpPx
         ) {
           commitRef.current?.("up");
+        } else if (
+          commitThresholdRightPx !== undefined &&
+          allowRight &&
+          lastDx >= commitThresholdRightPx
+        ) {
+          commitRef.current?.("right");
+        } else if (
+          commitThresholdLeftPx !== undefined &&
+          allowLeft &&
+          lastDx <= -commitThresholdLeftPx
+        ) {
+          commitRef.current?.("left");
         }
       };
 
@@ -235,6 +298,16 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
             if (Math.abs(rawDx) > 14 && Math.abs(rawDx) > Math.abs(rawDy)) {
               finish(false);
               return;
+            }
+            if (innerScroller) {
+              const atTop = innerScroller.scrollTop <= 1;
+              const atBottom =
+                innerScroller.scrollTop + innerScroller.clientHeight >=
+                innerScroller.scrollHeight - 2;
+              if ((rawDy < 0 && !atBottom) || (rawDy > 0 && !atTop)) {
+                finish(false);
+                return;
+              }
             }
             const validDir =
               (allowDown && rawDy >= activationThresholdPx) ||
@@ -256,6 +329,7 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
           setPinching(true);
         }
 
+        lastDx = rawDx;
         lastDy = rawDy;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -319,8 +393,11 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
       allowUp,
       axis,
       commitThresholdDownPx,
+      commitThresholdLeftPx,
+      commitThresholdRightPx,
       commitThresholdUpPx,
       disabled,
+      ignoreSelector,
       ignoreTypingTargets,
       maxShiftX,
       maxShiftY,
@@ -330,6 +407,7 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
       rawScaleY,
       rawX,
       rawY,
+      respectInnerScroll,
       suppressClickMs,
       targetRef,
       volumeFactor,

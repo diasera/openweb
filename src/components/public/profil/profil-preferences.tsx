@@ -1,8 +1,8 @@
 "use client";
 
 import { Bell, Music2 } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { IconPlate } from "@/components/ui/icon-plate";
+import { MenuGroup } from "@/components/ui/menu-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { useToast } from "@/components/ui/toast";
 import { useMusic } from "@/components/public/music";
@@ -19,7 +19,7 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
   const { toast } = useToast();
 
   return (
-    <Card className="divide-border/70 divide-y overflow-hidden">
+    <MenuGroup>
       <ToggleRow
         icon={<IconPlate icon={Bell} size="sm" className="bg-tone-red text-white" />}
         label="Notifikasi"
@@ -44,6 +44,6 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
         }}
         disabled={music.status === "loading"}
       />
-    </Card>
+    </MenuGroup>
   );
 }

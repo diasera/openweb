@@ -33,8 +33,14 @@ const DESTINATIONS: ReadonlyArray<{
   { href: "/blog", label: "Blog", description: "Artikel & kabar", plate: "bg-tone-teal text-white" },
   { href: "/agenda", label: "Agenda", description: "Jadwal kegiatan", plate: "bg-tone-orange text-white" },
   { href: "/album", label: "Album", description: "Koleksi per acara", plate: "bg-tone-indigo text-white" },
-  { href: "/kilas-balik", label: "Kilas Balik", description: "Rangkuman perjalanan", plate: "bg-primary text-primary-foreground" },
   { href: "/anggota", label: "Anggota", description: "Kenali semuanya", plate: "bg-tone-green text-white" },
+  {
+    href: "/kilas-balik",
+    label: "Kilas Balik",
+    description: "Rangkuman perjalanan setahun penuh & kartu Story",
+    plate: "bg-primary text-primary-foreground",
+    featured: true,
+  },
   { href: "/pesan", label: "Pesan Anonim", description: "Kirim tanpa nama", plate: "bg-tone-purple text-white" },
   { href: "/tersimpan", label: "Tersimpan", description: "Pin & artikel favoritmu", plate: "bg-tone-pink text-white" },
   { href: "/tentang", label: "Tentang", description: "Visi, misi, dan kontak", plate: "bg-tone-cyan text-white" },
@@ -85,7 +91,7 @@ export function ProfilHub({
           <div className="liquid-gradient grain relative h-32 sm:h-40" aria-hidden="true" />
           <div className="relative -mt-14 flex justify-center sm:-mt-16">
             <span className="avatar-ring motion-ring-spin animate-control-pop rounded-full p-[3px]">
-              <span className="bg-surface block rounded-full p-1">
+              <span className="block rounded-full bg-white/85 p-1 backdrop-blur-sm dark:bg-black/60">
                 <SiteLogo name={siteName} url={logoUrl} size={96} />
               </span>
             </span>
@@ -136,18 +142,16 @@ export function ProfilHub({
                   style={reveal.style}
                   className={cn(
                     reveal.className,
-                    item.featured && "col-span-2 sm:col-span-1 sm:row-span-2",
+                    item.featured && "col-span-2",
                   )}
                 >
                   <MotionLink
                     href={item.href}
                     data-spotlight
+                    data-depth-tilt
                     className={cardClass(
                       "interactive",
-                      cn(
-                        "group relative flex h-full flex-col justify-between overflow-hidden p-4",
-                        item.featured ? "min-h-36 sm:min-h-full" : "min-h-32",
-                      ),
+                      "group relative flex h-full min-h-32 flex-col justify-between overflow-hidden p-4",
                     )}
                   >
                     {item.featured && (
@@ -214,7 +218,7 @@ export function ProfilHub({
             "group flex min-h-15 items-center gap-3.5 border-dashed p-4",
           )}
         >
-          <span className="bg-foreground text-bg grid size-10 place-items-center rounded-xl">
+          <span className="gloss bg-foreground text-bg grid size-10 place-items-center rounded-xl">
             <LockKeyhole className="size-4.5" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">

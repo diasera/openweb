@@ -31,8 +31,9 @@ export function HeroGlassActions({
         <MotionLink
           key={action.href}
           href={action.href}
+          data-liquid-interactive
           className={cn(
-            "motion-pressable inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold tracking-tight transition-colors sm:h-9.5 sm:px-4 sm:text-[13px]",
+            "motion-pressable relative inline-flex h-8.5 items-center gap-1.5 overflow-hidden rounded-full px-3.5 text-xs font-semibold tracking-tight transition-colors sm:h-9.5 sm:px-4 sm:text-[13px]",
             action.primary
               ? "bg-white/94 text-[#0b0b0e] shadow-[0_6px_18px_-6px_rgb(0_0_0/0.42),inset_0_1px_0_#fff] hover:bg-white"
               : "border border-white/36 bg-black/30 text-white shadow-[0_6px_18px_-6px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.42)] backdrop-blur-md hover:bg-black/44",

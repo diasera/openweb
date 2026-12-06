@@ -14,6 +14,7 @@ import {
   MotionLink,
   SPRING_LIQUID_PILL,
   useAppMotion,
+  useLiquidJelly,
   useLiquidScrub,
 } from "@/components/motion";
 import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
@@ -81,7 +82,16 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
   const router = useRouter();
   const activeIndex = getActiveAppTabIndex(pathname);
   const railRef = useRef<HTMLDivElement>(null);
+  const createBtnRef = useRef<HTMLDivElement>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const createJelly = useLiquidJelly(createBtnRef, {
+    axis: "both",
+    maxShiftX: 10,
+    maxShiftY: 10,
+    maxStretchX: 0.11,
+    maxStretchY: 0.12,
+  });
 
   const handleScrubCommit = useCallback(
     (index: number) => {
@@ -225,13 +235,28 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
         )}
       </m.div>
 
-      <MotionLink
-        href="/buat"
-        className="motion-pressable glass-button ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground"
+      <m.div
+        ref={createBtnRef}
+        {...createJelly.handlers}
+        data-pinching={createJelly.pinching || undefined}
+        style={{
+          x: createJelly.motionValues.x,
+          y: createJelly.motionValues.y,
+          scaleX: createJelly.motionValues.scaleX,
+          scaleY: createJelly.motionValues.scaleY,
+          transformOrigin: createJelly.transformOrigin,
+        }}
+        className="ml-1.5 inline-flex shrink-0 touch-none select-none"
       >
-        <Plus className="text-primary-readable size-4" strokeWidth={2.5} aria-hidden="true" />
-        <span>Buat</span>
-      </MotionLink>
+        <MotionLink
+          href="/buat"
+          draggable={false}
+          className="motion-pressable glass-button relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground"
+        >
+          <Plus className="text-primary-readable size-4" strokeWidth={2.5} aria-hidden="true" />
+          <span>Buat</span>
+        </MotionLink>
+      </m.div>
     </nav>
   );
 }

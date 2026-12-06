@@ -109,8 +109,10 @@ export function MessageLike({ id, likes }: { id: string; likes: number }) {
       aria-label={`${liked ? "Disukai" : "Suka"}, ${count} suka`}
       aria-pressed={liked}
       className={cn(
-        "hover:bg-foreground/6 inline-flex min-h-9 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-caption1 font-semibold transition active:scale-90 disabled:cursor-default",
-        liked ? "text-primary-readable" : "hover:text-primary-readable",
+        "motion-pressable glass-pill-subtle inline-flex min-h-8.5 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-caption1 font-semibold transition-colors disabled:cursor-default",
+        liked
+          ? "border-primary/28 bg-primary/12 text-primary-readable"
+          : "text-muted hover:text-primary-readable",
       )}
     >
       <span className={cn("inline-flex", bursting && "motion-heart-burst")}>

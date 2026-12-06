@@ -142,7 +142,7 @@ export function PinComments({
           visibleEchoes.map((echo) => (
             <div
               key={echo.echoId}
-              className="animate-rise flex gap-2.5 opacity-70"
+              className="animate-rise glass-well flex gap-2.5 rounded-2xl p-3 opacity-75"
             >
               <Avatar name={echo.authorName} size={32} />
               <div className="min-w-0">
@@ -158,10 +158,13 @@ export function PinComments({
         {sortedComments.map((c) => {
           const name = c.author_name || "Anonim";
           return (
-            <div key={c.id} className="animate-rise group flex gap-2.5">
+            <div
+              key={c.id}
+              className="animate-rise glass-well group flex gap-2.5 rounded-2xl p-3"
+            >
               <Avatar name={name} size={32} />
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
                   <span className="font-semibold">{name}</span>
                   <RelativeTime
                     iso={c.created_at}
@@ -171,7 +174,7 @@ export function PinComments({
                     <button
                       type="button"
                       onClick={() => startReply(name)}
-                      className="text-muted hover:text-primary-readable inline-flex items-center gap-0.5 text-[0.7rem] font-semibold transition-colors"
+                      className="motion-pressable glass-pill-subtle text-muted hover:text-primary-readable ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold transition-colors"
                     >
                       <CornerDownRight
                         className="size-3"
@@ -181,7 +184,7 @@ export function PinComments({
                     </button>
                   )}
                 </div>
-                <p className="mt-0.5 break-words text-sm leading-relaxed">
+                <p className="mt-1 break-words text-sm leading-relaxed">
                   {c.content}
                 </p>
               </div>
@@ -193,7 +196,7 @@ export function PinComments({
           visibleEchoes.map((echo) => (
             <div
               key={echo.echoId}
-              className="animate-rise flex gap-2.5 opacity-70"
+              className="animate-rise glass-well flex gap-2.5 rounded-2xl p-3 opacity-75"
             >
               <Avatar name={echo.authorName} size={32} />
               <div className="min-w-0">
@@ -220,9 +223,9 @@ export function PinComments({
               type="button"
               onClick={() => setShowNameField((prev) => !prev)}
               className={cn(
-                "inline-flex items-center gap-1.5 text-xs font-semibold transition-colors",
+                "motion-pressable glass-pill-subtle inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
                 authorName.trim()
-                  ? "text-primary-readable"
+                  ? "border-primary/28 bg-primary/12 text-primary-readable"
                   : "text-muted hover:text-foreground",
               )}
             >

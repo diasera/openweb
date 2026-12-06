@@ -46,7 +46,7 @@ export function HorizontalRail({
 
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !showArrows) return;
+    if (!el) return;
 
     let frame = 0;
     const schedule = () => {
@@ -87,6 +87,8 @@ export function HorizontalRail({
     <div className={cn("group/rail relative", className)}>
       <div
         ref={scrollerRef}
+        data-fade-left={edges.left ? "true" : "false"}
+        data-fade-right={edges.right ? "true" : "false"}
         className={cn(
           "motion-horizontal-scroll no-scrollbar edge-fade-x flex overflow-x-auto",
           trackClassName,

@@ -146,7 +146,7 @@ export default async function BlogListPage({
                   <div className="absolute inset-0 bg-linear-to-t from-black/78 via-black/22 to-transparent" />
                   {featured.category && (
                     <div className="absolute left-4 top-4">
-                      <Chip variant="glass">{featured.category}</Chip>
+                      <Chip variant="media">{featured.category}</Chip>
                     </div>
                   )}
                   <div className="absolute inset-x-4 bottom-4 text-white sm:inset-x-6 sm:bottom-6">

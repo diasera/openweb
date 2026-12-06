@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Chip } from "@/components/ui/chip";
 import { useHydrated } from "@/lib/hooks/use-now";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/utils/storage";
 
@@ -42,9 +43,9 @@ export function FreshBadge({
 
   if (!hydrated || Date.parse(createdAt) <= lastSeen) return null;
   return (
-    <span className="bg-primary/10 text-primary-readable rounded-full px-2 py-0.5 text-caption2 font-semibold">
+    <Chip variant="softPrimary" className="px-2 py-0.5 text-caption2 font-semibold">
       Baru
-    </span>
+    </Chip>
   );
 }
 

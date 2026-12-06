@@ -73,7 +73,7 @@ export function MediaModerationCard({
             {status.label}
           </span>
           {media.is_pinned && (
-            <span className="bg-primary text-primary-foreground flex items-center gap-1 rounded-full px-2 py-0.5 text-caption2 font-bold shadow-sm">
+            <span className="gloss bg-primary text-primary-foreground flex items-center gap-1 rounded-full border border-white/30 px-2 py-0.5 text-caption2 font-bold shadow-sm">
               <Star className="size-3 fill-current" aria-hidden="true" />
               Sorotan
             </span>
@@ -100,9 +100,9 @@ export function MediaModerationCard({
           <div className="grid grid-cols-2 gap-1.5">
             <AdminActionButton
               size="sm"
+              variant="success-solid"
               action={() => approveMedia(media.id)}
               successMessage="Media disetujui"
-              className="bg-tone-green text-white"
             >
               <Check className="size-4" aria-hidden="true" />
               Setujui
@@ -119,7 +119,7 @@ export function MediaModerationCard({
           </div>
         )}
 
-        <div className="border-border/70 -mx-1 mt-auto flex flex-wrap items-center gap-0.5 border-t pt-1.5">
+        <div className="-mx-1 mt-auto flex flex-wrap items-center gap-0.5 border-t border-white/40 pt-1.5 dark:border-white/10">
           {media.status === "rejected" && (
             <IconAction
               label="Setujui"

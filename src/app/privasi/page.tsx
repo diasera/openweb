@@ -5,6 +5,7 @@ import { DATA_RETENTION_DAYS } from "@/lib/constants";
 import { buildPageMetadata, PUBLIC_PAGE_SEO } from "@/lib/seo";
 import { PageShell } from "@/components/public/page-shell";
 import { Card } from "@/components/ui/card";
+import { IconPlate } from "@/components/ui/icon-plate";
 
 export const revalidate = 3600;
 
@@ -16,16 +17,19 @@ export async function generateMetadata(): Promise<Metadata> {
 const sections = [
   {
     icon: Database,
+    plate: "bg-tone-blue text-white",
     title: "Data yang diproses",
     body: `Saat halaman dikunjungi, website dapat mencatat ID pengunjung, alamat IP, informasi browser/perangkat, dan waktu untuk statistik serta keamanan. Saat pengunjung mengirim komentar, pesan, atau media, isi kiriman juga diproses untuk moderasi dan pencegahan penyalahgunaan. Membaca halaman publik tidak diblokir berdasarkan IP. Alamat IP dan informasi perangkat dihapus atau dianonimkan otomatis setelah ${DATA_RETENTION_DAYS} hari.`,
   },
   {
     icon: Cookie,
+    plate: "bg-tone-orange text-white",
     title: "Cookie, analitik, dan iklan",
     body: "Website memakai cookie atau penyimpanan lokal untuk sesi admin, preferensi tema, musik, dan fitur pengunjung. Google Analytics dan Google AdSense hanya dimuat bila diaktifkan admin. Layanan Google dapat memakai cookie atau teknologi serupa sesuai kebijakan mereka.",
   },
   {
     icon: ShieldCheck,
+    plate: "bg-tone-green text-white",
     title: "Penggunaan dan pilihan pengguna",
     body: "Data digunakan untuk menjalankan fitur, meninjau kiriman, menjaga keamanan, dan memahami performa website. Jangan kirim data sensitif melalui fitur publik. Kamu dapat menolak notifikasi, menonaktifkan musik, menghapus penyimpanan situs di browser, atau menghubungi pengelola untuk pertanyaan terkait data.",
   },
@@ -51,11 +55,9 @@ export default async function PrivacyPage() {
           </p>
         </div>
 
-        {sections.map(({ icon: Icon, title, body }) => (
+        {sections.map(({ icon, plate, title, body }) => (
           <Card key={title} className="p-5">
-            <span className="bg-primary/10 text-primary-readable grid h-10 w-10 place-items-center rounded-xl">
-              <Icon className="h-5 w-5" />
-            </span>
+            <IconPlate icon={icon} size="md" className={plate} />
             <h2 className="font-display mt-4 text-lg font-bold">{title}</h2>
             <p className="text-muted mt-2 text-sm leading-relaxed">{body}</p>
           </Card>

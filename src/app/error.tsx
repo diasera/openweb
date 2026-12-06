@@ -19,7 +19,7 @@ export default function RouteError({
   }, [error]);
 
   return (
-    <main className="app-screen bg-bg flex items-center justify-center p-6">
+    <main className="app-screen flex items-center justify-center px-6 pt-[calc(var(--island-bottom)+1.5rem+var(--safe-top))] pb-[calc(var(--tabbar-clearance)+1.5rem+var(--safe-bottom))]">
       <MotionPage profile="fade" className="w-full max-w-sm">
         <StatusCard
           code="Ups"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 
 /**
  * Elemen yang mengikuti kursor & sentuhan (Pola Sarang Laba-Laba):
@@ -11,21 +11,40 @@ import { useEffect } from "react";
  */
 const DEPTH_TILT_SELECTOR = ".motion-card, [data-depth-tilt], [data-spotlight]";
 const DESKTOP_LIGHT_SELECTOR =
-  ".motion-card, [data-depth-tilt], [data-spotlight], .glass-card, .glass-button, .floating-tabbar, .floating-action-button, .sheet-panel, [data-liquid-interactive]";
+  ".motion-card, [data-depth-tilt], [data-spotlight], .glass, .glass-card, .glass-button, .glass-pill-subtle, .floating-tabbar, .floating-action-button, .sheet-panel, [data-liquid-interactive]";
 /** Pada layar sentuh (HP), hanya kontrol kaca kecil yang ikut menyala agar scroll
  *  pada foto Hero & daftar kartu besar tetap 0ms overhead. */
 const TOUCH_LIGHT_SELECTOR =
-  ".glass-button, .floating-tabbar, .floating-action-button, [data-liquid-interactive]";
+  ".glass, .glass-button, .glass-pill-subtle, .floating-tabbar, .floating-action-button, [data-liquid-interactive]";
 
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+/**
+ * Memastikan elemen DOM sudah selesai terhidrasi sebelum dimutasi secara
+ * imperatif (`data-liquid-lit`, `data-depth-active`, `--lg-x/--lg-y`).
+ * Mencegah React hydration mismatch ketika kursor sudah bergerak di atas
+ * halaman (mis. Hero) sementara segmen `<MotionPage>` masih streaming/hydrating.
+ */
+export function isDepthTargetHydrated(
+  el: Pick<Element, "closest">,
+  hydratedRoots: WeakSet<HTMLElement>,
+  readyState: DocumentReadyState,
+): boolean {
+  if (readyState === "loading") return false;
+  const routeRoot = el.closest<HTMLElement>(".route-motion");
+  if (routeRoot) return hydratedRoots.has(routeRoot);
+  return true;
+}
 
 /**
  * Satu listener pointer global untuk seluruh aplikasi (0 re-render React,
  * di-throttle 1x per frame): menulis --depth-px/--depth-py (tilt 3D) dan
  * --lg-x/--lg-y + data-liquid-lit (kilau Fresnel reaktif kursor & sentuhan).
  */
-export function useDepthPointer() {
+export function useDepthPointer(
+  hydratedRootsRef: RefObject<WeakSet<HTMLElement>>,
+) {
   useEffect(() => {
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -81,9 +100,18 @@ export function useDepthPointer() {
       if (!isTouch && !finePointer.matches) return;
 
       const selector = isTouch ? TOUCH_LIGHT_SELECTOR : DESKTOP_LIGHT_SELECTOR;
-      const el =
+      const rawEl =
         event.target instanceof Element
           ? event.target.closest<HTMLElement>(selector)
+          : null;
+      const el =
+        rawEl &&
+        isDepthTargetHydrated(
+          rawEl,
+          hydratedRootsRef.current,
+          document.readyState,
+        )
+          ? rawEl
           : null;
       if (el !== target) {
         release();
@@ -130,5 +158,5 @@ export function useDepthPointer() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("blur", release);
     };
-  }, []);
+  }, [hydratedRootsRef]);
 }

@@ -180,7 +180,7 @@ export default async function PinPage({
             slides={slides}
             label={title}
             aspectRatio={ratio}
-            className="rounded-ios-lg lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)]"
+            className="rounded-ios-lg lg:sticky-below-island lg:max-h-[calc(100dvh-8rem)]"
           />
         </SharedMorph>
 

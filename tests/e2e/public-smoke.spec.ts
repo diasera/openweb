@@ -44,6 +44,29 @@ test.describe("Smoke & runtime integrity (demo mode)", () => {
     });
   }
 
+  test("gerakan kursor agresif di atas Hero saat hidrasi tidak memicu hydration mismatch", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    // Sapu kursor melintasi area Hero persis selama segmen halaman terhidrasi
+    for (let x = 240; x <= 960; x += 120) {
+      await page.mouse.move(x, 260);
+    }
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("[data-site-hero]")).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
   test("halaman 404 merender PrismaticDisplay dan tombol kembali", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -195,8 +218,9 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
 
     // Kembali ke Beranda dalam viewport mobile agar Tab Bar terukur sejak awal render
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/", { waitUntil: "load" });
+    await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("#main-content")).toBeVisible();
+    await page.waitForTimeout(300);
 
     // 2. Mobile: cubit vertikal ke atas pada Tab Bar (menjaga volume, tidak pindah rute)
     const tabBar = page.locator('nav[aria-label="Navigasi utama"] .floating-tabbar');
@@ -240,8 +264,9 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
     await expect(island).toHaveAttribute("data-island-view", "expandedRoute");
 
     // 4. Mobile /buat: geser horizontal melintasi kategori (Kegiatan -> Prestasi)
-    await page.goto("/buat", { waitUntil: "load" });
+    await page.goto("/buat", { waitUntil: "networkidle" });
     await expect(page.locator("#category-label")).toBeVisible();
+    await page.waitForTimeout(250);
     const catTrack = page.locator('[role="radiogroup"][aria-labelledby="category-label"]');
     await expect(catTrack.locator("span[data-lifted]")).toBeAttached();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -258,6 +283,59 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
     await expect(catTrack).toHaveAttribute("data-lifted", "true");
     await page.mouse.up();
     await expect(cat2).toHaveAttribute("aria-checked", "true");
+
+    // 4b. Mobile /buat: geser Switch "Izinkan komentar" dari aktif (kanan) ke mati (kiri)
+    const commentSwitch = page.getByRole("switch", { name: "Izinkan komentar" });
+    await commentSwitch.scrollIntoViewIfNeeded();
+    await expect(commentSwitch).toHaveAttribute("aria-checked", "true");
+    const sBox = await commentSwitch.boundingBox();
+    expect(sBox).not.toBeNull();
+    await page.mouse.move(sBox!.x + sBox!.width - 8, sBox!.y + sBox!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sBox!.x + 6, sBox!.y + sBox!.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(commentSwitch).toHaveAttribute("aria-checked", "false");
+
+    // 5. Kilas Balik: geser grafik 12 bulan & gestur Story Deck (geser kiri -> lanjut, tarik bawah -> tutup)
+    await page.goto("/kilas-balik", { waitUntil: "networkidle" });
+    await page.waitForTimeout(250);
+    const bar0 = page.locator('[data-month-bar="0"]');
+    const bar5 = page.locator('[data-month-bar="5"]');
+    await bar0.scrollIntoViewIfNeeded();
+    const mb0 = await bar0.boundingBox();
+    const mb5 = await bar5.boundingBox();
+    expect(mb0 && mb5).toBeTruthy();
+    await page.mouse.move(mb0!.x + mb0!.width / 2, mb0!.y + mb0!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(mb5!.x + mb5!.width / 2, mb5!.y + mb5!.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(bar5).toHaveAttribute("aria-pressed", "true");
+
+    const deckButton = page.getByRole("button", { name: /Putar Mode Story/i });
+    await deckButton.scrollIntoViewIfNeeded();
+    await deckButton.click();
+    const dialog = page.locator("dialog[open]");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("1 /")).toBeVisible();
+    const stage = dialog.locator("[data-liquid-interactive]").first();
+    const stBox = await stage.boundingBox();
+    expect(stBox).not.toBeNull();
+    // Geser kiri untuk masuk ke bab 2
+    await page.mouse.move(stBox!.x + stBox!.width * 0.78, stBox!.y + stBox!.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(stBox!.x + stBox!.width * 0.22, stBox!.y + stBox!.height * 0.5, {
+      steps: 10,
+    });
+    await page.mouse.up();
+    await expect(dialog.getByText("2 /")).toBeVisible();
+    // Tarik ke bawah untuk menutup dek Story
+    await page.mouse.move(stBox!.x + stBox!.width * 0.5, stBox!.y + stBox!.height * 0.35);
+    await page.mouse.down();
+    await page.mouse.move(stBox!.x + stBox!.width * 0.5, stBox!.y + stBox!.height * 0.72, {
+      steps: 10,
+    });
+    await page.mouse.up();
+    await expect(dialog).toHaveCount(0);
   });
 });
 

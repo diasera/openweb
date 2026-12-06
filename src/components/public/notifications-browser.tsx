@@ -14,11 +14,11 @@ import {
 } from "@/components/public/use-bell-subscription";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LiquidBanner, type LiquidBannerTone } from "@/components/ui/liquid-banner";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Segmented } from "@/components/ui/segmented";
 import { useHydrated, useNow } from "@/lib/hooks/use-now";
 import type { NotificationRow } from "@/lib/types/database";
-import { cn } from "@/lib/utils/cn";
 import { isExternalHref, normalizeNotificationHref } from "@/lib/utils/url";
 
 type PublicNotification = Pick<
@@ -49,38 +49,43 @@ function DeviceStatusCard({
       ? getDevicePushStatus()
       : "prompt";
 
-  const meta =
+  const meta: {
+    icon: typeof Info;
+    tone: LiquidBannerTone;
+    title: string;
+    desc: string;
+  } =
     status === "demo"
       ? {
           icon: Info,
-          tone: "text-muted glass-well",
+          tone: "info",
           title: "Mode Demo",
           desc: "Contoh notifikasi komunitas — lonceng push aktif saat proyek terhubung Supabase & VAPID.",
         }
       : status === "granted" && bellEnabled
         ? {
             icon: CheckCircle2,
-            tone: "text-tone-green-text bg-tone-green/12",
+            tone: "success",
             title: "Kanal Push Perangkat Aktif",
             desc: "Pengumuman penting langsung masuk ke notifikasi perangkat ini.",
           }
         : status === "denied"
           ? {
               icon: ShieldAlert,
-              tone: "text-tone-orange-text bg-tone-orange/12",
+              tone: "warning",
               title: "Izin Notifikasi Browser Diblokir",
               desc: "Ubah izin notifikasi di pengaturan situs browser agar push kembali diterima.",
             }
           : status === "unconfigured" || status === "unsupported"
             ? {
                 icon: Info,
-                tone: "text-muted glass-well",
+                tone: "info",
                 title: "Pengumuman Dalam Aplikasi",
                 desc: "Kabar terbaru tetap tampil di halaman ini dan Dynamic Island.",
               }
             : {
                 icon: Bell,
-                tone: "text-primary-readable bg-primary/10",
+                tone: "info",
                 title: "Aktifkan Lonceng Perangkat",
                 desc: "Nyalakan tombol lonceng di atas agar pengumuman penting tidak terlewat.",
               };
@@ -88,18 +93,14 @@ function DeviceStatusCard({
   const Icon = meta.icon;
 
   return (
-    <div
-      className={cn(
-        "flex items-start gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs",
-        meta.tone,
-      )}
+    <LiquidBanner
+      tone={meta.tone}
+      icon={<Icon className="size-4" aria-hidden="true" />}
+      className="py-2.5 text-xs"
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="font-semibold">{meta.title}</p>
-        <p className="mt-0.5 opacity-85">{meta.desc}</p>
-      </div>
-    </div>
+      <p className="font-semibold">{meta.title}</p>
+      <p className="mt-0.5 opacity-85">{meta.desc}</p>
+    </LiquidBanner>
   );
 }
 

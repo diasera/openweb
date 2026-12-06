@@ -55,15 +55,23 @@ export function MessageCard({
     <Card
       variant="elevated"
       className={cn(
+        "overflow-hidden",
         compact
           ? "flex h-full min-h-[7.5rem] flex-col justify-between p-3.5"
           : "p-3.5 sm:p-4",
       )}
-      style={{ backgroundColor: pastelTint(message.id) }}
     >
+      {/* Lapisan wash pastel lembut di atas permukaan kaca cair agar rim Fresnel tetap utuh */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-65 dark:opacity-50"
+        style={{
+          backgroundImage: `radial-gradient(120% 95% at 0% 0%, ${pastelTint(message.id)}, transparent 78%)`,
+        }}
+      />
       <p
         className={cn(
-          "text-foreground leading-relaxed whitespace-pre-line wrap-break-word",
+          "text-foreground relative leading-relaxed whitespace-pre-line wrap-break-word",
           compact ? "line-clamp-3 text-footnote" : "text-subhead",
         )}
       >
@@ -79,9 +87,9 @@ export function MessageCard({
               ? `Jeda lagu ${attachedTrack.title}`
               : `Putar lagu ${attachedTrack.title}`
           }
-          className="motion-pressable glass-well mt-2.5 flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-white/40 dark:hover:bg-white/10"
+          className="motion-pressable glass-well relative mt-2.5 flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-white/40 dark:hover:bg-white/10"
         >
-          <span className="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full">
+          <span className="gloss bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full">
             {isThisTrackPlaying ? (
               <Pause className="size-3.5 fill-current" aria-hidden="true" />
             ) : (

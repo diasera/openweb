@@ -111,7 +111,13 @@ export function SaveButton({
         type="button"
         onClick={toggle}
         aria-pressed={saved}
-        className="bg-primary text-primary-foreground inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold"
+        data-liquid-interactive
+        className={cn(
+          "motion-pressable relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors",
+          saved
+            ? "gloss bg-primary text-primary-foreground"
+            : "glass-button text-foreground",
+        )}
       >
         <Bookmark
           className={cn(

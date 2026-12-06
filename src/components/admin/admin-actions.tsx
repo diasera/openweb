@@ -11,6 +11,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { IconPlate } from "@/components/ui/icon-plate";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils/cn";
 import { useAdminAction } from "./use-admin-action";
@@ -18,10 +19,10 @@ import { useAdminAction } from "./use-admin-action";
 export type ActionTone = "neutral" | "danger" | "success" | "primary";
 
 const TONES: Record<ActionTone, string> = {
-  neutral: "text-muted hover:bg-surface-2 hover:text-foreground",
-  danger: "text-muted hover:bg-danger/10 hover:text-danger",
-  success: "text-success hover:bg-success/10",
-  primary: "text-primary-readable hover:bg-primary/10",
+  neutral: "text-muted hover:bg-foreground/8 hover:text-foreground dark:hover:bg-white/10",
+  danger: "text-muted hover:bg-danger/12 hover:text-danger",
+  success: "text-success hover:bg-success/12",
+  primary: "text-primary-readable hover:bg-primary/12",
 };
 
 /**
@@ -64,15 +65,16 @@ export function ConfirmSheet({
   return (
     <Modal open={open} onClose={onClose} title={options.title}>
       <div className="flex flex-col items-center text-center">
-        <span
+        <IconPlate
+          icon={TriangleAlert}
+          size="lg"
           className={cn(
-            "animate-control-pop grid size-14 place-items-center rounded-2xl",
-            destructive ? "bg-danger/12 text-danger" : "bg-primary/10 text-primary-readable",
+            "animate-control-pop",
+            destructive
+              ? "bg-tone-red text-white"
+              : "bg-primary text-primary-foreground",
           )}
-          aria-hidden="true"
-        >
-          <TriangleAlert className="size-7" />
-        </span>
+        />
         <p className="text-muted mt-3 max-w-sm text-subhead leading-relaxed">
           {options.message}
         </p>
@@ -82,8 +84,8 @@ export function ConfirmSheet({
           Batal
         </Button>
         <Button
+          variant={destructive ? "danger-solid" : "primary"}
           onClick={onConfirm}
-          className={destructive ? "bg-tone-red text-white" : undefined}
         >
           {options.confirmLabel ?? (destructive ? "Hapus" : "Lanjutkan")}
         </Button>

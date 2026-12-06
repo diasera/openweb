@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ExternalLink, Newspaper, Pencil, Plus } from "lucide-react";
+import { MotionLink } from "@/components/motion";
 import { requireFeature } from "@/lib/auth";
 import {
   getAdminPosts,
@@ -41,9 +41,9 @@ const STATUS: Record<PostStatus, { label: string; tone: BadgeTone }> = {
 
 function NewPostLink({ className }: { className?: string }) {
   return (
-    <Link href={adminBlogEditorHref()} className={buttonClass({ className })}>
+    <MotionLink href={adminBlogEditorHref()} className={buttonClass({ className })}>
       <Plus className="size-4" aria-hidden="true" /> Tulis artikel
-    </Link>
+    </MotionLink>
   );
 }
 
@@ -98,7 +98,7 @@ export default async function BlogAdminPage({
               index={index}
               leading={
                 post.cover_image_url ? (
-                  <span className="bg-surface-2 relative block h-11 w-16 overflow-hidden rounded-xl">
+                  <span className="glass-well relative block h-11 w-16 overflow-hidden rounded-xl">
                     <Image src={post.cover_image_url} alt="" fill sizes="64px" className="object-cover" />
                   </span>
                 ) : (

@@ -77,9 +77,12 @@ export function AlbumBrowser({ albums }: { albums: AlbumSummaryRow[] }) {
       )}
 
       {filtered.length === 0 ? (
-        <p className="text-muted py-10 text-center text-sm">
-          Tidak ada album yang cocok dengan filter ini.
-        </p>
+        <EmptyState
+          illustration="search"
+          icon={<FolderOpen className="h-7 w-7" />}
+          title="Tidak ada album yang cocok"
+          description="Coba kata kunci lain atau ubah filter urutan album."
+        />
       ) : (
         <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {filtered.map((album, index) => (

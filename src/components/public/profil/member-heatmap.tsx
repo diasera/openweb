@@ -1,7 +1,8 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useCallback, useRef, type CSSProperties } from "react";
 import { Activity, Flame, X } from "lucide-react";
+import { useLiquidChartScrub } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
 import {
   buildActivityHeatmap,
@@ -9,6 +10,7 @@ import {
   type MemberActivityItem,
 } from "@/lib/members/activity-shared";
 import { cardClass } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
 import { formatCalendarDate } from "@/lib/utils/time";
 import styles from "./member-heatmap.module.css";
 
@@ -33,9 +35,29 @@ export function MemberHeatmap({
   selectedDate?: string | null;
   onSelectDate?: (date: string | null) => void;
 }) {
+  const gridRef = useRef<HTMLDivElement>(null);
   const heatmap = precomputed ?? buildActivityHeatmap(items);
   const { days, total, weeks, activeDays, longestStreak, monthMarks } = heatmap;
   const interactive = Boolean(onSelectDate);
+
+  const handleHeatScrub = useCallback(
+    (idx: number) => {
+      const target = days[idx];
+      if (!target || !interactive) return;
+      if (target.count > 0) onSelectDate?.(target.date);
+    },
+    [days, interactive, onSelectDate],
+  );
+
+  const heatScrub = useLiquidChartScrub(gridRef, {
+    itemSelector: "[data-heat-cell]",
+    axis: "both",
+    disabled: total === 0,
+    onSelectIndex: handleHeatScrub,
+  });
+
+  const scrubbedDay =
+    heatScrub.activeIndex !== null ? days[heatScrub.activeIndex] ?? null : null;
 
   return (
     <section
@@ -115,12 +137,15 @@ export function MemberHeatmap({
           </div>
 
           <div
-            className={cn(styles.grid, "min-w-0 flex-1")}
+            ref={gridRef}
+            {...heatScrub.handlers}
+            className={cn(styles.grid, "min-w-0 flex-1 touch-none select-none")}
             role={interactive ? "group" : "img"}
             aria-label={`Grafik aktivitas ${weeks} minggu terakhir: ${total} momen`}
           >
             {days.map((day, index) => {
               const isSelected = selectedDate === day.date;
+              const isScrubbed = heatScrub.activeIndex === index;
               const label =
                 day.count > 0
                   ? `${day.count} momen pada ${formatDate(day.date)}`
@@ -131,6 +156,7 @@ export function MemberHeatmap({
                   <button
                     key={day.date}
                     type="button"
+                    data-heat-cell={index}
                     aria-pressed={isSelected}
                     aria-label={`Saring linimasa: ${label}`}
                     title={label}
@@ -142,6 +168,7 @@ export function MemberHeatmap({
                       styles[`heat${day.level}`],
                       styles.cellInteractive,
                       isSelected && styles.cellSelected,
+                      isScrubbed && styles.cellScrubbed,
                     )}
                     style={{ "--week": Math.floor(index / 7) } as CSSProperties}
                   />
@@ -151,10 +178,12 @@ export function MemberHeatmap({
               return (
                 <span
                   key={day.date}
+                  data-heat-cell={index}
                   className={cn(
                     styles.cell,
                     styles[`heat${day.level}`],
                     isSelected && styles.cellSelected,
+                    isScrubbed && styles.cellScrubbed,
                   )}
                   style={{ "--week": Math.floor(index / 7) } as CSSProperties}
                   title={label}
@@ -167,21 +196,29 @@ export function MemberHeatmap({
 
       <div className="text-muted flex flex-wrap items-center justify-between gap-2 text-caption2">
         <div className="flex items-center gap-2">
-          {selectedDate ? (
+          {scrubbedDay ? (
+            <Chip variant="outline" className="px-2.5 py-0.5 text-caption2 font-semibold">
+              {scrubbedDay.count > 0
+                ? `${scrubbedDay.count} momen · ${formatDate(scrubbedDay.date)}`
+                : `${formatDate(scrubbedDay.date)} · 0 momen`}
+            </Chip>
+          ) : selectedDate ? (
             <button
               type="button"
               onClick={() => onSelectDate?.(null)}
-              className="bg-primary/12 text-primary-readable inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold"
+              className="motion-pressable inline-flex items-center"
             >
-              <span>Filter: {formatDate(selectedDate)}</span>
-              <X className="size-3" aria-hidden="true" />
+              <Chip variant="softPrimary" className="px-2.5 py-0.5 text-caption2 font-semibold">
+                <span>Filter: {formatDate(selectedDate)}</span>
+                <X className="size-3" aria-hidden="true" />
+              </Chip>
             </button>
           ) : (
             <span>
               {total === 0
                 ? `Belum ada aktivitas dalam ${weeks} minggu terakhir.`
                 : interactive
-                  ? "Ketuk sel berwarna untuk menyaring linimasa"
+                  ? "Ketuk atau geser jari pada sel untuk menyaring linimasa"
                   : "Setengah tahun terakhir"}
             </span>
           )}

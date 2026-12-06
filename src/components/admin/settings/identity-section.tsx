@@ -353,7 +353,7 @@ export function IdentitySection({
                   className={cn(
                     "motion-pressable relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-readable",
                     selected
-                      ? "border-primary/55 bg-primary/8"
+                      ? "border-primary/55 bg-primary/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.75)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]"
                       : "glass-well hover:bg-white/40 dark:hover:bg-white/10",
                   )}
                 >
@@ -387,7 +387,7 @@ export function IdentitySection({
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption2 font-semibold",
                         selected
-                          ? "bg-primary text-primary-foreground"
+                          ? "gloss bg-primary text-primary-foreground"
                           : "glass-pill-subtle text-muted border-0 shadow-none",
                       )}
                     >
@@ -405,7 +405,7 @@ export function IdentitySection({
           </div>
 
           {!matchesRecommendedPalette && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed px-3.5 py-2.5 text-xs">
+            <div className="glass-well flex flex-wrap items-center justify-between gap-2 rounded-2xl border-dashed px-3.5 py-2.5 text-xs">
               <span className="text-muted">
                 Ingin menyelaraskan warna merek dengan palet bawaan <strong>{activePreset.label}</strong>?
               </span>

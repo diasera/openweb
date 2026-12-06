@@ -134,7 +134,7 @@ export function EventCard({
         )}
       </div>
 
-      <div className="border-border/60 mt-4 flex flex-wrap items-center gap-1.5 border-t pt-3.5 sm:mt-5 sm:gap-2 sm:pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/45 pt-3.5 dark:border-white/10 sm:mt-5 sm:gap-2 sm:pt-4">
         {!past && (
           <AddToCalendar
             icsHref={eventIcsPath(event.id)}
@@ -166,7 +166,7 @@ export function EventCard({
           <a
             href={safeHref}
             {...(externalLink ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            className="text-primary-readable inline-flex h-9 items-center gap-1 px-2 text-sm font-semibold"
+            className="motion-pressable glass-pill-subtle text-primary-readable inline-flex h-9 items-center gap-1 rounded-full px-3 text-xs font-semibold"
           >
             Info lengkap <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
@@ -174,7 +174,7 @@ export function EventCard({
         {album && (
           <MotionLink
             href={`/album/${album.slug}`}
-            className="text-primary-readable inline-flex h-9 items-center px-2 text-sm font-semibold"
+            className="motion-pressable glass-pill-subtle text-primary-readable inline-flex h-9 items-center rounded-full px-3 text-xs font-semibold"
           >
             Lihat album →
           </MotionLink>

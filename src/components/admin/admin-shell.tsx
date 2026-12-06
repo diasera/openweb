@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { getAdminRouteNavigation } from "@/lib/constants";
 import { PageShell } from "@/components/public/page-shell";
-import { ThemeToggle } from "@/components/public/theme-toggle";
 
 /**
  * Child view admin tetap berada di chrome aplikasi yang sama: Dynamic Island
@@ -20,7 +19,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         variant: "sub",
         title: navigation?.title ?? "Admin",
         backHref: navigation?.backHref ?? "/profil",
-        right: <ThemeToggle />,
       }}
       profileTabLabel="Admin"
       showNotificationPrompt={false}

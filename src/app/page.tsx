@@ -21,6 +21,7 @@ import { MemoriesRail } from "@/components/public/memories-rail";
 import { EventCard } from "@/components/public/event-card";
 import { PostRow } from "@/components/public/post-row";
 import { SiteColophon } from "@/components/public/site-colophon";
+import { Chip } from "@/components/ui/chip";
 import { MotionLink, listReveal } from "@/components/motion";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
@@ -206,7 +207,8 @@ export default async function Home() {
           <MotionLink
             href="/kilas-balik"
             data-spotlight
-            className="group relative block overflow-hidden rounded-3xl border border-white/15 shadow-elevated"
+            data-depth-tilt
+            className="group relative block overflow-hidden rounded-3xl border border-white/18 shadow-elevated"
           >
             <span
               aria-hidden="true"
@@ -218,10 +220,10 @@ export default async function Home() {
             />
             <div className="relative flex flex-col gap-5 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
               <div className="min-w-0 max-w-2xl">
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/22 bg-white/12 px-3 py-1 text-caption2 font-semibold tracking-wide text-white/95 backdrop-blur-md">
+                <Chip variant="media" className="text-caption2 font-semibold tracking-wide">
                   <Sparkles className="size-3.5" aria-hidden="true" />
                   <span>Kilas Balik &amp; Mode Story</span>
-                </div>
+                </Chip>
                 <h2 className="font-display mt-3 text-title2 font-bold leading-snug tracking-tight text-balance sm:text-title1">
                   Rangkuman perjalanan {settings.site_name}
                 </h2>
@@ -229,7 +231,7 @@ export default async function Home() {
                   Statistik karya, bulan teramai, sorotan {labels.memberPlural}, hingga Songfess favorit dalam tampilan Story interaktif.
                 </p>
               </div>
-              <span className="motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-white px-5 text-sm font-bold text-[#0b0b0e] shadow-md transition-transform duration-300 group-hover:scale-[1.03] sm:self-center">
+              <span className="gloss motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/80 bg-white/95 px-5 text-sm font-bold text-[#0b0b0e] shadow-md transition-transform duration-300 group-hover:scale-[1.03] sm:self-center">
                 <span>Buka Kilas Balik</span>
                 <ArrowUpRight
                   className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"

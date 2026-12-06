@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, Share, Smartphone } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconPlate } from "@/components/ui/icon-plate";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -59,12 +60,7 @@ export function PwaInstallCard({ siteName }: { siteName: string }) {
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span
-          className="bg-primary/12 text-primary-readable grid size-10 shrink-0 place-items-center rounded-2xl"
-          aria-hidden="true"
-        >
-          <Smartphone className="size-5" />
-        </span>
+        <IconPlate icon={Smartphone} size="md" className="bg-primary text-primary-foreground" />
         <div className="min-w-0">
           <p className="text-sm font-semibold">Pasang {siteName}</p>
           <p className="text-muted text-caption1 leading-snug">

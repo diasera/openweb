@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Download, IdCard, LoaderCircle, QrCode, RotateCw, ShieldCheck, ZoomIn } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { CopyButton } from "@/components/ui/copy-button";
 import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
 import { Modal } from "@/components/ui/modal";
@@ -206,9 +207,9 @@ export function MemberPassModal({
                 <span className="text-muted truncate text-[0.65rem] font-bold tracking-[0.18em] uppercase">
                   {siteName}
                 </span>
-                <span className="bg-primary/12 text-primary-readable rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold">
+                <Chip variant="softPrimary" className="px-2.5 py-0.5 text-[0.65rem] font-semibold">
                   QR Offline
-                </span>
+                </Chip>
               </div>
 
               <div className="flex flex-col items-center gap-2.5">
@@ -303,7 +304,7 @@ export function MemberPassButton({
         className={cn(
           variant === "pill"
             ? buttonClass({ variant: "outline", size: "sm" })
-            : "motion-pressable text-muted hover:text-foreground inline-flex items-center gap-1 rounded-full px-2 py-1 text-caption2 font-semibold transition-colors",
+            : "glass-pill-subtle motion-pressable text-muted hover:text-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption2 font-semibold transition-colors",
           className,
         )}
       >

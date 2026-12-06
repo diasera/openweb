@@ -350,7 +350,7 @@ export function HomeSection({
                     disabled={index === 0}
                     onClick={() => moveMission(index, -1)}
                     aria-label={`Naikkan urutan misi ${index + 1}`}
-                    className="text-muted hover:bg-surface-2 hover:text-foreground grid size-8 place-items-center rounded-lg disabled:opacity-30"
+                    className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground dark:hover:bg-white/10 grid size-8 place-items-center rounded-lg transition-colors disabled:opacity-30"
                   >
                     <ArrowUp className="size-3.5" aria-hidden="true" />
                   </button>
@@ -359,7 +359,7 @@ export function HomeSection({
                     disabled={index === missions.length - 1}
                     onClick={() => moveMission(index, 1)}
                     aria-label={`Turunkan urutan misi ${index + 1}`}
-                    className="text-muted hover:bg-surface-2 hover:text-foreground grid size-8 place-items-center rounded-lg disabled:opacity-30"
+                    className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground dark:hover:bg-white/10 grid size-8 place-items-center rounded-lg transition-colors disabled:opacity-30"
                   >
                     <ArrowDown className="size-3.5" aria-hidden="true" />
                   </button>
@@ -367,7 +367,7 @@ export function HomeSection({
                     type="button"
                     onClick={() => removeMission(mission.id)}
                     aria-label={`Hapus poin misi ${index + 1}`}
-                    className="text-muted hover:bg-danger/10 hover:text-danger grid size-8 place-items-center rounded-lg"
+                    className="motion-pressable text-muted hover:bg-danger/12 hover:text-danger grid size-8 place-items-center rounded-lg transition-colors"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                   </button>
@@ -382,7 +382,7 @@ export function HomeSection({
             <button
               type="button"
               onClick={addMission}
-              className="text-primary-readable hover:bg-primary/8 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+              className="glass-pill-subtle motion-pressable text-primary-readable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
             >
               <Plus className="size-3.5" aria-hidden="true" />
               Tambah poin misi

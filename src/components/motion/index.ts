@@ -8,6 +8,11 @@ export { listReveal, staggerDelay } from "./stagger";
 export { KineticWords, blurDelay, wordsDelay } from "./kinetic-words";
 export { LayoutPill } from "./layout-pill";
 export {
+  useLiquidChartScrub,
+  resolveClosestCellIndex,
+  type ScrubCellBounds,
+} from "./use-liquid-chart-scrub";
+export {
   useLiquidScrub,
   resolveScrubTargetIndex,
   computeLiquidStretch,

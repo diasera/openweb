@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cardClass } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { IconPlate } from "@/components/ui/icon-plate";
 import { fieldClass } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { getActionError } from "@/lib/action-result";
@@ -146,9 +147,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
               ),
             )}
           >
-            <span className="bg-tone-red/12 text-tone-red-text grid size-11 shrink-0 place-items-center rounded-xl">
-              <AudioLines className="size-5" aria-hidden="true" />
-            </span>
+            <IconPlate icon={AudioLines} size="md" className="bg-tone-red text-white" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">
                 {fileName ?? "Pilih file audio"}
@@ -186,7 +185,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
               aria-valuemax={100}
               aria-valuenow={progress}
             >
-              <div className="bg-primary h-full rounded-full transition-[width] duration-300" style={{ width: `${progress}%` }} />
+              <div className="gloss bg-primary h-full rounded-full transition-[width] duration-300" style={{ width: `${progress}%` }} />
             </div>
           )}
           <Button
@@ -217,7 +216,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
                 key={track.id}
                 index={index}
                 leading={
-                  <span className="bg-tone-red/12 text-tone-red-text grid size-11 place-items-center rounded-xl font-display text-sm font-bold tabular-nums">
+                  <span className="border-tone-red/22 bg-tone-red/12 text-tone-red-text grid size-11 place-items-center rounded-xl border font-display text-sm font-bold tabular-nums shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
                     {index + 1}
                   </span>
                 }

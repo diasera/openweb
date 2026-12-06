@@ -104,20 +104,17 @@ export default async function AlbumPage({
         {album.description && (
           <p className="text-muted mt-1 text-sm">{album.description}</p>
         )}
-        <p className="text-muted mt-2 text-xs">
-          {total} media
+        <div className="text-muted mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+          <span>{total} media</span>
           {event && (
-            <>
-              {" · "}
-              <MotionLink
-                href={eventPagePath(event.id)}
-                className="text-primary-readable font-semibold"
-              >
-                {event.title} · {formatEventSchedule(event.starts_at)}
-              </MotionLink>
-            </>
+            <MotionLink
+              href={eventPagePath(event.id)}
+              className="glass-pill-subtle motion-pressable text-primary-readable inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold"
+            >
+              {event.title} · {formatEventSchedule(event.starts_at)}
+            </MotionLink>
           )}
-        </p>
+        </div>
       </div>
 
       <AlbumDetailBrowser media={media} albumTitle={album.title} />

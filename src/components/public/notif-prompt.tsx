@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as m from "motion/react-m";
 import { Bell, X } from "lucide-react";
+import { useLiquidJelly } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { IconPlate } from "@/components/ui/icon-plate";
 import {
@@ -23,9 +25,9 @@ function isPromptSuppressed(): boolean {
 }
 
 /**
- * Banner kaca ringkas ajakan notifikasi. Otomatis sembunyi di mode demo,
- * saat izin browser sudah diputuskan (`granted` / `denied`), dan menunda
- * pengingat selama 7 hari bila ditutup dengan "Nanti saja".
+ * Banner kaca ringkas ajakan notifikasi (mendukung usap-bawah / usap-kanan
+ * bergaya iOS 26 via `useLiquidJelly` dan menghormati `--tabbar-clearance` +
+ * `--safe-bottom` agar tidak pernah bertabrakan dengan Tab Bar).
  */
 export function NotifPrompt({
   siteName,
@@ -35,6 +37,7 @@ export function NotifPrompt({
   canSubscribe?: boolean;
 }) {
   const [show, setShow] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
   const bell = useBellSubscription(false);
 
   useEffect(() => {
@@ -49,15 +52,28 @@ export function NotifPrompt({
     return () => clearTimeout(timer);
   }, [canSubscribe]);
 
-  function dismissForever() {
+  const dismissForever = useCallback(() => {
     writeStorage(STORAGE_KEYS.notificationPrompt, "1");
     setShow(false);
-  }
+  }, []);
 
-  function snooze() {
+  const snooze = useCallback(() => {
     writeStorage(STORAGE_KEYS.notificationPrompt, String(Date.now() + SNOOZE_MS));
     setShow(false);
-  }
+  }, []);
+
+  const jelly = useLiquidJelly(panelRef, {
+    axis: "both",
+    allowUp: false,
+    allowLeft: false,
+    maxShiftX: 28,
+    maxShiftY: 22,
+    maxStretchX: 0.08,
+    maxStretchY: 0.1,
+    commitThresholdDownPx: 34,
+    commitThresholdRightPx: 56,
+    onCommitPull: snooze,
+  });
 
   async function allow() {
     if (await bell.setEnabled(true)) dismissForever();
@@ -66,12 +82,23 @@ export function NotifPrompt({
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:px-0">
-      <section
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-clearance)+var(--safe-bottom))] z-40 flex justify-center px-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:px-0">
+      <m.section
+        ref={panelRef}
         aria-label="Ajakan notifikasi"
-        className="animate-sheet-in sheet-panel flex w-full max-w-md items-center gap-3 rounded-ios-lg py-2.5 pl-2.5 pr-2"
+        data-liquid-interactive
+        data-pinching={jelly.pinching || undefined}
+        {...jelly.handlers}
+        style={{
+          x: jelly.motionValues.x,
+          y: jelly.motionValues.y,
+          scaleX: jelly.motionValues.scaleX,
+          scaleY: jelly.motionValues.scaleY,
+          transformOrigin: jelly.transformOrigin,
+        }}
+        className="animate-sheet-in sheet-panel pointer-events-auto relative flex w-full max-w-md touch-none select-none items-center gap-3 rounded-ios-lg py-2.5 pl-2.5 pr-2"
       >
-        <IconPlate icon={Bell} className="bg-primary text-primary-foreground" />
+        <IconPlate icon={Bell} className="gloss bg-primary text-primary-foreground" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-subhead font-semibold leading-tight">
             Aktifkan notifikasi
@@ -93,11 +120,11 @@ export function NotifPrompt({
           onClick={snooze}
           aria-label="Ingatkan lagi nanti"
           title="Tunda 7 hari"
-          className="motion-pressable text-muted hover:bg-surface-2 grid size-9 shrink-0 place-items-center rounded-full"
+          className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full transition-colors"
         >
           <X className="size-4.5" aria-hidden="true" />
         </button>
-      </section>
+      </m.section>
     </div>
   );
 }

@@ -200,7 +200,7 @@ export function ImageField({
         {preparing && <SkeletonOverlay label="Menyiapkan gambar…" />}
 
         {draft.edited && (
-          <span className="bg-success absolute left-2 top-2 rounded-full px-2 py-0.5 text-caption2 font-semibold text-white">
+          <span className="gloss absolute left-2 top-2 rounded-full border border-white/35 bg-tone-green/90 px-2.5 py-0.5 text-caption2 font-semibold text-white shadow-sm backdrop-blur-md">
             Diedit
           </span>
         )}

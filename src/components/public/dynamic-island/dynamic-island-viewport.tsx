@@ -212,28 +212,30 @@ export function DynamicIslandViewport({
   const headerRef = useRef<HTMLElement>(null);
 
   const handlePullCommit = useCallback(
-    (direction: "up" | "down") => {
-      if (direction === "down" && !routeExpanded) {
+    (direction: "up" | "down" | "left" | "right") => {
+      if (direction === "down" && !routeExpanded && !music.expanded) {
         setExpanded({ path: pathname, focusSearch: false });
-      } else if (direction === "up" && routeExpanded) {
-        setExpanded(null);
+      } else if (direction === "up") {
+        if (music.expanded) music.closePlayer();
+        else if (routeExpanded) setExpanded(null);
       }
     },
-    [pathname, routeExpanded],
+    [music, pathname, routeExpanded],
   );
 
   // Fisika tetesan air mata penjaga volume (scaleX * scaleY ≈ 1) + pantulan pegas iOS 26 Presisi
   const islandJelly = useLiquidJelly(headerRef, {
     axis: "y",
-    allowDown: !routeExpanded,
-    allowUp: routeExpanded,
-    disabled: Boolean(notice || music.expanded),
+    allowDown: !routeExpanded && !music.expanded,
+    allowUp: routeExpanded || music.expanded,
+    disabled: Boolean(notice),
     maxShiftY: 22,
     maxStretchY: 0.16,
     volumeFactor: 0.84,
     commitThresholdDownPx: 26,
     commitThresholdUpPx: 28,
     ignoreTypingTargets: true,
+    respectInnerScroll: true,
     suppressClickMs: 260,
     onCommitPull: handlePullCommit,
   });

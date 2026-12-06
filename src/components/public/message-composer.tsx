@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Music2, X } from "lucide-react";
+import { LiquidPopover } from "@/components/ui/liquid-popover";
 import { useMusic } from "@/components/public/music";
 import { MAX_SONGFESS_TEXT_LENGTH } from "@/lib/messages/songfess";
 import { cn } from "@/lib/utils/cn";
@@ -18,6 +19,7 @@ export function MessageComposer({
   const music = useMusic();
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerBtnRef = useRef<HTMLButtonElement>(null);
 
   const selectedTrack =
     selectedTrackId !== null
@@ -65,7 +67,7 @@ export function MessageComposer({
       {music.tracks.length > 0 && (
         <div className="px-1">
           {selectedTrack ? (
-            <div className="bg-primary/10 text-primary-readable inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1.5 text-caption1 font-semibold">
+            <div className="border-primary/28 bg-primary/12 text-primary-readable inline-flex max-w-full items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-1.5 text-caption1 font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
               <Music2 className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">
                 {selectedTrack.title}
@@ -75,20 +77,22 @@ export function MessageComposer({
                 type="button"
                 aria-label="Lepas lampiran lagu"
                 onClick={() => setSelectedTrackId(null)}
-                className="hover:bg-primary/15 grid size-5 shrink-0 place-items-center rounded-full"
+                className="motion-pressable hover:bg-primary/15 grid size-5 shrink-0 place-items-center rounded-full"
               >
                 <X className="size-3" aria-hidden="true" />
               </button>
             </div>
           ) : (
             <button
+              ref={pickerBtnRef}
               type="button"
               aria-expanded={pickerOpen}
+              aria-haspopup="listbox"
               onClick={() => setPickerOpen((open) => !open)}
               className={cn(
                 "motion-pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-caption1 font-semibold transition-colors",
                 pickerOpen
-                  ? "border border-primary/35 bg-primary/14 text-primary-readable"
+                  ? "border border-primary/35 bg-primary/14 text-primary-readable shadow-[inset_0_1px_0_rgb(255_255_255/0.6)]"
                   : "glass-pill-subtle text-muted hover:text-foreground",
               )}
             >
@@ -97,47 +101,49 @@ export function MessageComposer({
             </button>
           )}
 
-          {pickerOpen && !selectedTrack && (
-            <div
-              role="listbox"
-              aria-label="Pilih lagu untuk Songfess"
-              className="glass-card animate-fade-in relative mt-2 max-h-44 space-y-1 overflow-y-auto rounded-2xl p-1.5"
-            >
-              {music.tracks.map((track) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  role="option"
-                  aria-selected={false}
-                  onClick={() => {
-                    setSelectedTrackId(track.id);
-                    setPickerOpen(false);
-                    if (mutation.value.length > MAX_SONGFESS_TEXT_LENGTH) {
-                      mutation.setValue(
-                        mutation.value.slice(0, MAX_SONGFESS_TEXT_LENGTH),
-                      );
-                    }
-                  }}
-                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
-                >
-                  <Music2
-                    className="text-primary-readable size-3.75 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold">
-                      {track.title}
-                    </span>
-                    {track.artist && (
-                      <span className="text-muted block truncate text-caption2">
-                        {track.artist}
-                      </span>
-                    )}
+          <LiquidPopover
+            open={pickerOpen && !selectedTrack}
+            onClose={() => setPickerOpen(false)}
+            anchorRef={pickerBtnRef}
+            minWidth={264}
+            maxHeight={224}
+            role="listbox"
+            ariaLabel="Pilih lagu untuk Songfess"
+          >
+            {music.tracks.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                role="option"
+                aria-selected={false}
+                onClick={() => {
+                  setSelectedTrackId(track.id);
+                  setPickerOpen(false);
+                  if (mutation.value.length > MAX_SONGFESS_TEXT_LENGTH) {
+                    mutation.setValue(
+                      mutation.value.slice(0, MAX_SONGFESS_TEXT_LENGTH),
+                    );
+                  }
+                }}
+                className="motion-pressable flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
+              >
+                <Music2
+                  className="text-primary-readable size-3.75 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold">
+                    {track.title}
                   </span>
-                </button>
-              ))}
-            </div>
-          )}
+                  {track.artist && (
+                    <span className="text-muted block truncate text-caption2">
+                      {track.artist}
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </LiquidPopover>
         </div>
       )}
     </div>

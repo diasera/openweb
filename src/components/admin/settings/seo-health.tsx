@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Info,
 } from "lucide-react";
+import { Chip } from "@/components/ui/chip";
 import { CopyButton } from "@/components/ui/copy-button";
 import { hasReadableText } from "@/lib/site-config/client";
 import { normalizeVerificationCode } from "@/lib/site-config/external-identifiers";
@@ -93,7 +94,7 @@ export function EndpointRow({ label, url }: { label: string; url: string }) {
         rel="noopener noreferrer"
         aria-label={`Buka ${label}`}
         title="Buka"
-        className="text-muted hover:text-foreground grid size-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
+        className="motion-pressable text-muted hover:text-foreground grid size-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
       >
         <ExternalLink className="size-4" aria-hidden="true" />
       </a>
@@ -128,19 +129,17 @@ export function SeoHealth({
       <div>
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold">Kesehatan SEO</p>
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-caption1 font-bold tabular-nums",
-              passed === checks.length ? "bg-success/12 text-success" : "bg-warning/12 text-warning",
-            )}
+          <Chip
+            variant={passed === checks.length ? "success" : "warning"}
+            className="px-2.5 py-0.5 text-caption1 font-bold tabular-nums"
           >
             {passed}/{checks.length} baik
-          </span>
+          </Chip>
         </div>
         <div className="glass-well mt-2 h-1.5 overflow-hidden rounded-full border-0" aria-hidden="true">
           <div
             className={cn(
-              "h-full rounded-full transition-[width] duration-700",
+              "gloss h-full rounded-full transition-[width] duration-700",
               passed === checks.length ? "bg-success" : "bg-warning",
             )}
             style={{ width: `${(passed / checks.length) * 100}%` }}

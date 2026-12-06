@@ -1,9 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
-import * as m from "motion/react-m";
 import {
   ArrowUpRight,
   BookImage,
@@ -26,15 +23,18 @@ import {
   MotionLink,
   blurDelay,
   listReveal,
-  useLiquidScrub,
+  useLiquidChartScrub,
 } from "@/components/motion";
 import { useMusic } from "@/components/public/music";
 import { StoryShareButton } from "@/components/public/story-share-button";
 import { WrappedStoryDeck } from "@/components/public/wrapped-story-deck";
 import { Avatar } from "@/components/ui/avatar";
 import { cardClass } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
 import { CountUp } from "@/components/ui/count-up";
 import { EmptyState } from "@/components/ui/empty-state";
+import { IconPlate } from "@/components/ui/icon-plate";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { MediaPreview } from "@/components/ui/media-preview";
 import { PrismaticDisplay } from "@/components/ui/prismatic-display";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -58,10 +58,9 @@ export function WrappedShowcase({
   siteName: string;
   memberPlural: string;
 }) {
-  const router = useRouter();
   const music = useMusic();
   const { toast } = useToast();
-  const yearTrackRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
   const [storyDeckOpen, setStoryDeckOpen] = useState(false);
   const [exportingVideo, setExportingVideo] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
@@ -71,36 +70,24 @@ export function WrappedShowcase({
 
   const yearOptions = useMemo(
     () => [
-      { key: "all", label: "Sepanjang Masa", href: "/kilas-balik", active: data.year === null },
+      { value: "all", label: "Sepanjang Masa", href: "/kilas-balik" },
       ...data.availableYears.map((yr) => ({
-        key: String(yr),
+        value: String(yr),
         label: String(yr),
         href: `/kilas-balik?tahun=${yr}`,
-        active: data.year === yr,
       })),
     ],
-    [data.availableYears, data.year],
+    [data.availableYears],
   );
-  const activeYearIndex = Math.max(
-    0,
-    yearOptions.findIndex((opt) => opt.active),
-  );
-  const handleYearCommit = useCallback(
-    (index: number) => {
-      const target = yearOptions[index];
-      if (target) router.push(target.href as Route);
-    },
-    [router, yearOptions],
-  );
-  const yearScrub = useLiquidScrub(yearTrackRef, {
-    activeIndex: activeYearIndex,
-    itemSelector: "[data-year-index]",
-    onCommit: handleYearCommit,
-    disabled: data.availableYears.length === 0,
-    measureKey: `${yearOptions.length}:${data.year ?? "all"}`,
-    verticalPinch: false,
-    horizontalOverdrag: true,
-    popOutScale: 1.15,
+  const activeYearValue = data.year === null ? "all" : String(data.year);
+
+  const handleMonthScrub = useCallback((index: number) => {
+    setSelectedMonthIdx(index);
+  }, []);
+  const monthScrub = useLiquidChartScrub(chartRef, {
+    itemSelector: "[data-month-bar]",
+    axis: "x",
+    onSelectIndex: handleMonthScrub,
   });
 
   async function handleExportVideo() {
@@ -246,88 +233,20 @@ export function WrappedShowcase({
 
           {/* Filter Periode berbasis Liquid Glass Scrubber iOS 26 */}
           {data.availableYears.length > 0 && (
-            <nav
-              aria-label="Pilih periode kilas balik"
-              className="motion-blur-in no-scrollbar mt-5 flex justify-center overflow-x-auto py-1"
+            <div
+              className="motion-blur-in mt-5 flex justify-center"
               style={blurDelay(260)}
             >
-              <m.div
-                ref={yearTrackRef}
-                data-liquid-interactive
-                data-scrubbing={yearScrub.dragging || undefined}
-                data-lifted={yearScrub.lifted || undefined}
-                {...yearScrub.handlers}
-                style={{
-                  x: yearScrub.containerMotion.x,
-                  y: yearScrub.containerMotion.y,
-                  scaleX: yearScrub.containerMotion.scaleX,
-                  scaleY: yearScrub.containerMotion.scaleY,
-                  transformOrigin: yearScrub.containerOrigin,
-                }}
-                className="relative inline-flex w-max touch-pan-y select-none items-center gap-0.5 overflow-visible rounded-full border border-white/25 bg-black/22 p-1 backdrop-blur-md"
-              >
-                {yearScrub.ready && (
-                  <m.span
-                    aria-hidden="true"
-                    data-dragging={yearScrub.dragging ? "true" : "false"}
-                    data-lifted={yearScrub.lifted ? "true" : "false"}
-                    className={cn(
-                      "pointer-events-none absolute left-0 top-0 rounded-full bg-white shadow-[0_6px_18px_-4px_rgb(0_0_0/0.35),inset_0_1px_0_#fff]",
-                      yearScrub.lifted ? "z-20" : "z-0",
-                    )}
-                    style={{
-                      x: yearScrub.motionValues.x,
-                      y: yearScrub.motionValues.y,
-                      width: yearScrub.motionValues.width,
-                      height: yearScrub.motionValues.height,
-                      scaleX: yearScrub.motionValues.scaleX,
-                      scaleY: yearScrub.motionValues.scaleY,
-                    }}
-                  />
-                )}
-
-                {yearOptions.map((opt, idx) => {
-                  const highlighted = !yearScrub.lifted && yearScrub.previewIndex === idx;
-                  return (
-                    <MotionLink
-                      key={opt.key}
-                      href={opt.href}
-                      draggable={false}
-                      data-year-index={idx}
-                      aria-current={opt.active ? "page" : undefined}
-                      className={cn(
-                        "motion-pressable relative z-10 inline-flex min-h-8 touch-pan-y select-none items-center rounded-full px-3.5 py-1 text-xs font-semibold tabular-nums transition-colors",
-                        highlighted ? "text-[#0a0a0c]" : "text-white/90 hover:text-white",
-                      )}
-                    >
-                      <span className="relative z-10">{opt.label}</span>
-                    </MotionLink>
-                  );
-                })}
-
-                {yearScrub.ready && (
-                  <m.div
-                    aria-hidden="true"
-                    style={{ clipPath: yearScrub.loupeClipPath }}
-                    className={cn(
-                      "pointer-events-none absolute inset-0 z-30 inline-flex items-center gap-0.5 p-1 transition-opacity duration-150",
-                      yearScrub.lifted ? "opacity-100" : "opacity-0",
-                    )}
-                  >
-                    {yearOptions.map((opt) => (
-                      <span
-                        key={`year-loupe-${opt.key}`}
-                        className="inline-flex min-h-8 items-center rounded-full px-3.5 py-1 text-xs font-semibold tabular-nums text-[#0a0a0c]"
-                      >
-                        <span className="inline-block origin-center scale-[1.08]">
-                          {opt.label}
-                        </span>
-                      </span>
-                    ))}
-                  </m.div>
-                )}
-              </m.div>
-            </nav>
+              <LiquidPillScrubber
+                role="navigation"
+                tone="dark"
+                size="sm"
+                scrollable
+                ariaLabel="Pilih periode kilas balik"
+                value={activeYearValue}
+                options={yearOptions}
+              />
+            </div>
           )}
 
           {!isEmpty && (
@@ -338,7 +257,7 @@ export function WrappedShowcase({
               <button
                 type="button"
                 onClick={() => setStoryDeckOpen(true)}
-                className="motion-pressable inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[#0a0a0c] shadow-md hover:bg-white/92"
+                className="gloss motion-pressable inline-flex h-10 items-center gap-1.5 rounded-full border border-white/85 bg-white px-4 text-xs font-bold text-[#0a0a0c] shadow-md hover:bg-white/92"
               >
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
                 Putar Mode Story
@@ -455,16 +374,19 @@ export function WrappedShowcase({
                 </h2>
               </div>
               {data.busiestMonth && (
-                <span className="bg-primary/12 text-primary-readable rounded-full px-3 py-1 text-caption1 font-semibold">
+                <Chip variant="softPrimary" className="font-semibold">
                   Puncak: {data.busiestMonth.label} ({data.busiestMonth.total})
-                </span>
+                </Chip>
               )}
             </div>
 
             <div
+              ref={chartRef}
               role="group"
-              aria-label={`Distribusi aktivitas 12 bulan untuk ${data.periodLabel}`}
-              className="grid h-44 grid-cols-12 items-end gap-1.5 pt-4 sm:gap-2.5"
+              aria-label={`Distribusi aktivitas 12 bulan untuk ${data.periodLabel}. Geser atau ketuk batang bulan untuk rincian.`}
+              data-scrubbing={monthScrub.scrubbing || undefined}
+              {...monthScrub.handlers}
+              className="grid h-44 touch-pan-y select-none grid-cols-12 items-end gap-1.5 pt-4 sm:gap-2.5"
             >
               {data.monthlyBars.map((bar, barIdx) => {
                 const pct =
@@ -474,21 +396,24 @@ export function WrappedShowcase({
                 const isPeak =
                   data.busiestMonth?.label === bar.label && bar.total > 0;
                 const isSelected = selectedMonthIdx === barIdx;
+                const isScrubbed = monthScrub.activeIndex === barIdx;
 
                 return (
                   <button
                     key={bar.label}
                     type="button"
+                    data-month-bar={barIdx}
                     aria-pressed={isSelected}
                     aria-label={`${bar.label}: ${bar.total} aktivitas (${bar.media} media, ${bar.posts} artikel, ${bar.events} agenda)`}
                     onClick={() =>
                       setSelectedMonthIdx((prev) => (prev === barIdx ? null : barIdx))
                     }
-                    className="group flex h-full flex-col items-center justify-end gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-primary-readable"
+                    className="group flex h-full touch-pan-y flex-col items-center justify-end gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-primary-readable"
                   >
                     <span
                       className={cn(
-                        "text-[0.65rem] font-semibold tabular-nums",
+                        "text-[0.65rem] font-semibold tabular-nums transition-transform",
+                        isScrubbed && "scale-115 text-primary-readable",
                         bar.total > 0 ? "text-foreground" : "text-muted/50",
                       )}
                     >
@@ -498,10 +423,11 @@ export function WrappedShowcase({
                       <div
                         style={{ height: `${pct}%` }}
                         className={cn(
-                          "w-full origin-bottom rounded-t-lg transition-all duration-500",
+                          "w-full origin-bottom rounded-t-lg transition-all duration-300",
+                          isScrubbed && "scale-x-105 scale-y-[1.03]",
                           bar.total === 0
                             ? "bg-foreground/[0.06] dark:bg-white/[0.08]"
-                            : isPeak || isSelected
+                            : isPeak || isSelected || isScrubbed
                               ? "gloss bg-primary shadow-sm"
                               : "bg-primary/45 group-hover:bg-primary/70",
                         )}
@@ -510,7 +436,7 @@ export function WrappedShowcase({
                     <span
                       className={cn(
                         "text-[0.65rem] font-medium",
-                        isSelected ? "text-primary-readable font-bold" : "text-muted",
+                        isSelected || isScrubbed ? "text-primary-readable font-bold" : "text-muted",
                       )}
                     >
                       {bar.label}
@@ -570,7 +496,7 @@ export function WrappedShowcase({
                           </div>
                           <div className="glass-well h-2 overflow-hidden rounded-full border-0">
                             <div
-                              className="bg-primary h-full rounded-full"
+                              className="gloss bg-primary h-full rounded-full"
                               style={{ width: `${widthPct}%` }}
                             />
                           </div>
@@ -692,6 +618,7 @@ export function WrappedShowcase({
             {data.topAlbum && (
               <MotionLink
                 href={`/album/${data.topAlbum.slug}`}
+                data-depth-tilt
                 className={cardClass(
                   "interactive",
                   "group flex flex-col justify-between gap-4 p-5",
@@ -709,12 +636,11 @@ export function WrappedShowcase({
                       {data.topAlbum.mediaCount} foto &amp; video terkurasi
                     </p>
                   </div>
-                  <span
-                    className="bg-tone-indigo/15 text-tone-indigo-text grid size-11 shrink-0 place-items-center rounded-2xl"
-                    aria-hidden="true"
-                  >
-                    <BookImage className="size-5" />
-                  </span>
+                  <IconPlate
+                    icon={BookImage}
+                    size="md"
+                    className="bg-tone-indigo text-white"
+                  />
                 </div>
                 <span className="text-primary-readable inline-flex items-center gap-1 text-xs font-semibold">
                   Jelajahi album

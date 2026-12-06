@@ -140,7 +140,7 @@ export default async function PengunjungPage({
           aria-labelledby="notify-title"
           className={cardClass(
             "elevated",
-            "aurora relative scroll-mt-28 overflow-hidden p-5 sm:p-6",
+            "aurora relative scroll-mt-[calc(var(--island-bottom)+1.5rem)] overflow-hidden p-5 sm:p-6",
           )}
         >
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">

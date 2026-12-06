@@ -12,8 +12,8 @@ import {
 import { listReveal } from "@/components/motion";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
 import { Masonry } from "@/components/ui/masonry";
-import { MediaLightbox } from "@/components/ui/media-lightbox";
 import type { MediaSlide, MediaWithSlideCount } from "@/lib/media/slides";
 
 /**
@@ -86,9 +86,12 @@ export function AlbumDetailBrowser({
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-muted py-10 text-center text-sm">
-          Tidak ada media yang cocok dengan filter bentuk ini.
-        </p>
+        <EmptyState
+          illustration="search"
+          icon={<Images className="h-7 w-7" />}
+          title="Tidak ada media yang cocok"
+          description="Pilih filter bentuk lain untuk menampilkan isi album ini."
+        />
       ) : (
         <Masonry density={density}>
           {visible.map((item, index) => (
@@ -99,7 +102,7 @@ export function AlbumDetailBrowser({
         </Masonry>
       )}
 
-      <MediaLightbox
+      <LazyMediaLightbox
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
         slides={slides}

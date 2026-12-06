@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { ChevronDown, ListTree } from "lucide-react";
+import { SPRING_SHEET } from "@/components/motion/springs";
 import type { ArticleHeading } from "@/lib/blog/toc";
 import { cn } from "@/lib/utils/cn";
 
@@ -53,7 +56,7 @@ export function ReadingProgressBar() {
     <div
       ref={barRef}
       aria-hidden="true"
-      className="motion-reading-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] bg-linear-to-r from-primary via-accent to-primary shadow-[0_0_10px_rgb(var(--primary)/0.55)]"
+      className="motion-reading-progress pointer-events-none fixed inset-x-0 top-[var(--safe-top)] z-50 h-[3px] bg-linear-to-r from-primary via-accent to-primary shadow-[0_0_10px_rgb(var(--primary)/0.55)]"
     />
   );
 }
@@ -129,35 +132,43 @@ export function ArticleToc({ headings }: { headings: readonly ArticleHeading[] }
         />
       </button>
 
-      {open && (
-        <ol className="animate-fade-in space-y-0.5 border-t border-white/40 px-3 py-2.5 dark:border-white/10">
-          {headings.map((item, idx) => {
-            const isCurrent = item.id === activeId;
-            return (
-              <li key={item.id}>
-                <a
-                  href={`#${item.id}`}
-                  onClick={() => {
-                    setActiveId(item.id);
-                  }}
-                  className={cn(
-                    "flex items-baseline gap-2 rounded-xl px-2.5 py-1.5 text-sm transition-colors",
-                    item.depth === 1 && "pl-6 text-xs",
-                    isCurrent
-                      ? "bg-primary/10 text-primary-readable font-semibold"
-                      : "text-muted hover:bg-foreground/[0.05] hover:text-foreground dark:hover:bg-white/[0.06]",
-                  )}
-                >
-                  <span className="text-caption2 font-mono opacity-65 tabular-nums">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <span className="min-w-0 flex-1">{item.text}</span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.ol
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={SPRING_SHEET}
+            className="space-y-0.5 overflow-hidden border-t border-white/40 px-3 py-2.5 dark:border-white/10"
+          >
+            {headings.map((item, idx) => {
+              const isCurrent = item.id === activeId;
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    onClick={() => {
+                      setActiveId(item.id);
+                    }}
+                    className={cn(
+                      "motion-pressable flex items-baseline gap-2 rounded-xl px-2.5 py-1.5 text-sm transition-colors",
+                      item.depth === 1 && "pl-6 text-xs",
+                      isCurrent
+                        ? "border border-primary/25 bg-primary/12 text-primary-readable font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]"
+                        : "text-muted hover:bg-foreground/[0.05] hover:text-foreground dark:hover:bg-white/[0.06]",
+                    )}
+                  >
+                    <span className="text-caption2 font-mono opacity-65 tabular-nums">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1">{item.text}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </m.ol>
+        )}
+      </AnimatePresence>
     </nav>
   );
 }

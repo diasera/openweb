@@ -1,5 +1,6 @@
 "use client";
 
+import { Chip } from "@/components/ui/chip";
 import { useNow } from "@/lib/hooks/use-now";
 import { countdownParts } from "@/lib/utils/time";
 import {
@@ -120,9 +121,9 @@ export function EventStatusBadge({ event }: { event: EventTiming }) {
   const phase = eventPhase(event, current);
   if (phase === "past") {
     return (
-      <span className="glass-pill-subtle text-muted shrink-0 rounded-full px-2.5 py-0.5 text-caption2 font-semibold">
+      <Chip variant="outline" className="text-muted shrink-0 px-2.5 py-0.5 text-caption2 font-semibold">
         Selesai
-      </span>
+      </Chip>
     );
   }
   const label = compactCountdown(event, current);
@@ -130,16 +131,16 @@ export function EventStatusBadge({ event }: { event: EventTiming }) {
 
   if (phase === "ongoing") {
     return (
-      <span className="bg-tone-green/15 text-tone-green-text inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-caption2 font-bold">
+      <Chip variant="success" className="shrink-0 gap-1.5 px-2.5 py-0.5 text-caption2 font-bold">
         <span className="motion-live-dot size-1.75" aria-hidden="true" />
         Berlangsung
-      </span>
+      </Chip>
     );
   }
 
   return (
-    <span className="bg-primary/12 text-primary-readable shrink-0 rounded-full px-2.5 py-0.5 text-caption2 font-bold tabular-nums">
+    <Chip variant="softPrimary" className="shrink-0 px-2.5 py-0.5 text-caption2 font-bold tabular-nums">
       {label}
-    </span>
+    </Chip>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, LayoutGrid } from "lucide-react";
+import { BookOpen, LayoutGrid, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { cardClass } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
@@ -103,9 +104,12 @@ export function MemberBrowser({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted py-10 text-center text-sm">
-          Tidak ada {labels.memberSingular} yang cocok.
-        </p>
+        <EmptyState
+          illustration="search"
+          icon={<Users className="h-7 w-7" />}
+          title={`Tidak ada ${labels.memberSingular} yang cocok`}
+          description="Coba ubah kata kunci atau pilih kategori anggota lainnya."
+        />
       ) : viewMode === "directory" ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {filtered.map((member, index) => (
@@ -149,7 +153,7 @@ export function MemberBrowser({
                       className="rounded-full"
                     >
                       <SharedMorph name={`member-${member.slug}`}>
-                        <span className="bg-surface inline-block rounded-full p-1">
+                        <span className="inline-block rounded-full bg-white/85 p-1 backdrop-blur-sm dark:bg-black/60">
                           <Avatar
                             name={member.name}
                             src={member.photo_url}
@@ -201,9 +205,9 @@ export function MemberBrowser({
                         </Chip>
                       )}
                       {member.nim && (
-                        <span className="text-muted border-border rounded-full border px-2.5 py-0.5 font-mono text-caption2">
+                        <Chip variant="outline" className="px-2.5 py-0.5 font-mono text-caption2">
                           {member.nim}
-                        </span>
+                        </Chip>
                       )}
                     </div>
                   </div>
