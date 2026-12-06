@@ -52,12 +52,12 @@ export function MediaGridControls({
   const id = useId();
 
   return (
-    <div className={cn("flex flex-wrap items-center justify-between gap-2", className)}>
+    <div className={cn("flex flex-nowrap items-center justify-between gap-2", className)}>
       {showAspectFilter && aspect && onAspectChange ? (
         <div
           role="group"
           aria-label="Filter bentuk media"
-          className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto"
+          className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
         >
           {MEDIA_ASPECT_OPTIONS.map((opt) => {
             const selected = aspect === opt.value;
@@ -68,16 +68,16 @@ export function MediaGridControls({
                 aria-pressed={selected}
                 onClick={() => onAspectChange(opt.value)}
                 className={cn(
-                  "motion-pressable relative shrink-0 rounded-full px-3 py-1 text-caption1 font-semibold transition-colors",
+                  "motion-pressable relative shrink-0 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
                   selected
-                    ? "text-bg"
-                    : "bg-surface-2 text-muted hover:text-foreground",
+                    ? "text-primary-readable"
+                    : "bg-surface-2/80 text-muted hover:text-foreground",
                 )}
               >
                 {selected && (
                   <LayoutPill
                     layoutId={`media-aspect-${id}`}
-                    className="bg-foreground shadow-none"
+                    className="bg-primary/12 border-primary/25 border shadow-none"
                   />
                 )}
                 <span className="relative z-10">{opt.label}</span>

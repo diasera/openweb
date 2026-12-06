@@ -59,12 +59,23 @@ test.describe("Smoke & runtime integrity (demo mode)", () => {
 });
 
 test.describe("Keyboard & dialog interactions", () => {
-  test("Spotlight terbuka lewat Ctrl+K dan tertutup dengan Escape", async ({ page }) => {
+  test("Spotlight terbuka lewat Ctrl+K tanpa menggeser layout <main> dan tertutup dengan Escape", async ({
+    page,
+  }) => {
     await page.goto("/", { waitUntil: "networkidle" });
+    const beforeTop = await page
+      .locator("#main-content")
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
     await page.keyboard.press("Control+k");
 
     const combobox = page.getByRole("combobox");
     await expect(combobox).toBeVisible();
+
+    const afterTop = await page
+      .locator("#main-content")
+      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    expect(Math.abs(afterTop - beforeTop)).toBeLessThanOrEqual(2);
 
     await page.keyboard.press("Escape");
     await expect(combobox).toHaveCount(0);

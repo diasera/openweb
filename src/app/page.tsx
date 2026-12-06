@@ -22,7 +22,6 @@ import { EventCard } from "@/components/public/event-card";
 import { PostRow } from "@/components/public/post-row";
 import { SiteColophon } from "@/components/public/site-colophon";
 import { MotionLink, listReveal } from "@/components/motion";
-import { cardClass } from "@/components/ui/card";
 import { JsonLd } from "@/components/seo/json-ld";
 import {
   buildPageMetadata,
@@ -36,6 +35,7 @@ import {
   resolveHeroContent,
   toDisplayLabel,
 } from "@/lib/site-config";
+import { cn } from "@/lib/utils/cn";
 
 // Segarkan konten berkala setelah media atau pesan dikelola admin.
 export const revalidate = 30;
@@ -68,23 +68,27 @@ export default async function Home() {
     : null;
   const labels = getContentLabels(settings);
   const memberLabel = toDisplayLabel(labels.memberPlural, settings.locale);
+  const hasEventAndPosts = Boolean(nextEvent && latestPosts.length > 0);
 
   return (
     <PageShell>
       <JsonLd data={homeStructuredData(settings)} />
-      <div className="space-y-11 sm:space-y-14">
+      <div className="space-y-12 sm:space-y-16">
         <Hero
           {...resolveHeroContent(settings)}
           imageUrl={settings.hero_image_url}
           imageWidth={settings.hero_image_width}
           imageHeight={settings.hero_image_height}
+          actions={[
+            { label: "Jelajahi Galeri", href: "/galeri", primary: true },
+            { label: "Kirim Pesan", href: "/pesan" },
+          ]}
         />
 
         {members.length > 0 && (
           <section data-nosnippet aria-labelledby="home-members" className="motion-reveal">
             <SectionHeader
               id="home-members"
-              eyebrow="Kenali kami"
               title={memberLabel}
               count={members.length}
               actionHref="/anggota"
@@ -93,34 +97,93 @@ export default async function Home() {
           </section>
         )}
 
-        {nextEvent && (
-          <section aria-labelledby="home-event" className="motion-reveal">
-            <SectionHeader
-              id="home-event"
-              eyebrow="Agenda"
-              title="Acara berikutnya"
-              actionHref="/agenda"
-              actionLabel="Semua agenda"
-            />
-            <EventCard
-              event={nextEvent}
-              siteUrl={getSiteUrl(settings)}
-              featured
-              album={
-                nextEventAlbum
-                  ? { slug: nextEventAlbum.slug, title: nextEventAlbum.title }
-                  : null
-              }
-            />
-          </section>
+        {/* Bento Editorial: pasangkan Acara Berikutnya + Artikel Terbaru berdampingan di Desktop */}
+        {(nextEvent || latestPosts.length > 0) && (
+          <div
+            className={cn(
+              "grid gap-8",
+              hasEventAndPosts && "lg:grid-cols-12 lg:items-stretch lg:gap-6",
+            )}
+          >
+            {nextEvent && (
+              <section
+                aria-labelledby="home-event"
+                className={cn(
+                  "motion-reveal flex flex-col",
+                  hasEventAndPosts && "lg:col-span-7",
+                )}
+              >
+                <SectionHeader
+                  id="home-event"
+                  title="Acara berikutnya"
+                  actionHref="/agenda"
+                  actionLabel="Semua agenda"
+                />
+                <EventCard
+                  event={nextEvent}
+                  siteUrl={getSiteUrl(settings)}
+                  featured
+                  className="flex-1"
+                  album={
+                    nextEventAlbum
+                      ? { slug: nextEventAlbum.slug, title: nextEventAlbum.title }
+                      : null
+                  }
+                />
+              </section>
+            )}
+
+            {latestPosts.length > 0 && (
+              <section
+                aria-labelledby="home-posts"
+                className={cn(
+                  "motion-reveal flex flex-col",
+                  hasEventAndPosts && "lg:col-span-5",
+                )}
+              >
+                <SectionHeader
+                  id="home-posts"
+                  title="Artikel terbaru"
+                  actionHref="/blog"
+                  actionLabel="Semua artikel"
+                />
+                {latestPosts.length === 1 ? (
+                  <div className="flex-1">
+                    <PostRow
+                      post={latestPosts[0]!}
+                      layout={hasEventAndPosts ? "feature" : "row"}
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className={cn(
+                      "grid flex-1 gap-3",
+                      !hasEventAndPosts &&
+                        (latestPosts.length === 2
+                          ? "md:grid-cols-2"
+                          : "md:grid-cols-3"),
+                    )}
+                  >
+                    {latestPosts.map((post, index) => (
+                      <div key={post.id} {...listReveal(index)}>
+                        <PostRow
+                          post={post}
+                          layout={!hasEventAndPosts ? "feature" : "row"}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
         )}
 
         {memories.length > 0 && (
           <section data-nosnippet aria-labelledby="home-memories" className="motion-reveal">
             <SectionHeader
               id="home-memories"
-              eyebrow="Hari ini"
-              title="Kenangan"
+              title="Kenangan hari ini"
               subtitle="Momen pada tanggal yang sama di tahun-tahun sebelumnya"
             />
             <MemoriesRail media={memories} />
@@ -130,86 +193,65 @@ export default async function Home() {
         <section data-nosnippet aria-labelledby="home-highlights">
           <SectionHeader
             id="home-highlights"
-            eyebrow="Pilihan"
-            title="Sorotan"
+            title="Sorotan galeri"
             count={media.length}
             actionHref="/galeri"
-            actionLabel="Galeri"
+            actionLabel="Buka galeri"
           />
           <HighlightGrid media={media} />
         </section>
 
-        {latestPosts.length > 0 && (
-          <section aria-labelledby="home-posts" className="motion-reveal">
-            <SectionHeader
-              id="home-posts"
-              eyebrow="Tulisan"
-              title="Artikel terbaru"
-              actionHref="/blog"
-              actionLabel="Semua artikel"
-            />
-            <div className="space-y-3">
-              {latestPosts.map((post, index) => (
-                <div key={post.id} {...listReveal(index)}>
-                  <PostRow post={post} />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Pintu cepat Kilas Balik Komunitas */}
+        {/* Showcase Kilas Balik kontras gelap-mesh agar memecah ritme kartu terang */}
         <section aria-label="Kilas Balik" className="motion-reveal">
           <MotionLink
             href="/kilas-balik"
             data-spotlight
-            className={cardClass(
-              "interactive",
-              "group relative flex items-center justify-between gap-4 overflow-hidden p-5",
-            )}
+            className="group relative block overflow-hidden rounded-3xl border border-white/15 shadow-elevated"
           >
             <span
               aria-hidden="true"
-              className="liquid-gradient pointer-events-none absolute inset-0 opacity-12 transition-opacity duration-500 group-hover:opacity-22"
+              className="liquid-gradient pointer-events-none absolute inset-0"
             />
-            <div className="relative flex min-w-0 items-center gap-3.5">
-              <span
-                className="gloss bg-primary text-primary-foreground grid size-11 shrink-0 place-items-center rounded-2xl"
-                aria-hidden="true"
-              >
-                <Sparkles className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-primary-readable text-caption2 font-bold uppercase tracking-wider">
-                  Kilas Balik
-                </p>
-                <p className="font-display truncate text-base font-bold sm:text-lg">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/72 via-black/52 to-black/38 transition-opacity duration-500 group-hover:opacity-90"
+            />
+            <div className="relative flex flex-col gap-5 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div className="min-w-0 max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-white/22 bg-white/12 px-3 py-1 text-caption2 font-semibold tracking-wide text-white/95 backdrop-blur-md">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  <span>Kilas Balik &amp; Mode Story</span>
+                </div>
+                <h2 className="font-display mt-3 text-title2 font-bold leading-snug tracking-tight text-balance sm:text-title1">
                   Rangkuman perjalanan {settings.site_name}
-                </p>
-                <p className="text-muted mt-0.5 truncate text-xs sm:text-sm">
-                  Statistik karya, bulan teramai, sorotan {labels.memberPlural}, &amp; Songfess favorit.
+                </h2>
+                <p className="mt-1.5 max-w-xl text-footnote leading-relaxed text-white/82 sm:text-subhead">
+                  Statistik karya, bulan teramai, sorotan {labels.memberPlural}, hingga Songfess favorit dalam tampilan Story interaktif.
                 </p>
               </div>
+              <span className="motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-white px-5 text-sm font-bold text-[#0b0b0e] shadow-md transition-transform duration-300 group-hover:scale-[1.03] sm:self-center">
+                <span>Buka Kilas Balik</span>
+                <ArrowUpRight
+                  className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </span>
             </div>
-            <ArrowUpRight
-              className="text-muted relative size-5 shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
           </MotionLink>
         </section>
 
-        <div data-nosnippet className="motion-reveal">
-          <MessageBoard
-            messages={messages}
-            actionHref="/pesan"
-            emptyDescription="Pesan pilihan yang dipin admin akan tampil di sini."
-            // Beranda hanya menampilkan pesan yang dipin: jelaskan kenapa pesan
-            // baru tidak langsung muncul di bawah input.
-            composerSuccessNote="Terkirim! Pesan pilihan admin akan tampil di halaman depan."
-          />
-        </div>
+        <MessageBoard
+          messages={messages}
+          actionHref="/pesan"
+          emptyDescription="Belum ada pesan anonim yang dipin. Jadilah yang pertama mengirim."
+          composerSuccessNote="Terkirim! Pesan akan tampil di papan setelah disetujui admin."
+        />
 
-        <SiteColophon siteName={settings.site_name} footerText={settings.footer_text} />
+        <SiteColophon
+          siteName={settings.site_name}
+          footerText={settings.footer_text}
+          className="pt-4"
+        />
       </div>
     </PageShell>
   );

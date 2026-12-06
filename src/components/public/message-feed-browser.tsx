@@ -76,7 +76,7 @@ export function MessageFeedBrowser({
     <div className="space-y-4">
       {messages.length > 3 && (
         <div className="space-y-2.5">
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               <SearchInput
                 value={query}
@@ -93,7 +93,7 @@ export function MessageFeedBrowser({
               onClick={() =>
                 setSort((prev) => (prev === "latest" ? "popular" : "latest"))
               }
-              className="bg-surface-2 text-muted hover:text-foreground inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors"
+              className="bg-surface-2 text-foreground hover:bg-border inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors"
             >
               <ArrowUpDown className="size-3.5" aria-hidden="true" />
               {sort === "popular" ? "Terpopuler" : "Terbaru"}
@@ -127,7 +127,7 @@ export function MessageFeedBrowser({
         />
       ) : (
         <>
-          <Masonry>
+          <Masonry mobileCols={1} itemCount={visible.length}>
             {visible.map((m, index) => (
               <div key={m.id} {...listReveal(index)}>
                 <MessageCard message={m} />

@@ -141,8 +141,8 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
     <nav
       style={{ viewTransitionName: "chrome-tabbar" }}
       className={cn(
-        "motion-tabbar-shell safe-bottom safe-inline fixed inset-x-0 bottom-0 z-40 flex justify-center",
-        compact && "translate-y-1.5 scale-[0.97] opacity-[0.95]",
+        "motion-tabbar-shell safe-bottom safe-inline fixed inset-x-0 bottom-0 z-40 flex justify-center lg:hidden",
+        compact && "translate-y-1.5 scale-[0.97] opacity-[0.96]",
       )}
       aria-label="Navigasi utama"
     >
@@ -257,10 +257,10 @@ function TabLink({
       />
       <span
         className={cn(
-          "motion-tab-label overflow-hidden text-caption2 font-semibold leading-none",
+          "motion-tab-label text-caption2 font-semibold leading-normal",
           compact
-            ? "max-h-0 -translate-y-0.5 opacity-0"
-            : "max-h-3 translate-y-0 opacity-100",
+            ? "max-h-0 -translate-y-0.5 overflow-hidden opacity-0"
+            : "max-h-5 translate-y-0 opacity-100",
         )}
       >
         {label}

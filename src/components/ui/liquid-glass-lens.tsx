@@ -19,10 +19,12 @@ void main() {
 `;
 
 /**
- * Shader kaca cair optik (100% original MIT):
- * - Membiaskan latar belakang aurora + grid halus memakai medan jarak lensa oval.
- * - Dispersi kromatik RGB tipis + thin-film Fresnel iridescence di tepi lensa.
- * - Menyesuaikan warna tema aktif (--primary, --accent) & kalibrasi Day/Night.
+ * Mesin optik Liquid Glass WebGL2 (100% orisinal MIT):
+ * - Mode Foto (overlay transparan di atas Next/Image LCP): membiaskan tekstur foto
+ *   asli secara langsung di dalam lensa cembung + bezel refraksi kuat + dispersi RGB
+ *   + caustic biru-emas dinamis mengikuti kecepatan pointer & fisika pegas slosh.
+ * - Mode Tanpa Foto (backdrop penuh): merender panggung cahaya tajam + 18 bokeh
+ *   geometris & cincin cahaya agar lensa kaca membiaskan objek tajam secara nyata.
  */
 const FRAG_SRC = `#version 300 es
 precision highp float;
@@ -32,114 +34,204 @@ out vec4 outColor;
 
 uniform vec2 uRes;
 uniform float uTime;
-uniform vec2 uPointer;
-uniform vec2 uVelocity;
+uniform vec2 uCenter;      // pixel coords (top-left origin)
+uniform float uRadius;     // pixel radius
+uniform vec2 uSlosh;       // pixel displacement from velocity spring
+uniform vec2 uVelDir;      // normalized movement direction
+uniform float uGlow;       // 0..1 velocity caustic intensity
+uniform float uActive;     // 0..1 hover/drag active state
 uniform vec3 uPrimary;
 uniform vec3 uAccent;
 uniform float uDark;
+uniform float uPhotoMode;  // 1.0 = overlay over hero photo, 0.0 = full procedural backdrop
+uniform float uHasTex;     // 1.0 = hero texture loaded cleanly
+uniform float uTexAspect;
+uniform sampler2D uTex;
 
-float sdRoundBox(vec2 p, vec2 b, float r) {
-  vec2 q = abs(p) - b + r;
-  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+float ss(float a, float b, float x) {
+  float t = clamp((x - a) / (b - a), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
 }
 
-vec3 sampleBackdrop(vec2 uv, float t) {
-  // Gradien ruang harmonis dengan warna tema aktif
-  vec2 p = uv - 0.5;
-  float wave1 = sin(p.x * 3.2 + t * 0.45) * cos(p.y * 2.6 - t * 0.35);
-  float wave2 = cos((p.x - p.y) * 2.8 + t * 0.28);
+vec2 coverUv(vec2 uv, float viewAspect, float texAspect) {
+  vec2 scale = texAspect > viewAspect
+    ? vec2(viewAspect / texAspect, 1.0)
+    : vec2(1.0, texAspect / viewAspect);
+  return (uv - 0.5) * scale + 0.5;
+}
 
-  vec3 baseDark = mix(vec3(0.05, 0.06, 0.09), uPrimary * 0.42, 0.42 + 0.24 * wave1);
-  vec3 baseLight = mix(uPrimary * 0.85, uAccent * 0.92, 0.5 + 0.3 * wave1);
-  vec3 col = mix(baseLight, baseDark, uDark);
+vec3 sampleProceduralScene(vec2 uv, float t) {
+  float aspect = uRes.x / max(uRes.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
 
-  vec3 bloom = mix(uAccent, uPrimary, 0.5 + 0.5 * wave2);
-  float orbA = exp(-dot(p - vec2(-0.28 + 0.06 * sin(t * 0.4), -0.14 + 0.05 * cos(t * 0.35)), p - vec2(-0.28 + 0.06 * sin(t * 0.4), -0.14 + 0.05 * cos(t * 0.35))) * 5.2);
-  float orbB = exp(-dot(p - vec2(0.30 - 0.05 * cos(t * 0.33), 0.16 + 0.06 * sin(t * 0.42)), p - vec2(0.30 - 0.05 * cos(t * 0.33), 0.16 + 0.06 * sin(t * 0.42))) * 4.8);
-  col += bloom * orbA * mix(0.32, 0.45, uDark);
-  col += uPrimary * orbB * mix(0.28, 0.42, uDark);
+  // Gradien studio bertema aktif dengan kontras tinggi agar refraksi jelas
+  float wave = sin(p.x * 2.4 + t * 0.35) * cos(p.y * 2.1 - t * 0.28);
+  vec3 deepDark = mix(vec3(0.04, 0.045, 0.07), uPrimary * 0.48, 0.38 + 0.24 * wave);
+  vec3 richLight = mix(uPrimary * 0.72, uAccent * 0.85, 0.45 + 0.32 * wave);
+  vec3 col = mix(richLight, deepDark, uDark);
 
-  // Kisi spasial 6% halus agar refraksi lensa terbaca nyata
-  vec2 gridUv = uv * vec2(uRes.x / 36.0, uRes.y / 36.0);
+  // Kisi koordinat halus 7% agar pembengkokan lensa langsung terbaca mata
+  vec2 gridUv = uv * vec2(uRes.x / 34.0, uRes.y / 34.0);
   vec2 gv = abs(fract(gridUv - 0.5) - 0.5) / max(fwidth(gridUv), vec2(0.001));
-  float line = 1.0 - min(min(gv.x, gv.y), 1.0);
-  col += vec3(1.0) * line * mix(0.07, 0.055, uDark);
+  float gridLine = 1.0 - min(min(gv.x, gv.y), 1.0);
+  col += vec3(1.0) * gridLine * mix(0.09, 0.065, uDark);
+
+  // Cincin optik arsitektural
+  float r1 = length(p - vec2(-0.34, -0.08));
+  float ring1 = smoothstep(0.009, 0.002, abs(r1 - 0.34));
+  float r2 = length(p - vec2(0.32, 0.14));
+  float ring2 = smoothstep(0.008, 0.002, abs(r2 - 0.26));
+  col += mix(vec3(1.0), uAccent, 0.45) * (ring1 * 0.24 + ring2 * 0.2);
+
+  // 14 partikel/bokeh cahaya tajam bergerak lambat untuk dibiaskan oleh lensa
+  for (int i = 0; i < 14; i++) {
+    float fi = float(i);
+    float speed = 0.16 + mod(fi * 0.13, 0.26);
+    float px = sin(fi * 2.31 + t * speed) * aspect * 0.46;
+    float py = cos(fi * 1.79 - t * (speed * 0.85)) * 0.42;
+    float rad = 0.018 + mod(fi * 0.011, 0.042);
+    float dist = length(p - vec2(px, py));
+    float core = 1.0 - ss(rad * 0.55, rad, dist);
+    float halo = exp(-dist * 10.5) * 0.28;
+    vec3 orbCol = mix(
+      mix(uPrimary, uAccent, mod(fi * 0.37, 1.0)),
+      vec3(1.0),
+      0.55
+    );
+    col += orbCol * (core * 0.58 + halo);
+  }
 
   return col;
 }
 
-vec3 thinFilm(float cosTheta) {
-  float phase = 6.28318 * (1.35 * (1.0 - cosTheta) + 0.15);
-  return 0.5 + 0.5 * cos(phase + vec3(0.0, 2.094, 4.188));
+vec3 sampleSceneAtPx(vec2 px) {
+  vec2 uv = clamp(px / uRes, vec2(0.001), vec2(0.999));
+  if (uHasTex > 0.5) {
+    float viewAspect = uRes.x / max(uRes.y, 1.0);
+    vec2 tuv = coverUv(uv, viewAspect, uTexAspect);
+    return texture(uTex, clamp(tuv, vec2(0.001), vec2(0.999))).rgb;
+  }
+  return sampleProceduralScene(uv, uTime);
 }
 
 void main() {
-  float aspect = uRes.x / max(uRes.y, 1.0);
-  vec2 p = (vUv - 0.5) * vec2(aspect, 1.0);
+  // Koordinat piksel top-left (y=0 di atas) agar sinkron dengan pointer DOM
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 d = (p - uCenter) / max(uRadius, 1.0);
+  float rr = length(d);
 
-  // Pusat lensa mengikuti pointer secara halus (slosh)
-  vec2 center = vec2(uPointer.x * 0.24 * aspect, -uPointer.y * 0.16);
-  vec2 lp = p - center;
-
-  // Distorsi slosh ringan dari kecepatan gerak pointer
-  lp.x += uVelocity.x * 0.018 * (0.4 - lp.y);
-  lp.y -= uVelocity.y * 0.018 * (0.4 - lp.x);
-
-  vec2 boxHalf = vec2(min(aspect * 0.24, 0.44), 0.22);
-  float radius = min(boxHalf.x, boxHalf.y) * 0.92;
-  float d = sdRoundBox(lp, boxHalf, radius);
-
-  vec3 bg = sampleBackdrop(vUv, uTime);
-
-  // Mask halus untuk tepi lensa
-  float aa = 2.0 / max(uRes.y, 1.0);
-  float inside = 1.0 - smoothstep(-aa, aa, d);
-
-  if (inside <= 0.001) {
-    // Caustic glow lembut di sekitar luar tepi lensa
-    float caustic = exp(-max(d, 0.0) * 14.0) * mix(0.22, 0.28, uDark);
-    vec3 rimGlow = mix(uAccent, vec3(1.0), 0.55) * caustic;
-    outColor = vec4(bg + rimGlow, 1.0);
+  // Di luar area lensa + halo: transparan penuh di mode foto, atau latar penuh di mode tanpa foto
+  if (rr > 1.36) {
+    if (uPhotoMode > 0.5) {
+      outColor = vec4(0.0);
+    } else {
+      outColor = vec4(sampleProceduralScene(p / uRes, uTime), 1.0);
+    }
     return;
   }
 
-  // Normal optik permukaan cembung di dalam lensa
-  float rimDepth = clamp(-d / 0.14, 0.0, 1.0);
-  float dome = sqrt(max(0.0, 1.0 - pow(1.0 - rimDepth, 2.2)));
-  vec2 eps = vec2(0.0025, 0.0);
-  vec2 grad = normalize(vec2(
-    sdRoundBox(lp + eps.xy, boxHalf, radius) - sdRoundBox(lp - eps.xy, boxHalf, radius),
-    sdRoundBox(lp + eps.yx, boxHalf, radius) - sdRoundBox(lp - eps.yx, boxHalf, radius)
-  ) + vec2(1e-5));
+  float aa = 1.6 / max(uRadius, 1.0);
+  float inside = 1.0 - ss(1.0 - aa, 1.0 + aa, rr);
+  vec2 nd = d / max(rr, 1e-4);
 
-  float edgeBend = (1.0 - dome) * 0.068;
-  vec2 refractDir = grad * edgeBend;
+  // Halo bayangan lembut di luar tepi lensa agar lensa tampak melayang secara fisik
+  float haloW = mix(0.18, 0.28, uDark);
+  float halo = (1.0 - ss(1.0, 1.0 + haloW, rr)) * (1.0 - inside);
+  float shadowDay = halo * (0.14 + 0.16 * ss(-0.35, 1.0, d.y));
+  float shadowNight = halo * halo * (0.24 + 0.14 * ss(0.5, -1.0, d.y));
+  float shadowAlpha = mix(shadowDay, shadowNight, uDark);
 
-  // Dispersi kromatik RGB di zona lengkung lensa
-  vec2 uvR = clamp(vUv - refractDir * 1.12, 0.0, 1.0);
-  vec2 uvG = clamp(vUv - refractDir * 1.00, 0.0, 1.0);
-  vec2 uvB = clamp(vUv - refractDir * 0.88, 0.0, 1.0);
+  // Warna dasar di dalam lensa: pembiasan cembung + bezel kuat + dispersi RGB
+  vec3 refracted = vec3(0.0);
+  float haveRefraction = (uPhotoMode < 0.5 || uHasTex > 0.5) ? 1.0 : 0.0;
 
-  vec3 refracted = vec3(
-    sampleBackdrop(uvR, uTime).r,
-    sampleBackdrop(uvG, uTime).g,
-    sampleBackdrop(uvB, uTime).b
-  );
+  if (inside > 0.001 && haveRefraction > 0.5) {
+    float bezel = ss(0.48, 1.0, rr);
+    float refractMag = mix(0.26, 0.34, uActive) * (0.34 + 0.66 * bezel * bezel);
+    vec2 back = (p - uCenter) * refractMag + uSlosh * (1.0 - rr * rr);
+    float disp = mix(0.07, 0.11, uActive) * (0.35 + 0.65 * bezel);
 
-  // Fresnel + thin-film iridescence + highlight spekular arah atas-kiri
-  float fresnel = pow(clamp(1.0 - dome, 0.0, 1.0), 2.4);
-  vec3 irid = thinFilm(dome);
-  vec2 lightDir = normalize(vec2(-0.55, -0.78));
-  float spec = pow(max(0.0, dot(normalize(grad), lightDir)), 5.0) * fresnel;
-  float topRim = smoothstep(0.03, 0.0, abs(d + 0.008)) * smoothstep(0.3, -0.25, lp.y);
+    vec3 colR = sampleSceneAtPx(p - back * (1.0 + disp));
+    vec3 colG = sampleSceneAtPx(p - back);
+    vec3 colB = sampleSceneAtPx(p - back * (1.0 - disp));
+    refracted = vec3(colR.r, colG.g, colB.b);
+  }
 
-  vec3 glassCol = refracted;
-  glassCol = mix(glassCol, glassCol + irid * 0.34, fresnel * mix(0.45, 0.62, uDark));
-  glassCol += vec3(1.0) * (spec * mix(0.55, 0.42, uDark) + topRim * mix(0.42, 0.28, uDark));
-  glassCol += vec3(1.0) * mix(0.07, 0.035, uDark);
+  // Permukaan kaca optik: kubah spekular, rim tajam, kilau arah cahaya, & caustic gerak
+  float dome = 1.0 - ss(0.0, 1.0, rr);
+  float glassAlpha = mix(0.07 + 0.05 * dome, 0.03 + 0.04 * dome, uDark);
+  vec3 glassCol = mix(vec3(1.0), vec3(0.92, 0.96, 1.0), uDark);
 
-  vec3 finalCol = mix(bg, glassCol, inside);
-  outColor = vec4(finalCol, 1.0);
+  float rim = ss(0.93, 0.985, rr) * (1.0 - ss(0.985, 1.0, rr));
+  float innerShade = ss(0.84, 0.96, rr) * (1.0 - ss(0.96, 1.0, rr));
+  float upLight = clamp(dot(nd, normalize(vec2(0.32, -0.94))), 0.0, 1.0);
+  float sheen = ss(0.80, 0.935, rr) * (1.0 - ss(0.955, 0.995, rr)) * pow(upLight, 1.35)
+    + ss(0.54, 0.86, rr) * (1.0 - ss(0.88, 0.96, rr)) * pow(upLight, 2.2) * 0.32;
+  float lowRim = ss(0.84, 0.97, rr) * (1.0 - ss(0.97, 1.0, rr))
+    * pow(clamp(dot(nd, normalize(vec2(0.42, 0.90))), 0.0, 1.0), 2.3);
+
+  glassAlpha += rim * 0.78 + sheen * 0.62 + lowRim * 0.28;
+  glassCol = mix(glassCol, vec3(0.72, 0.76, 0.84), innerShade * 0.28);
+
+  // Prismatic thin-film iris tipis di bibir lensa
+  float ang = atan(d.y, d.x);
+  float irisEdge = ss(0.89, 0.975, rr) * (1.0 - ss(0.975, 1.0, rr));
+  vec3 iris = 0.5 + 0.5 * cos(6.28318 * (ang * 0.45 + uTime * 0.14 + vec3(0.0, 0.33, 0.67)));
+  glassCol = mix(glassCol, iris, clamp(irisEdge * 0.42, 0.0, 1.0));
+
+  // Caustic pelangi biru-emas menyala dinamis saat lensa digerakkan/ditarik
+  float g = uGlow;
+  if (g > 0.01) {
+    vec2 ax = uVelDir;
+    vec2 pxAxis = vec2(-ax.y, ax.x);
+    float u = dot(d, pxAxis);
+    float v = dot(d, ax);
+    float focus = ss(0.12, 0.82, g);
+    float eo = length(vec2(u / 0.54, (v - 0.60) / 0.38));
+    float eh = length(vec2(u, v - 0.72)) / mix(0.08, 0.24, focus);
+    float band = (1.0 - ss(0.78, 1.08, eo)) * ss(0.72, 1.15, eh) * (1.0 - ss(0.95, 1.0, rr));
+
+    vec3 cyan = vec3(0.32, 0.88, 0.98);
+    vec3 azure = vec3(0.08, 0.54, 1.0);
+    vec3 gold = vec3(1.0, 0.84, 0.40);
+    vec3 causticRing = mix(cyan, azure, ss(0.42, 0.78, eo));
+    float ba = band * mix(0.45, 0.86, focus) * g;
+    glassCol = mix(glassCol, causticRing, clamp(ba * 1.35, 0.0, 1.0));
+    glassAlpha += ba * 0.72;
+
+    float goldArc = ss(1.06, 1.12, eo) * (1.0 - ss(1.13, 1.19, eo)) * (1.0 - ss(0.96, 1.0, rr)) * g * focus;
+    glassCol = mix(glassCol, gold, clamp(goldArc * 1.4, 0.0, 1.0));
+    glassAlpha += goldArc * 0.38;
+
+    float rimCaustic = rim * (0.4 + 0.6 * (1.0 - ss(0.5, 1.2, eo))) * g;
+    glassCol = mix(glassCol, cyan, clamp(rimCaustic * 1.5, 0.0, 1.0));
+    glassAlpha += rimCaustic * 0.32;
+  }
+
+  glassAlpha = clamp(glassAlpha, 0.0, 0.98);
+
+  if (uPhotoMode > 0.5) {
+    if (haveRefraction > 0.5) {
+      // Di dalam lensa: foto terbias penuh + lapisan kaca; di luar: halo bayangan lembut
+      vec3 composed = mix(refracted, glassCol, glassAlpha);
+      vec3 haloColor = mix(vec3(0.02, 0.03, 0.05), vec3(0.35, 0.58, 0.95), uDark * 0.45);
+      float finalA = clamp(inside + shadowAlpha * (1.0 - inside), 0.0, 1.0);
+      vec3 finalRgb = composed * inside + haloColor * shadowAlpha * (1.0 - inside);
+      outColor = vec4(finalRgb, finalA);
+    } else {
+      // Fallback murni optik (bila host foto pihak ketiga menolak CORS)
+      vec3 haloColor = vec3(0.02, 0.03, 0.05);
+      float finalA = clamp(glassAlpha * inside + shadowAlpha * (1.0 - inside), 0.0, 1.0);
+      vec3 finalRgb = glassCol * (glassAlpha * inside) + haloColor * shadowAlpha * (1.0 - inside);
+      outColor = vec4(finalRgb, finalA);
+    }
+  } else {
+    vec3 bg = sampleProceduralScene(p / uRes, uTime);
+    vec3 lensOut = mix(refracted, glassCol, glassAlpha);
+    vec3 withHalo = mix(bg, mix(bg * 0.65, bg + uAccent * 0.25, uDark), shadowAlpha);
+    vec3 finalRgb = mix(withHalo, lensOut, inside);
+    outColor = vec4(finalRgb, 1.0);
+  }
 }
 `;
 
@@ -166,46 +258,56 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
 }
 
 /**
- * Permukaan WebGL2 Liquid Glass interaktif untuk Hero tanpa foto.
- * - Diinisialisasi setelah idle agar tidak menghambat LCP.
- * - Pause otomatis saat offscreen / tab tersembunyi.
- * - Fallback mulus (transparan di atas aurora CSS) bila reduced-motion atau tanpa WebGL2.
+ * Lensa Liquid Glass WebGL2 interaktif untuk Hero (bekerja baik DENGAN foto
+ * maupun TANPA foto): membengkokkan gambar asli di bawah lensa dengan dispersi
+ * RGB, caustic dinamis, dan fisika pegas slosh. Diinisialisasi setelah idle
+ * agar tidak menghambat LCP dan otomatis jeda saat offscreen/tab tersembunyi.
  */
-export function LiquidGlassLens({ className }: { className?: string }) {
+export function LiquidGlassLens({
+  imageUrl,
+  className,
+}: {
+  imageUrl?: string | null;
+  className?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      window.matchMedia("(prefers-reduced-transparency: reduce)").matches
-    ) {
-      return;
-    }
 
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const photoMode = Boolean(imageUrl);
     let disposed = false;
     let rafId = 0;
-    let visible = true;
-    let cleanupListeners: (() => void) | null = null;
+    let cleanupGl: (() => void) | null = null;
 
-    const start = () => {
-      if (disposed) return;
+    const init = () => {
+      if (disposed || !canvas) return;
       const gl = canvas.getContext("webgl2", {
         alpha: true,
         antialias: false,
         depth: false,
         stencil: false,
+        premultipliedAlpha: true,
         powerPreference: "low-power",
       });
       if (!gl) return;
 
       const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
       const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-      if (!vs || !fs) return;
+      if (!vs || !fs) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        return;
+      }
 
       const program = gl.createProgram();
-      if (!program) return;
+      if (!program) {
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return;
+      }
       gl.attachShader(program, vs);
       gl.attachShader(program, fs);
       gl.linkProgram(program);
@@ -216,155 +318,331 @@ export function LiquidGlassLens({ className }: { className?: string }) {
         return;
       }
 
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.useProgram(program);
+
       const uRes = gl.getUniformLocation(program, "uRes");
       const uTime = gl.getUniformLocation(program, "uTime");
-      const uPointer = gl.getUniformLocation(program, "uPointer");
-      const uVelocity = gl.getUniformLocation(program, "uVelocity");
+      const uCenter = gl.getUniformLocation(program, "uCenter");
+      const uRadius = gl.getUniformLocation(program, "uRadius");
+      const uSlosh = gl.getUniformLocation(program, "uSlosh");
+      const uVelDir = gl.getUniformLocation(program, "uVelDir");
+      const uGlow = gl.getUniformLocation(program, "uGlow");
+      const uActive = gl.getUniformLocation(program, "uActive");
       const uPrimary = gl.getUniformLocation(program, "uPrimary");
       const uAccent = gl.getUniformLocation(program, "uAccent");
       const uDark = gl.getUniformLocation(program, "uDark");
+      const uPhotoMode = gl.getUniformLocation(program, "uPhotoMode");
+      const uHasTex = gl.getUniformLocation(program, "uHasTex");
+      const uTexAspect = gl.getUniformLocation(program, "uTexAspect");
+      const uTex = gl.getUniformLocation(program, "uTex");
 
-      let primary = parseCssRgb("--primary", [0.9, 0.0, 0.14]);
-      let accent = parseCssRgb("--accent", [1.0, 0.23, 0.36]);
-      let isDark = document.documentElement.classList.contains("dark") ? 1 : 0;
+      // Tekstur foto Hero (CORS-safe; gagal secara diam tanpa error konsol)
+      const tex = gl.createTexture();
+      let hasTex = 0;
+      let texAspect = 1.6;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        1,
+        1,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array([0, 0, 0, 0]),
+      );
+      gl.uniform1i(uTex, 0);
+
+      if (imageUrl) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.decoding = "async";
+        img.onload = () => {
+          if (disposed || !img.naturalWidth || !img.naturalHeight) return;
+          try {
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            hasTex = 1;
+            texAspect = img.naturalWidth / img.naturalHeight;
+            if (reduceMotion) renderFrame(performance.now());
+          } catch {
+            hasTex = 0;
+          }
+        };
+        img.src = imageUrl;
+      }
+
+      let primary: [number, number, number] = [0.88, 0.07, 0.22];
+      let accent: [number, number, number] = [0.88, 0.07, 0.22];
+      let isDark = 0;
 
       const syncTheme = () => {
-        primary = parseCssRgb("--primary", [0.9, 0.0, 0.14]);
-        accent = parseCssRgb("--accent", [1.0, 0.23, 0.36]);
+        primary = parseCssRgb("--primary", [0.88, 0.07, 0.22]);
+        accent = parseCssRgb("--accent", primary);
         isDark = document.documentElement.classList.contains("dark") ? 1 : 0;
       };
+      syncTheme();
+
+      const themeObserver = new MutationObserver(() => {
+        syncTheme();
+        if (reduceMotion) renderFrame(performance.now());
+      });
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["class", "style", "data-theme-preset"],
+      });
+
+      const dprCap = Math.min(window.devicePixelRatio || 1, 1.75);
+      let cssW = 1;
+      let cssH = 1;
 
       const resize = () => {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-        const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+        const rect = canvas.getBoundingClientRect();
+        cssW = Math.max(1, rect.width);
+        cssH = Math.max(1, rect.height);
+        const w = Math.max(2, Math.floor(cssW * dprCap));
+        const h = Math.max(2, Math.floor(cssH * dprCap));
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
+          gl.viewport(0, 0, w, h);
         }
-        gl.viewport(0, 0, canvas.width, canvas.height);
       };
       resize();
 
-      const target = { x: 0, y: 0 };
-      const current = { x: 0, y: 0 };
-      const velocity = { x: 0, y: 0 };
-
-      const host = canvas.parentElement;
-      const onPointerMove = (event: PointerEvent) => {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        target.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-        target.y = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-      };
-      const onPointerLeave = () => {
-        target.x = 0;
-        target.y = 0;
-      };
-
-      host?.addEventListener("pointermove", onPointerMove, { passive: true });
-      host?.addEventListener("pointerleave", onPointerLeave, { passive: true });
-
-      const resizeObserver = new ResizeObserver(resize);
+      const resizeObserver = new ResizeObserver(() => {
+        resize();
+        if (reduceMotion) renderFrame(performance.now());
+      });
       resizeObserver.observe(canvas);
 
-      const themeObserver = new MutationObserver(syncTheme);
-      themeObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["class", "data-theme-preset", "style"],
+      // Posisi istirahat: pojok kanan-atas yang lega (tidak menutup wajah di foto)
+      const restPos = () => ({
+        x: photoMode ? cssW * 0.85 : cssW * 0.72,
+        y: photoMode ? cssH * 0.26 : cssH * 0.42,
       });
+      const restRadius = () =>
+        photoMode
+          ? Math.max(36, Math.min(cssW * 0.068, 56))
+          : Math.max(72, Math.min(cssW * 0.14, 122));
 
+      const initial = restPos();
+      let cx = initial.x;
+      let cy = initial.y;
+      let vx = 0;
+      let vy = 0;
+      let tx = initial.x;
+      let ty = initial.y;
+
+      let rad = restRadius();
+      let vRad = 0;
+      let active = 0;
+      let pointerActive = false;
+      let pointerDown = false;
+      let sloshX = 0;
+      let sloshY = 0;
+      let velDirX = 0.7;
+      let velDirY = -0.7;
+      let glow = 0.22;
+
+      const host = canvas.closest("[data-site-hero]") ?? canvas.parentElement ?? canvas;
+
+      const updatePointer = (clientX: number, clientY: number) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        tx = Math.max(0, Math.min(rect.width, clientX - rect.left));
+        ty = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        pointerActive = true;
+      };
+
+      const onPointerMove = (e: Event) => {
+        const pe = e as PointerEvent;
+        updatePointer(pe.clientX, pe.clientY);
+      };
+      const onPointerDown = (e: Event) => {
+        const pe = e as PointerEvent;
+        pointerDown = true;
+        updatePointer(pe.clientX, pe.clientY);
+      };
+      const onPointerUp = () => {
+        pointerDown = false;
+      };
+      const onPointerLeave = () => {
+        pointerActive = false;
+        pointerDown = false;
+      };
+
+      host.addEventListener("pointermove", onPointerMove, { passive: true });
+      host.addEventListener("pointerdown", onPointerDown, { passive: true });
+      window.addEventListener("pointerup", onPointerUp, { passive: true });
+      host.addEventListener("pointerleave", onPointerLeave, { passive: true });
+
+      let visible = true;
       const io = new IntersectionObserver(
         (entries) => {
-          visible = Boolean(entries[0]?.isIntersecting);
-          if (visible && !document.hidden && !rafId) {
-            rafId = requestAnimationFrame(render);
+          visible = entries[0]?.isIntersecting ?? true;
+          if (visible && !document.hidden && !reduceMotion && !rafId) {
+            lastTs = performance.now();
+            rafId = requestAnimationFrame(loop);
           }
         },
-        { threshold: 0.01 },
+        { threshold: 0.02 },
       );
       io.observe(canvas);
 
       const onVisibility = () => {
-        if (!document.hidden && visible && !rafId) {
-          rafId = requestAnimationFrame(render);
+        if (!document.hidden && visible && !reduceMotion && !rafId) {
+          lastTs = performance.now();
+          rafId = requestAnimationFrame(loop);
         }
       };
       document.addEventListener("visibilitychange", onVisibility);
 
-      const onContextLost = (event: Event) => {
-        event.preventDefault();
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      };
-      canvas.addEventListener("webglcontextlost", onContextLost);
+      const startTs = performance.now();
+      let lastTs = startTs;
 
-      const startMs = performance.now();
-      const render = (now: number) => {
-        rafId = 0;
-        if (disposed || !visible || document.hidden) return;
+      const renderFrame = (now: number) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        const elapsed = (now - startTs) / 1000;
 
-        const nextX = current.x + (target.x - current.x) * 0.08;
-        const nextY = current.y + (target.y - current.y) * 0.08;
-        velocity.x = (nextX - current.x) * 18;
-        velocity.y = (nextY - current.y) * 18;
-        current.x = nextX;
-        current.y = nextY;
+        if (!pointerActive) {
+          const rest = restPos();
+          tx = rest.x + Math.sin(elapsed * 0.75) * (photoMode ? 8 : 16);
+          ty = rest.y + Math.cos(elapsed * 0.6) * (photoMode ? 6 : 12);
+        }
 
+        // Pegas harmonik teredam untuk gerak cair alami
+        const stiffness = pointerActive ? 145 : 42;
+        const damping = pointerActive ? 16 : 10;
+        const ax = (tx - cx) * stiffness - vx * damping;
+        const ay = (ty - cy) * stiffness - vy * damping;
+        vx += ax * dt;
+        vy += ay * dt;
+        cx += vx * dt;
+        cy += vy * dt;
+
+        // Pegas radius: membesar jadi kaca pembesar optik saat disentuh/di-hover
+        const baseR = restRadius();
+        const targetR = pointerDown
+          ? Math.max(baseR * 1.9, Math.min(cssW * 0.145, 118))
+          : pointerActive
+            ? Math.max(baseR * 1.65, Math.min(cssW * 0.125, 100))
+            : baseR;
+        const aRad = (targetR - rad) * 160 - vRad * 17;
+        vRad += aRad * dt;
+        rad = Math.max(24, rad + vRad * dt);
+
+        active += ((pointerActive ? 1 : 0) - active) * Math.min(1, dt * 8);
+
+        // Slosh optik & arah caustic mengikuti kecepatan gerak nyata
+        const speed = Math.hypot(vx, vy);
+        if (speed > 18) {
+          const inv = 1 / speed;
+          const kDir = Math.min(1, dt * 10);
+          velDirX += (vx * inv - velDirX) * kDir;
+          velDirY += (vy * inv - velDirY) * kDir;
+          const dLen = Math.hypot(velDirX, velDirY) || 1;
+          velDirX /= dLen;
+          velDirY /= dLen;
+        }
+        const targetSloshX = Math.max(-28, Math.min(28, vx * 0.042));
+        const targetSloshY = Math.max(-28, Math.min(28, vy * 0.042));
+        sloshX += (targetSloshX - sloshX) * Math.min(1, dt * 12);
+        sloshY += (targetSloshY - sloshY) * Math.min(1, dt * 12);
+
+        const targetGlow = Math.min(
+          1,
+          (pointerActive ? 0.32 : 0.18) + (speed / 580) * 0.85 + (pointerDown ? 0.25 : 0),
+        );
+        glow += (targetGlow - glow) * Math.min(1, dt * 7);
+
+        const scaleX = canvas.width / Math.max(cssW, 1);
+        const scaleY = canvas.height / Math.max(cssH, 1);
+
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(program);
+        gl.bindVertexArray(vao);
         gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform1f(uTime, (now - startMs) * 0.001);
-        gl.uniform2f(uPointer, current.x, current.y);
-        gl.uniform2f(uVelocity, velocity.x, velocity.y);
+        gl.uniform1f(uTime, elapsed);
+        gl.uniform2f(uCenter, cx * scaleX, cy * scaleY);
+        gl.uniform1f(uRadius, rad * scaleX);
+        gl.uniform2f(uSlosh, sloshX * scaleX, sloshY * scaleY);
+        gl.uniform2f(uVelDir, velDirX, velDirY);
+        gl.uniform1f(uGlow, glow);
+        gl.uniform1f(uActive, active);
         gl.uniform3f(uPrimary, primary[0], primary[1], primary[2]);
         gl.uniform3f(uAccent, accent[0], accent[1], accent[2]);
         gl.uniform1f(uDark, isDark);
+        gl.uniform1f(uPhotoMode, photoMode ? 1 : 0);
+        gl.uniform1f(uHasTex, hasTex);
+        gl.uniform1f(uTexAspect, texAspect);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-        rafId = requestAnimationFrame(render);
       };
 
-      canvas.style.opacity = "1";
-      rafId = requestAnimationFrame(render);
-
-      cleanupListeners = () => {
-        cancelAnimationFrame(rafId);
+      const loop = (now: number) => {
         rafId = 0;
-        host?.removeEventListener("pointermove", onPointerMove);
-        host?.removeEventListener("pointerleave", onPointerLeave);
-        document.removeEventListener("visibilitychange", onVisibility);
-        canvas.removeEventListener("webglcontextlost", onContextLost);
+        if (disposed || !visible || document.hidden) return;
+        renderFrame(now);
+        rafId = requestAnimationFrame(loop);
+      };
+
+      renderFrame(startTs);
+      if (!reduceMotion) {
+        rafId = requestAnimationFrame(loop);
+      }
+
+      cleanupGl = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        io.disconnect();
         resizeObserver.disconnect();
         themeObserver.disconnect();
-        io.disconnect();
+        document.removeEventListener("visibilitychange", onVisibility);
+        host.removeEventListener("pointermove", onPointerMove);
+        host.removeEventListener("pointerdown", onPointerDown);
+        window.removeEventListener("pointerup", onPointerUp);
+        host.removeEventListener("pointerleave", onPointerLeave);
+        gl.deleteTexture(tex);
+        gl.deleteVertexArray(vao);
         gl.deleteProgram(program);
       };
     };
 
-    const idleId =
-      typeof window.requestIdleCallback === "function"
-        ? window.requestIdleCallback(start, { timeout: 400 })
-        : window.setTimeout(start, 120);
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId = 0;
+    let timeoutId = 0;
+    if (typeof idleWindow.requestIdleCallback === "function") {
+      idleId = idleWindow.requestIdleCallback(init, { timeout: 500 });
+    } else {
+      timeoutId = window.setTimeout(init, 120);
+    }
 
     return () => {
       disposed = true;
-      if (typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleId as number);
-      } else {
-        window.clearTimeout(idleId as number);
-      }
-      cleanupListeners?.();
+      if (idleId && idleWindow.cancelIdleCallback) idleWindow.cancelIdleCallback(idleId);
+      if (timeoutId) window.clearTimeout(timeoutId);
+      cleanupGl?.();
     };
-  }, []);
+  }, [imageUrl]);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className={cn(
-        "pointer-events-none absolute inset-0 size-full opacity-0 transition-opacity duration-500 motion-reduce:hidden",
-        className,
-      )}
+      className={cn("pointer-events-none absolute inset-0 h-full w-full", className)}
     />
   );
 }

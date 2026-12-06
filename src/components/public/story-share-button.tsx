@@ -96,7 +96,7 @@ export function StoryShareButton({
       aria-label="Bagikan sebagai Kartu Story 9:16"
       title="Kartu Story 9:16"
       className={cn(
-        "motion-pressable text-muted hover:text-foreground inline-flex items-center gap-1 rounded-full px-2 py-1 text-caption2 font-semibold transition-colors disabled:opacity-45",
+        "motion-pressable text-muted hover:bg-foreground/6 hover:text-foreground inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-caption1 font-semibold transition-colors disabled:opacity-45",
         className,
       )}
     >

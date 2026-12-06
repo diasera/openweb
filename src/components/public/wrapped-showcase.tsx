@@ -116,28 +116,36 @@ export function WrappedShowcase({
       sub:
         data.totals.videos > 0
           ? `${data.totals.photos} foto · ${data.totals.videos} video`
-          : `${data.totals.photos} foto terbit`,
+          : data.totals.albums > 0
+            ? `${data.totals.photos} foto · ${data.totals.albums} album`
+            : `${data.totals.photos} foto terbit`,
       icon: Images,
       tone: "bg-tone-blue/15 text-tone-blue-text",
     },
     {
       label: "Artikel Terbit",
       value: data.totals.posts,
-      sub: `${data.totals.albums} album dokumentasi`,
+      sub:
+        data.totals.posts > 0
+          ? "Tulisan & dokumentasi publik"
+          : "Belum ada artikel terbit",
       icon: Newspaper,
       tone: "bg-tone-teal/15 text-tone-teal-text",
     },
     {
       label: "Agenda Kegiatan",
       value: data.totals.events,
-      sub: `${data.totals.members} ${memberPlural.toLocaleLowerCase()}`,
+      sub:
+        data.totals.events > 0
+          ? "Pertemuan & kegiatan tercatat"
+          : "Belum ada agenda tercatat",
       icon: CalendarDays,
       tone: "bg-tone-orange/15 text-tone-orange-text",
     },
     {
-      label: "Pesan & Suka",
+      label: "Pesan & Apresiasi",
       value: data.totals.messages,
-      sub: `${data.totals.totalLikes} total apresiasi`,
+      sub: `${data.totals.totalLikes} suka · ${data.totals.members} ${memberPlural.toLocaleLowerCase()}`,
       icon: MessageSquareHeart,
       tone: "bg-tone-purple/15 text-tone-purple-text",
     },
@@ -658,7 +666,16 @@ export function WrappedShowcase({
                   </MotionLink>
                 }
               />
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                className={cn(
+                  "grid gap-3",
+                  data.spotlightMembers.length === 1
+                    ? "sm:grid-cols-1 max-w-md"
+                    : data.spotlightMembers.length === 2
+                      ? "sm:grid-cols-2"
+                      : "sm:grid-cols-2 lg:grid-cols-3",
+                )}
+              >
                 {data.spotlightMembers.map((member, index) => (
                   <MotionLink
                     key={member.id}

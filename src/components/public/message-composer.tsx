@@ -86,7 +86,7 @@ export function MessageComposer({
               aria-expanded={pickerOpen}
               onClick={() => setPickerOpen((open) => !open)}
               className={cn(
-                "motion-pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-caption1 font-semibold transition-colors",
+                "motion-pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-caption1 font-semibold transition-colors",
                 pickerOpen
                   ? "bg-primary/12 text-primary-readable"
                   : "bg-surface-2 text-muted hover:text-foreground",

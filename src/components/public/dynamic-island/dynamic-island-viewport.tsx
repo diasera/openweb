@@ -46,6 +46,7 @@ function routeKey(config: IslandRouteConfig) {
 function renderView(
   view: IslandView,
   brand: IslandBrand,
+  profileLabel: string,
   event: IslandEvent | null,
   announcement: IslandAnnouncement | null,
   onExpand: (options?: IslandExpandOptions) => void,
@@ -68,6 +69,8 @@ function renderView(
   return (
     <RouteView
       config={view.config}
+      brand={brand}
+      profileLabel={profileLabel}
       event={event}
       announcement={announcement}
       onExpand={onExpand}
@@ -95,12 +98,14 @@ export function DynamicIslandViewport({
   route,
   notice,
   brand,
+  profileLabel = "Profil",
   event = null,
   announcement = null,
 }: {
   route: IslandRouteConfig;
   notice: IslandNotice | null;
   brand: IslandBrand;
+  profileLabel?: string;
   event?: IslandEvent | null;
   announcement?: IslandAnnouncement | null;
 }) {
@@ -212,10 +217,13 @@ export function DynamicIslandViewport({
       <p className="sr-only" role="alert" aria-atomic="true">
         {errorNotice ? liveAnnouncement : ""}
       </p>
-      {routeExpanded && (
+      {(routeExpanded || music.expanded) && (
         <div
           className={styles.backdrop}
-          onClick={collapse}
+          onClick={() => {
+            if (routeExpanded) collapse();
+            if (music.expanded) music.closePlayer();
+          }}
           aria-hidden="true"
         />
       )}
@@ -255,6 +263,7 @@ export function DynamicIslandViewport({
             {renderView(
               shown,
               brand,
+              profileLabel,
               event,
               announcement,
               (options) =>

@@ -12,12 +12,11 @@ import { MessageFeedBrowser } from "./message-feed-browser";
 import type { PublicMessage } from "@/lib/data";
 
 const TITLE = "Pesan Anonim";
-const SUBTITLE = "Siapa pun bisa kirim — tanpa nama, tanpa login.";
+const SUBTITLE = "Siapa pun bisa kirim pesan atau Songfess — tanpa nama, tanpa login.";
 
 /**
- * Section pesan reusable: `section` untuk beranda (panel bercahaya tersendiri
- * agar terbaca sebagai ruang interaksi), `page` untuk halaman /pesan (judul
- * menjadi h1 Large Title).
+ * Section pesan reusable: `section` untuk beranda (permukaan terangkat bersih
+ * dengan 1 kolom di ponsel & kolom adaptif di desktop), `page` untuk halaman /pesan.
  */
 export function MessageBoard({
   messages,
@@ -41,8 +40,8 @@ export function MessageBoard({
       id="pesan"
       aria-labelledby={panel ? "pesan-title" : undefined}
       className={cn(
-        "scroll-mt-20",
-        panel && cardClass("elevated", "aurora relative overflow-hidden p-4 sm:p-6"),
+        "scroll-mt-24",
+        panel && cardClass("elevated", "relative overflow-hidden p-5 sm:p-7"),
       )}
     >
       {variant === "page" ? (
@@ -50,14 +49,14 @@ export function MessageBoard({
       ) : (
         <SectionHeader
           id="pesan-title"
-          eyebrow="Ruang bersama"
           title={TITLE}
           subtitle={SUBTITLE}
           actionHref={actionHref}
+          actionLabel="Semua pesan"
         />
       )}
       {showComposer && (
-        <div className="mb-4">
+        <div className="mb-5">
           <MessageComposer successNote={composerSuccessNote} />
         </div>
       )}
@@ -67,7 +66,7 @@ export function MessageBoard({
           emptyDescription={emptyDescription}
         />
       ) : messages.length > 0 ? (
-        <Masonry>
+        <Masonry mobileCols={1} itemCount={messages.length}>
           {messages.map((m, index) => (
             <div key={m.id} {...listReveal(index)}>
               <MessageCard message={m} />

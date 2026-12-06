@@ -5,7 +5,7 @@ import { listReveal } from "@/components/motion";
 import { MediaCard } from "./media-card";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 
-/** Grid masonry "Sorotan" untuk media pilihan yang dipin admin. */
+/** Grid masonry "Sorotan" dengan kolom adaptif sesuai jumlah pin pilihan. */
 export function HighlightGrid({ media }: { media: MediaWithSlideCount[] }) {
   if (media.length === 0) {
     return (
@@ -19,7 +19,7 @@ export function HighlightGrid({ media }: { media: MediaWithSlideCount[] }) {
   }
 
   return (
-    <Masonry>
+    <Masonry itemCount={media.length}>
       {media.map((m, index) => (
         <div key={m.id} {...listReveal(index)}>
           <MediaCard media={m} />

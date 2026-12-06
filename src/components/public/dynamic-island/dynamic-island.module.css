@@ -1,7 +1,9 @@
 .slot {
-  /* Jarak island ke tepi layar; juga membatasi tinggi panel di layar pendek. */
+  /* Jarak island ke tepi layar; fixed overlay agar ekspansi panel TIDAK mendorong
+     konten halaman ke bawah (0px CLS). Clearance atas diatur di pageMainClass. */
   --island-gap: 0.6875rem;
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   top: 0;
   /* Di atas tab bar & prompt notifikasi (z-40) agar panel tidak tertutup,
      tetap di bawah modal (z-50). */
@@ -79,28 +81,43 @@
 }
 
 /* Kartu quick panel hasil tap island — proporsi Live Activity iOS. Tinggi
-   = isi + 0.5rem cadangan agar pembulatan sub-piksel tidak memicu scrollbar. */
+   cukup menampung 11 tautan cepat tanpa memotong baris bawah. */
 .expandedRoute {
-  max-width: min(92vw, 23rem);
-  height: min(25rem, var(--island-max-height));
-  border-radius: 2.25rem;
+  max-width: min(92vw, 24.5rem);
+  height: min(30.5rem, var(--island-max-height));
+  border-radius: 2rem;
 }
 
 /* Ruang tambahan untuk kartu "Acara berikutnya" atau "Pengumuman" di atas grid navigasi. */
 .expandedRouteEvent {
-  height: min(29.5rem, var(--island-max-height));
-}
-
-.expandedRouteBoth {
   height: min(35rem, var(--island-max-height));
 }
 
-/* Penangkap klik luar untuk menutup panel; murni fungsional. */
+.expandedRouteBoth {
+  height: min(39.5rem, var(--island-max-height));
+}
+
+/* Penangkap klik luar + scrim kaca tipis saat island terbuka melayang. */
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
-  background: transparent;
+  z-index: 42;
+  background: rgb(10 10 14 / 0.18);
+  backdrop-filter: blur(4px);
+  animation: backdrop-fade-in 200ms ease-out both;
+}
+
+:global(.dark) .backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Titik lensa dekoratif di rongga tengah island, khas iPhone. */
@@ -839,15 +856,36 @@
 
 @media (min-width: 1024px) {
   .slot {
-    --island-gap: 1rem;
+    --island-gap: 0.875rem;
   }
 
   .shell {
-    --island-collapsed-height: 3rem;
+    --island-collapsed-height: 3.375rem;
   }
 
   .route {
-    max-width: 36rem;
+    max-width: min(calc(100vw - 3rem), 72rem);
+  }
+
+  .expandedRoute {
+    max-width: 35rem;
+    height: min(28rem, var(--island-max-height));
+  }
+
+  .expandedRouteEvent {
+    height: min(32.5rem, var(--island-max-height));
+  }
+
+  .expandedRouteBoth {
+    height: min(37.5rem, var(--island-max-height));
+  }
+
+  .panelGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .panelTagline {
+    max-width: 26rem;
   }
 
   .lens {

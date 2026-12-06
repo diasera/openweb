@@ -5,37 +5,47 @@ import type { MemberRow } from "@/lib/types/database";
 import { MotionLink, SharedMorph } from "@/components/motion";
 import { memberProfilePath } from "@/lib/members/slug";
 
-/** Kartu direktori reusable: avatar, nama, nomor identitas, dan peran. */
+/** Kartu direktori reusable: avatar, nama, nomor identitas, dan peran yang jelas. */
 export function MemberCard({
   member,
+  roleOverride,
   enableMorph = true,
 }: {
   member: MemberRow;
+  /** Label peran khusus saat ditampilkan pada seksi pengurus/admin. */
+  roleOverride?: string;
   enableMorph?: boolean;
 }) {
+  const displayRole = roleOverride?.trim() || member.position?.trim() || null;
+
   return (
     <MotionLink
       href={memberProfilePath(member)}
-      className={cardClass("interactive", "flex flex-col items-center gap-2 p-4 text-center")}
+      className={cardClass(
+        "interactive",
+        "group flex flex-col items-center gap-2.5 p-4 text-center sm:p-5",
+      )}
     >
       <SharedMorph name={`member-${member.slug}`} enabled={enableMorph}>
-        <span className="rounded-full">
+        <span className="rounded-full transition-transform duration-300 ease-(--motion-spring-snappy) group-hover:-translate-y-0.5">
           <Avatar
             name={member.name}
             src={member.photo_url}
-            size={64}
+            size={68}
             ring={member.is_pengurus}
             reserveRingSpace
           />
         </span>
       </SharedMorph>
-      <div>
-        <p className="font-semibold leading-tight">{member.name}</p>
-        {member.nim && <p className="text-muted mt-0.5 text-xs">{member.nim}</p>}
+      <div className="min-w-0 w-full">
+        <p className="font-display truncate font-bold leading-tight">{member.name}</p>
+        {member.nim && (
+          <p className="text-muted mt-0.5 truncate text-xs tabular-nums">{member.nim}</p>
+        )}
       </div>
-      {member.position && (
+      {displayRole && (
         <Chip variant={member.is_pengurus ? "softPrimary" : "soft"}>
-          {member.position}
+          {displayRole}
         </Chip>
       )}
     </MotionLink>

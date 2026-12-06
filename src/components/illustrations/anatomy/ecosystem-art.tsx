@@ -185,6 +185,16 @@ export function EcosystemArt() {
           rightFill="rgb(var(--primary) / 0.36)"
           stroke="rgb(var(--primary-readable) / 0.6)"
         />
+        <text
+          x="210"
+          y="174"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="rgb(var(--foreground))"
+        >
+          Galeri
+        </text>
       </g>
 
       {/* 2. Anggota (kanan atas) */}
@@ -208,6 +218,16 @@ export function EcosystemArt() {
           stroke="rgb(56 189 248)"
           strokeWidth="1.35"
         />
+        <text
+          x="426"
+          y="174"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="rgb(var(--foreground))"
+        >
+          Anggota
+        </text>
       </g>
 
       {/* 3. Blog / Artikel (kiri tengah) */}
@@ -223,6 +243,16 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(244 114 182 / 0.85)"
         />
+        <text
+          x="172"
+          y="252"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="rgb(var(--foreground))"
+        >
+          Blog
+        </text>
       </g>
 
       {/* 4. Agenda (kanan tengah) */}
@@ -238,6 +268,16 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(250 204 21 / 0.85)"
         />
+        <text
+          x="462"
+          y="252"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="rgb(var(--foreground))"
+        >
+          Agenda
+        </text>
       </g>
 
       {/* 5. Pesan Anonim & Songfess (kiri bawah) */}
@@ -253,6 +293,16 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(16 185 129 / 0.85)"
         />
+        <text
+          x="254"
+          y="290"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="rgb(var(--foreground))"
+        >
+          Pesan
+        </text>
       </g>
 
       {/* 6. Musik & Kilas Balik (kanan bawah) */}
@@ -268,6 +318,16 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(168 85 247 / 0.85)"
         />
+        <text
+          x="386"
+          y="290"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="rgb(var(--foreground))"
+        >
+          Musik
+        </text>
       </g>
     </svg>
   );

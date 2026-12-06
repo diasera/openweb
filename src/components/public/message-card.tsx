@@ -46,10 +46,10 @@ export function MessageCard({ message }: { message: PublicMessage }) {
   return (
     <Card
       variant="elevated"
-      className="p-3.5"
+      className="p-4"
       style={{ backgroundColor: pastelTint(message.id) }}
     >
-      <p className="text-foreground text-footnote leading-relaxed whitespace-pre-line wrap-break-word">
+      <p className="text-foreground text-subhead leading-relaxed whitespace-pre-line wrap-break-word">
         {parsed.text}
       </p>
 
@@ -93,9 +93,11 @@ export function MessageCard({ message }: { message: PublicMessage }) {
         </p>
       ) : null}
 
-      <div className="text-muted mt-2.5 flex items-center justify-between gap-2 text-caption2">
-        <RelativeTime iso={message.created_at} />
-        <div className="flex items-center gap-1">
+      <div className="text-muted mt-3 flex items-center justify-between gap-2 text-caption1">
+        <span className="shrink-0 whitespace-nowrap">
+          <RelativeTime iso={message.created_at} />
+        </span>
+        <div className="flex shrink-0 items-center gap-1">
           <StoryShareButton
             spec={{
               kind: "quote",

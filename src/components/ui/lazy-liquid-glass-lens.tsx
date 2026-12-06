@@ -7,7 +7,13 @@ const DynamicLiquidGlassLens = dynamic(
   { ssr: false },
 );
 
-/** Lazy wrapper WebGL2 Liquid Glass untuk Hero tanpa foto (0 KB saat ada foto). */
-export function LazyLiquidGlassLens({ className }: { className?: string }) {
-  return <DynamicLiquidGlassLens className={className} />;
+/** Lazy wrapper WebGL2 Liquid Glass interaktif untuk Hero (foto maupun tanpa foto). */
+export function LazyLiquidGlassLens({
+  imageUrl,
+  className,
+}: {
+  imageUrl?: string | null;
+  className?: string;
+}) {
+  return <DynamicLiquidGlassLens imageUrl={imageUrl} className={className} />;
 }

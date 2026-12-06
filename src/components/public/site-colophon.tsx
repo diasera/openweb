@@ -3,18 +3,21 @@ import { zonedParts } from "@/lib/utils/time";
 import { cn } from "@/lib/utils/cn";
 
 const COLOPHON_LINKS = [
-  { href: "/tentang", label: "Tentang" },
-  { href: "/agenda", label: "Agenda" },
+  { href: "/galeri", label: "Galeri" },
   { href: "/album", label: "Album" },
+  { href: "/blog", label: "Blog" },
+  { href: "/agenda", label: "Agenda" },
+  { href: "/anggota", label: "Anggota" },
+  { href: "/pesan", label: "Pesan" },
+  { href: "/kilas-balik", label: "Kilas Balik" },
+  { href: "/tentang", label: "Tentang" },
   { href: "/privasi", label: "Privasi" },
 ] as const;
 
 /**
- * Kolofon situs: tautan halaman inti + "© tahun nama · teks footer". Satu
- * sumber untuk "Teks footer" di Pengaturan → Beranda: tahun dihitung otomatis
- * di zona waktu situs, jadi admin tidak perlu menulisnya. Tautan biasa
- * (`<a href>`) juga memberi mesin pencari jalur ke halaman yang dulu hanya
- * terjangkau dari tab Profil.
+ * Kolofon situs lengkap & seimbang untuk desktop maupun mobile:
+ * menyajikan direktori cepat seluruh ruang komunitas dan teks hak cipta
+ * dengan tahun otomatis sesuai zona waktu situs.
  */
 export function SiteColophon({
   siteName,
@@ -32,14 +35,22 @@ export function SiteColophon({
     : `© ${year} ${siteName}${text ? ` · ${text}` : ""}`;
 
   return (
-    <footer className={cn("text-muted text-center text-caption1", className)}>
-      <nav aria-label="Tautan situs" className="mb-2.5 flex flex-wrap justify-center gap-x-5 gap-y-1">
+    <footer
+      className={cn(
+        "border-border/70 text-muted border-t pt-7 text-center text-caption1",
+        className,
+      )}
+    >
+      <nav
+        aria-label="Tautan situs"
+        className="mb-3 flex flex-wrap justify-center gap-x-5 gap-y-2"
+      >
         {COLOPHON_LINKS.map((link) => (
           <MotionLink
             key={link.href}
             href={link.href}
             prefetch={false}
-            className="hover:text-foreground font-medium transition-colors"
+            className="hover:text-foreground inline-flex min-h-8 items-center font-medium transition-colors"
           >
             {link.label}
           </MotionLink>

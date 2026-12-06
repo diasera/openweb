@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type MouseEvent } from "react";
 import { Sun, Moon } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils/cn";
@@ -23,14 +23,47 @@ function isDarkTheme() {
   return document.documentElement.classList.contains("dark");
 }
 
-/** Tombol ganti tema terang/gelap. Menyimpan pilihan ke localStorage. */
+type DocumentWithTransition = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+};
+
+/** Tombol ganti tema terang/gelap dengan transisi radial dari titik klik. */
 export function ThemeToggle({ className }: { className?: string }) {
   const dark = useSyncExternalStore(subscribeTheme, isDarkTheme, () => false);
 
-  function toggle() {
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
     const next = !isDarkTheme();
-    document.documentElement.classList.toggle("dark", next);
-    writeStorage(STORAGE_KEYS.theme, next ? "dark" : "light");
+    const apply = () => {
+      document.documentElement.classList.toggle("dark", next);
+      writeStorage(STORAGE_KEYS.theme, next ? "dark" : "light");
+    };
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const doc = document as DocumentWithTransition;
+    if (reduceMotion || typeof doc.startViewTransition !== "function") {
+      apply();
+      return;
+    }
+
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX || rect.left + rect.width / 2;
+    const y = event.clientY || rect.top + rect.height / 2;
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+    const root = document.documentElement;
+    root.style.setProperty("--theme-x", `${x}px`);
+    root.style.setProperty("--theme-y", `${y}px`);
+    root.style.setProperty("--theme-r", `${Math.ceil(maxRadius)}px`);
+    root.setAttribute("data-theme-transition", "1");
+
+    const transition = doc.startViewTransition(apply);
+    void transition.finished.finally(() => {
+      root.removeAttribute("data-theme-transition");
+    });
   }
 
   return (

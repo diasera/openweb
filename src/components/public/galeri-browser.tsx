@@ -21,7 +21,11 @@ import { buildQueryHref } from "@/lib/utils/url";
 
 type Filter = "all" | "photo" | "video";
 
-/** Galeri dengan pencarian, filter jenis/kategori, filter bentuk visual, dan kepadatan grid. */
+/**
+ * Galeri kurasi dengan bilah kontrol ringkas 2 baris:
+ * - Baris 1: Pencarian + filter jenis (otomatis tersembunyi bila tak ada video) + kepadatan grid.
+ * - Baris 2: Kategori + bentuk visual, lalu langsung masuk ke foto.
+ */
 export function GaleriBrowser({
   media,
   totalCount,
@@ -58,6 +62,7 @@ export function GaleriBrowser({
 
   const photos = media.filter((m) => m.type === "photo").length;
   const videos = media.filter((m) => m.type === "video").length;
+  const showTypeToggle = videos > 0 || activeType !== "all";
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -79,38 +84,54 @@ export function GaleriBrowser({
   const isClientFiltered = Boolean(q.trim() || aspectFilter !== "all");
 
   return (
-    <div className="space-y-4">
-      <SearchInput
-        value={q}
-        onChange={setQ}
-        placeholder="Cari judul, keterangan, kategori, atau pengunggah…"
-      />
-      <Segmented
-        value={filter}
-        onChange={handleTypeChange}
-        options={[
-          { label: "Semua", value: "all" },
-          { label: "Foto", value: "photo" },
-          { label: "Video", value: "video" },
-        ]}
-      />
+    <div className="space-y-3.5">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <SearchInput
+            value={q}
+            onChange={setQ}
+            placeholder="Cari judul, kategori, atau pengunggah…"
+            label="Cari media galeri"
+          />
+        </div>
+        {showTypeToggle && (
+          <div className="sm:w-56 sm:shrink-0">
+            <Segmented
+              value={filter}
+              onChange={handleTypeChange}
+              label="Jenis media"
+              options={[
+                { label: "Semua", value: "all" },
+                { label: "Foto", value: "photo" },
+                { label: "Video", value: "video" },
+              ]}
+            />
+          </div>
+        )}
+      </div>
+
       {categoryBar}
 
-      <MediaGridControls
-        aspect={aspectFilter}
-        onAspectChange={setAspectFilter}
-        density={density}
-        onDensityChange={setDensity}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <MediaGridControls
+          aspect={aspectFilter}
+          onAspectChange={setAspectFilter}
+          density={density}
+          onDensityChange={setDensity}
+          className="flex-1"
+        />
+      </div>
 
       <p className="text-muted text-xs">
         {isClientFiltered
-          ? `Menampilkan ${filtered.length} dari ${media.length} pin di halaman ini`
+          ? `Menampilkan ${filtered.length} dari ${media.length} pin`
           : `${totalCount ?? media.length} pin`}
         {activeCategory
-          ? ` · kategori ${activeCategory}`
+          ? ` · ${activeCategory}`
           : !isClientFiltered
-            ? ` · ${photos} foto · ${videos} video`
+            ? videos > 0
+              ? ` · ${photos} foto · ${videos} video`
+              : ` · ${photos} foto`
             : ""}
       </p>
 
@@ -122,7 +143,7 @@ export function GaleriBrowser({
           description="Coba ubah kata kunci pencarian atau setel ulang filter bentuk."
         />
       ) : (
-        <Masonry density={density}>
+        <Masonry density={density} itemCount={filtered.length}>
           {filtered.map((m, index) => (
             <div key={m.id} {...listReveal(index)}>
               <MediaCard media={m} showMeta={density === "comfortable"} />

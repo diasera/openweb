@@ -1,10 +1,17 @@
 import Image from "next/image";
+import { ArrowUpRight } from "lucide-react";
 import { UPLOAD_LIMITS } from "@/lib/constants";
 import { normalizeMediaDimensions } from "@/lib/media/display";
 import { cn } from "@/lib/utils/cn";
-import { KineticWords, blurDelay, wordsDelay } from "@/components/motion";
+import { KineticWords, MotionLink, blurDelay, wordsDelay } from "@/components/motion";
 import { LazyLiquidGlassLens } from "@/components/ui/lazy-liquid-glass-lens";
 import styles from "./hero.module.css";
+
+export interface HeroAction {
+  label: string;
+  href: string;
+  primary?: boolean;
+}
 
 export interface HeroProps {
   /** Judul di atas foto; null = disembunyikan admin (h1 tetap ada, sr-only). */
@@ -16,24 +23,21 @@ export interface HeroProps {
   imageWidth?: number | null;
   imageHeight?: number | null;
   badge?: string | null;
+  /** Aksi cepat di tepi bawah Hero (dipakai halaman Beranda agar pengunjung langsung terarah). */
+  actions?: readonly HeroAction[];
   /** Gambar LCP halaman depan; pratinjau admin mematikannya. */
   priority?: boolean;
-  /** Kedalaman berbasis scroll; pratinjau admin diam mengikuti scroll form. */
+  /** Kedalaman berbasis scroll & lensa Liquid Glass interaktif; pratinjau admin mematikannya. */
   scrollMotion?: boolean;
   /** Pratinjau admin: h1 menjadi elemen biasa agar halaman admin tidak punya dua h1. */
   headingLevel?: "h1" | "p";
 }
 
 /**
- * Hero intrinsik tanpa crop dengan tipografi kartu "Today" App Store:
- * eyebrow (badge), judul besar, dan subjudul menumpuk di atas scrim gelap.
- * Saat dimuat, foto "mengendap" dari zoom tipis (hanya scale — tidak menunda
- * LCP), judul masuk per kata, lalu subjudul menyusul dari blur. Lapisan media,
- * orb, dan teks berada di kedalaman berbeda (hero.module.css): kursor
- * memiringkan kartu, scroll membuat hero mundur. Tanpa foto, hero memakai
- * mesh aurora warna utama + aksen. Isi teks disusun resolveHeroContent
- * (site-config). Aturan responsif memakai container query (lebar hero
- * sendiri), sehingga pratinjau admin yang sempit tampil sama dengan ponsel.
+ * Hero editorial multi-fungsi dengan lensa Liquid Glass WebGL2 interaktif
+ * (bekerja baik DENGAN foto maupun TANPA foto): membiaskan gambar/panggung
+ * cahaya secara nyata mengikuti pointer, lengkap dengan hierarki tipografi
+ * adaptif dan tombol aksi kaca.
  */
 export function Hero({
   title,
@@ -43,6 +47,7 @@ export function Hero({
   imageWidth,
   imageHeight,
   badge,
+  actions,
   priority = true,
   scrollMotion = true,
   headingLevel = "h1",
@@ -52,16 +57,15 @@ export function Hero({
     imageHeight,
     UPLOAD_LIMITS.mediaMaxDimension,
   );
-  // Tier lebar mengikuti kolom PageShell: <lg padding 1rem/sisi, md tutup
-  // max-w-4xl, lg max-w-5xl + padding 1.5rem.
-  const sizes = "(max-width: 1023px) min(calc(100vw - 2rem), 896px), 976px";
+  // Tier lebar mengikuti kolom PageShell: <lg padding 1rem/sisi, md max-w-4xl, lg max-w-6xl.
+  const sizes = "(max-width: 1023px) min(calc(100vw - 2rem), 896px), 1152px";
   const imageRatio = dimensions ? dimensions.width / dimensions.height : null;
   const compactPanorama = Boolean(imageRatio && imageRatio >= 2.5);
   const ultraWidePanorama = Boolean(imageRatio && imageRatio >= 4);
   const extremePanorama = Boolean(imageRatio && imageRatio >= 6);
   const Heading = headingLevel;
-  const hasCopy = Boolean(title || subtitle || badge);
-  // Kata judul menunggu badge muncul lebih dulu.
+  const hasActions = Boolean(actions && actions.length > 0 && !extremePanorama);
+  const hasCopy = Boolean(title || subtitle || badge || hasActions);
   const titleDelay = badge ? 140 : 0;
   const subtitleDelay = titleDelay + (title ? 260 : 0);
 
@@ -87,12 +91,11 @@ export function Hero({
           className={cn(
             styles.media,
             "bg-surface-2 relative w-full",
-            // 38rem = lebar hero saat viewport 640px. Layar lebar tanpa foto
-            // dibuat sinematik agar tidak memenuhi satu layar.
-            !imageUrl && "aspect-366/250 @min-[38rem]:aspect-2/1 @min-[56rem]:aspect-5/2",
+            !imageUrl && "aspect-366/260 @min-[38rem]:aspect-2/1 @min-[56rem]:aspect-21/9",
+            imageUrl && !compactPanorama && "@min-[56rem]:max-h-[34rem] overflow-hidden",
           )}
         >
-          <div className={cn(styles.settle, !imageUrl && "absolute inset-0")}>
+          <div className={cn(styles.settle, !imageUrl && "absolute inset-0", imageUrl && !compactPanorama && "h-full")}>
             {imageUrl && dimensions ? (
               <Image
                 src={imageUrl}
@@ -102,11 +105,14 @@ export function Hero({
                 preload={priority}
                 fetchPriority={priority ? "high" : undefined}
                 sizes={sizes}
-                className="block h-auto w-full"
+                className={cn(
+                  "block w-full",
+                  compactPanorama
+                    ? "h-auto"
+                    : "h-auto @min-[56rem]:h-full @min-[56rem]:max-h-[34rem] @min-[56rem]:object-cover @min-[56rem]:object-center",
+                )}
               />
             ) : imageUrl ? (
-              // Aset lama belum memiliki metadata. Browser memakai rasio intrinsik
-              // tanpa crop; penyimpanan Setting berikutnya membackfill ukuran.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imageUrl}
@@ -114,102 +120,120 @@ export function Hero({
                 loading={priority ? "eager" : undefined}
                 decoding="async"
                 fetchPriority={priority ? "high" : undefined}
-                className="block h-auto w-full"
+                className="block h-auto w-full @min-[56rem]:max-h-[34rem] @min-[56rem]:object-cover"
               />
             ) : (
               <div
-                className="liquid-gradient grain absolute inset-0 overflow-hidden"
+                className="liquid-gradient absolute inset-0 overflow-hidden"
                 aria-hidden="true"
               >
-                <span className={styles.blob} />
-                <span className={styles.blob} />
-                <span className={styles.blob} />
-                {scrollMotion && <LazyLiquidGlassLens />}
+                {!scrollMotion && (
+                  <>
+                    <span className={styles.blob} />
+                    <span className={styles.blob} />
+                  </>
+                )}
               </div>
             )}
           </div>
 
-          {/* Scrim bawah agar teks putih tetap terbaca di foto terang (WCAG F83).
-              Tanpa teks sama sekali, foto tampil polos. */}
+          {/* Lensa Liquid Glass WebGL2: melayang & membiaskan foto asli maupun panggung cahaya */}
+          {scrollMotion && (
+            <LazyLiquidGlassLens imageUrl={imageUrl} className="z-[1]" />
+          )}
+
+          {/* Scrim bawah editorial agar teks & tombol aksi selalu terbaca >= AA */}
           {hasCopy && (
             <div
               className={cn(
-                "pointer-events-none absolute inset-0 bg-linear-to-t to-transparent",
+                "pointer-events-none absolute inset-0 z-[2] bg-linear-to-t to-transparent",
                 title
-                  ? "from-black/75 via-black/20"
-                  : "from-black/60 via-black/5 via-35%",
+                  ? "from-black/78 via-black/24 via-48%"
+                  : "from-black/72 via-black/14 via-42%",
               )}
             />
           )}
         </div>
 
-        {!imageUrl && (
-          <div
-            className={cn(styles.orbs, "pointer-events-none absolute inset-0")}
-            aria-hidden="true"
-          >
-            <span className={styles.orb} />
-            <span className={styles.orb} />
-            <span className={styles.orb} />
-          </div>
-        )}
-
-        {/* Tepi spekular tipis: kartu terasa seperti kaca tebal, bukan foto datar. */}
+        {/* Tepi spekular tipis: bingkai kaca kokoh di sekeliling Hero */}
         <span className={styles.rim} aria-hidden="true" />
 
         <div
           data-hero-copy
           className={cn(
             styles.copy,
-            "text-shadow-sm absolute inset-x-4 bottom-4 text-white",
+            "text-shadow-sm absolute inset-x-4 bottom-4 z-[3] flex flex-col gap-3 text-white @min-[42rem]:flex-row @min-[42rem]:items-end @min-[42rem]:justify-between",
             !compactPanorama && "@min-[38rem]:inset-x-7 @min-[38rem]:bottom-7",
             extremePanorama && "inset-x-3 bottom-3",
           )}
         >
-          {badge && (
-            <p
-              title={compactPanorama ? badge : undefined}
-              className={cn(
-                styles.badge,
-                "motion-blur-in mb-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-2 pr-2.5 text-caption1 font-semibold uppercase tracking-wide text-white/95",
-                // Panorama sempit terlalu pendek untuk label + judul + subjudul.
-                compactPanorama && "@max-[40rem]:hidden",
-                ultraWidePanorama && "text-caption2",
-              )}
-            >
-              <span className={styles.badgeDot} aria-hidden="true" />
-              <span className="truncate">{badge}</span>
-            </p>
-          )}
-          <Heading
-            title={compactPanorama && title ? title : undefined}
-            style={wordsDelay(titleDelay)}
-            className={cn(
-              title
-                ? "font-display max-w-2xl text-title1 font-bold tracking-tight text-balance wrap-break-word @min-[38rem]:text-large-title @min-[56rem]:text-display"
-                : "sr-only",
-              // Foto lonjong tidak punya ruang tinggi: satu baris + elipsis.
-              title && compactPanorama && "truncate text-title3 @min-[38rem]:text-title2",
-              title && ultraWidePanorama && "text-headline @min-[38rem]:text-title3",
-              title && extremePanorama && "text-subhead @min-[38rem]:text-headline",
+          <div className="min-w-0 max-w-2xl">
+            {badge && (
+              <p
+                title={compactPanorama ? badge : undefined}
+                className={cn(
+                  styles.badge,
+                  "motion-blur-in mb-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-2 pr-3 text-caption1 font-semibold tracking-wide text-white/95",
+                  compactPanorama && "@max-[40rem]:hidden",
+                  ultraWidePanorama && "text-caption2",
+                )}
+              >
+                <span className={styles.badgeDot} aria-hidden="true" />
+                <span className="truncate">{badge}</span>
+              </p>
             )}
-          >
-            {title && !compactPanorama ? <KineticWords text={headline} /> : headline}
-          </Heading>
-          {subtitle && (
-            <p
-              style={blurDelay(subtitleDelay)}
+            <Heading
+              title={compactPanorama && title ? title : undefined}
+              style={wordsDelay(titleDelay)}
               className={cn(
-                "motion-blur-in max-w-md text-subhead text-white/88 wrap-anywhere @min-[56rem]:text-callout",
-                title ? "mt-2" : "mt-0",
-                compactPanorama && "mt-1 line-clamp-1",
-                ultraWidePanorama && "text-footnote",
-                extremePanorama && "mt-0.5 text-caption1",
-                extremePanorama && "@max-[28rem]:hidden",
+                title
+                  ? "font-display max-w-2xl text-title1 font-bold tracking-tight text-balance wrap-break-word @min-[38rem]:text-large-title @min-[56rem]:text-display"
+                  : "sr-only",
+                title && compactPanorama && "truncate text-title3 @min-[38rem]:text-title2",
+                title && ultraWidePanorama && "text-headline @min-[38rem]:text-title3",
+                title && extremePanorama && "text-subhead @min-[38rem]:text-headline",
               )}
             >
-              {subtitle}
-            </p>
+              {title && !compactPanorama ? <KineticWords text={headline} /> : headline}
+            </Heading>
+            {subtitle && (
+              <p
+                style={blurDelay(subtitleDelay)}
+                className={cn(
+                  "motion-blur-in max-w-xl text-subhead leading-snug text-white/92 wrap-anywhere @min-[56rem]:text-callout",
+                  title ? "mt-2" : "mt-0 font-medium",
+                  compactPanorama && "mt-1 line-clamp-1",
+                  ultraWidePanorama && "text-footnote",
+                  extremePanorama && "mt-0.5 text-caption1",
+                  extremePanorama && "@max-[28rem]:hidden",
+                )}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          {hasActions && actions && (
+            <div
+              style={blurDelay(subtitleDelay + 80)}
+              className="motion-blur-in flex shrink-0 flex-wrap items-center gap-2"
+            >
+              {actions.map((action) => (
+                <MotionLink
+                  key={action.href}
+                  href={action.href}
+                  className={cn(
+                    "motion-pressable inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold tracking-tight transition-all sm:text-[13px]",
+                    action.primary
+                      ? "bg-white text-[#0b0b0e] shadow-md hover:bg-white/92"
+                      : "border border-white/28 bg-black/35 text-white backdrop-blur-md hover:bg-black/50",
+                  )}
+                >
+                  <span>{action.label}</span>
+                  <ArrowUpRight className="size-3.5 opacity-80" aria-hidden="true" />
+                </MotionLink>
+              ))}
+            </div>
           )}
         </div>
       </div>

@@ -226,6 +226,7 @@ export function AppChromeProvider({
             )}
             notice={notice}
             brand={{ siteName, logoUrl, tagline }}
+            profileLabel={page.profileTabLabel}
             event={nextEvent}
             announcement={latestAnnouncement}
           />

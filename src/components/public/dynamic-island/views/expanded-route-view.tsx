@@ -255,6 +255,8 @@ export function ExpandedRouteView({
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <input
+          id="spotlight-search"
+          name="q"
           ref={inputRef}
           type="search"
           role="combobox"
@@ -263,7 +265,7 @@ export function ExpandedRouteView({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleSearchKeyDown}
-          placeholder="Cari media, artikel, anggota, album, agenda…"
+          placeholder="Cari foto, artikel, anggota, agenda…"
           aria-label="Cari di situs"
           aria-activedescendant={activeOptionId}
           aria-controls={spotlightActive ? "spotlight-results-list" : undefined}
@@ -431,14 +433,6 @@ export function ExpandedRouteView({
 
       <div className={styles.panelControls}>
         <MusicQuickButton />
-        <button
-          type="button"
-          onClick={() => inputRef.current?.focus()}
-          aria-label="Cari"
-          className={iconButtonClass()}
-        >
-          <Search className="size-4.5" />
-        </button>
         <MotionLink
           href="/notifikasi"
           onClick={onNavigate}

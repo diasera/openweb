@@ -26,11 +26,9 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: background,
     lang: settings.locale,
     icons: [
-      {
-        src: icon,
-        sizes: "any",
-        type: icon.endsWith(".svg") ? "image/svg+xml" : undefined,
-      },
+      ...(icon.endsWith(".svg")
+        ? [{ src: icon, sizes: "any", type: "image/svg+xml" }]
+        : []),
       { src: "/api/pwa/192", sizes: "192x192", type: "image/png" },
       { src: "/api/pwa/512", sizes: "512x512", type: "image/png" },
       {

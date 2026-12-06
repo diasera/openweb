@@ -79,6 +79,13 @@ export default async function TentangPage() {
   const coreMembers = members.filter((member) => member.is_pengurus);
   const labels = getContentLabels(settings);
   const memberPlural = toDisplayLabel(labels.memberPlural, settings.locale);
+  const coreGroupLabel = toDisplayLabel(labels.memberCoreGroup, settings.locale);
+  const descClean = settings.description?.trim() ?? "";
+  const taglineClean = settings.tagline?.trim() ?? "";
+  const showDistinctTagline =
+    Boolean(taglineClean) &&
+    taglineClean.toLowerCase() !== descClean.toLowerCase() &&
+    !descClean.toLowerCase().includes(taglineClean.toLowerCase());
   const socialLinks = SOCIAL_NETWORKS.flatMap((network) => {
     const url = settings.social?.[network.key];
     return url ? [{ ...network, url }] : [];
@@ -116,10 +123,10 @@ export default async function TentangPage() {
           logoUrl={settings.logo_url}
           logoSize={64}
         >
-          {settings.description && (
-            <p className="text-muted mt-1 text-sm">{settings.description}</p>
+          {descClean && (
+            <p className="text-muted mt-1 text-sm">{descClean}</p>
           )}
-          {settings.tagline && <p className="mt-2 text-sm">{settings.tagline}</p>}
+          {showDistinctTagline && <p className="mt-2 text-sm">{taglineClean}</p>}
         </SiteIdentityCard>
 
         <dl className="grid grid-cols-3 gap-2.5">
@@ -174,14 +181,34 @@ export default async function TentangPage() {
         {coreMembers.length > 0 && (
           <section>
             <h2 className="font-display mb-3 font-bold">
-              {toDisplayLabel(labels.memberCoreGroup, settings.locale)}
+              {coreGroupLabel}
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {coreMembers.map((member, index) => (
-                <div key={member.id} {...listReveal(index)}>
-                  <MemberCard member={member} />
-                </div>
-              ))}
+            <div
+              className={
+                coreMembers.length === 1
+                  ? "grid max-w-xs grid-cols-1 gap-3"
+                  : coreMembers.length === 2
+                    ? "grid max-w-xl grid-cols-2 gap-3"
+                    : coreMembers.length === 3
+                      ? "grid grid-cols-2 gap-3 sm:grid-cols-3"
+                      : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+              }
+            >
+              {coreMembers.map((member, index) => {
+                const pos = member.position?.trim();
+                const isGenericMember =
+                  !pos ||
+                  pos.toLowerCase() === labels.memberSingular.toLowerCase() ||
+                  pos.toLowerCase() === "anggota";
+                return (
+                  <div key={member.id} {...listReveal(index)}>
+                    <MemberCard
+                      member={member}
+                      roleOverride={isGenericMember ? coreGroupLabel : undefined}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}

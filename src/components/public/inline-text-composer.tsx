@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEventHandler, ReactNode, RefObject } from "react";
+import { useId, type FormEventHandler, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/input";
 import { cn } from "@/lib/utils/cn";
@@ -35,11 +35,14 @@ export function InlineTextComposer({
   maxLength = 500,
   inputRef,
 }: InlineTextComposerProps) {
+  const inputId = useId();
   const showCounter = value.length >= Math.floor(maxLength * 0.8);
   return (
     <form onSubmit={onSubmit}>
       <div className={fieldClass("within", "flex items-center gap-2 rounded-full p-1 pl-4")}>
         <input
+          id={inputId}
+          name="content"
           ref={inputRef}
           value={value}
           onChange={(event) => onValueChange(event.target.value)}
@@ -63,7 +66,7 @@ export function InlineTextComposer({
           size="sm"
           disabled={pending || !value.trim()}
           aria-label={submitAriaLabel}
-          className={cn(submitIcon && "w-9 shrink-0 px-0")}
+          className={cn("min-h-9 px-4", submitIcon && "w-9 shrink-0 px-0")}
         >
           {pending ? "…" : (submitIcon ?? submitLabel)}
         </Button>

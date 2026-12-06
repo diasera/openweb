@@ -22,9 +22,9 @@ import { isExternalHref, normalizeNotificationHref } from "@/lib/utils/url";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Kartu acara bergaya Luma: ubin tanggal iOS, lencana status waktu nyata,
- * tautan lokasi langsung ke Peta, hitung mundur, ekspor multi-kalender, dan
- * pembagi tautan acara spesifik.
+ * Kartu acara bergaya Luma dengan layout responsif berbasis container query:
+ * saat lebar penuh (desktop tanpa pasangan Bento), detail acara dan blok
+ * hitung mundur terbagi dua kolom seimbang tanpa ruang mati.
  */
 export function EventCard({
   event,
@@ -32,12 +32,14 @@ export function EventCard({
   featured = false,
   past = false,
   album,
+  className,
 }: {
   event: PublicEvent;
   siteUrl: string;
   featured?: boolean;
   past?: boolean;
   album?: { slug: string; title: string } | null;
+  className?: string;
 }) {
   const tile = eventDateTile(event.starts_at);
   const relativePath = eventPagePath(event.id);
@@ -51,71 +53,86 @@ export function EventCard({
       className={cardClass(
         "elevated",
         cn(
-          "scroll-mt-24 p-4",
-          featured && "aurora relative sm:p-6",
+          "@container scroll-mt-24 p-4",
+          featured && "relative flex flex-col justify-between p-5 sm:p-6",
+          className,
         ),
       )}
     >
-      <div className={cn("flex gap-3.5", featured && "sm:gap-5")}>
-        {/* Ubin ala ikon Kalender iOS: pita bulan + tanggal besar. */}
-        <span
-          className={cn(
-            "border-border bg-surface shadow-soft w-14 shrink-0 self-start overflow-hidden rounded-2xl border text-center leading-none",
-            featured && "sm:w-16 motion-blur-in",
-          )}
-          aria-hidden="true"
-        >
-          <span
-            className={cn(
-              "block py-1 text-caption2 font-bold uppercase",
-              past ? "bg-surface-2 text-muted" : "gloss bg-primary text-primary-foreground",
-            )}
-          >
-            {tile.month}
-          </span>
-          <span className={cn("block py-2 text-title2 font-bold", past && "text-muted")}>
-            {tile.day}
-          </span>
-        </span>
-
+      <div
+        className={cn(
+          "flex flex-col gap-5",
+          featured && !past && "@min-[46rem]:flex-row @min-[46rem]:items-center @min-[46rem]:justify-between",
+        )}
+      >
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3
+          <div className={cn("flex gap-3.5", featured && "sm:gap-4")}>
+            <span
               className={cn(
-                "font-display font-bold leading-snug",
-                featured ? "text-xl sm:text-title2" : "text-body",
+                "border-border bg-surface shadow-soft w-14 shrink-0 self-start overflow-hidden rounded-2xl border text-center leading-none",
+                featured && "sm:w-16",
               )}
+              aria-hidden="true"
             >
-              {event.title}
-            </h3>
-            {(!featured || past) && <EventStatusBadge event={event} />}
+              <span
+                className={cn(
+                  "block py-1 text-caption2 font-bold uppercase",
+                  past ? "bg-surface-2 text-muted" : "gloss bg-primary text-primary-foreground",
+                )}
+              >
+                {tile.month}
+              </span>
+              <span className={cn("block py-2 text-title2 font-bold tabular-nums", past && "text-muted")}>
+                {tile.day}
+              </span>
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  className={cn(
+                    "font-display font-bold leading-snug tracking-tight",
+                    featured ? "text-xl sm:text-title2" : "text-body",
+                  )}
+                >
+                  {event.title}
+                </h3>
+                {(!featured || past) && <EventStatusBadge event={event} />}
+              </div>
+              <p className="text-muted mt-1 text-footnote">
+                {formatEventSchedule(event.starts_at, event.ends_at)}
+              </p>
+              {event.location && (
+                <a
+                  href={eventMapsUrl(event.location)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`Buka lokasi ${event.location} di Peta`}
+                  className="text-muted hover:text-primary-readable mt-1 inline-flex max-w-full items-center gap-1 text-footnote transition-colors"
+                >
+                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{event.location}</span>
+                  <ArrowUpRight className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                </a>
+              )}
+            </div>
           </div>
-          <p className="text-muted mt-0.5 text-footnote">
-            {formatEventSchedule(event.starts_at, event.ends_at)}
-          </p>
-          {event.location && (
-            <a
-              href={eventMapsUrl(event.location)}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={`Buka lokasi ${event.location} di Peta`}
-              className="text-muted hover:text-primary-readable mt-0.5 inline-flex max-w-full items-center gap-1 text-footnote transition-colors"
-            >
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{event.location}</span>
-              <ArrowUpRight className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-            </a>
+
+          {event.description && (
+            <p className="text-muted mt-3.5 max-w-[60ch] text-sm leading-relaxed whitespace-pre-line">
+              {event.description}
+            </p>
           )}
         </div>
+
+        {!past && featured && (
+          <div className="bg-surface-2/55 border-border/60 shrink-0 rounded-2xl border p-3.5 @min-[46rem]:min-w-[18.5rem] @min-[46rem]:p-4">
+            <EventCountdown event={event} />
+          </div>
+        )}
       </div>
 
-      {event.description && (
-        <p className="mt-3 text-sm leading-relaxed whitespace-pre-line">{event.description}</p>
-      )}
-
-      {!past && featured && <EventCountdown event={event} className="mt-5" />}
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="border-border/60 mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
         {!past && (
           <AddToCalendar
             icsHref={eventIcsPath(event.id)}
@@ -147,7 +164,7 @@ export function EventCard({
           <a
             href={safeHref}
             {...(externalLink ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            className="text-primary-readable inline-flex items-center gap-1 px-2 text-sm font-semibold"
+            className="text-primary-readable inline-flex h-9 items-center gap-1 px-2 text-sm font-semibold"
           >
             Info lengkap <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
@@ -155,7 +172,7 @@ export function EventCard({
         {album && (
           <MotionLink
             href={`/album/${album.slug}`}
-            className="text-primary-readable px-2 text-sm font-semibold"
+            className="text-primary-readable inline-flex h-9 items-center px-2 text-sm font-semibold"
           >
             Lihat album →
           </MotionLink>
