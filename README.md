@@ -33,7 +33,7 @@
 | :---: | :---: |
 | ![Pratinjau Mode Terang Ruang Bersama](./docs/screenshots/preview-light.webp) | ![Pratinjau Mode Gelap Ruang Bersama](./docs/screenshots/preview-dark.webp) |
 
-**Ruang Bersama** dirancang untuk kelas kuliah, sekolah, himpunan, komunitas hobi, organisasi, hingga portofolio kolektif. Antarmukanya memadukan susunan visual **Pinterest** (masonry & pin carousel) dengan interaksi halus ala **iOS** (Dynamic Island, *View Transitions*, kurva pegas CSS murni, dan tema adaptif terang/gelap).
+**Ruang Bersama** dirancang untuk kelas kuliah, sekolah, himpunan, komunitas hobi, organisasi, hingga portofolio kolektif. Antarmukanya memadukan susunan visual **Pinterest** (masonry & pin carousel) dengan material **Liquid Glass optik** dan fisika gerak elastis ala **iOS 26** (Dynamic Island, Split Capsule Tab Bar dengan tetesan pembesar & cubitan jeli, *View Transitions*, dan tema adaptif terang/gelap).
 
 > *Proyek independen berlisensi MIT — tidak berafiliasi dengan Apple maupun Pinterest.*
 
@@ -164,6 +164,8 @@ Seluruh skrip di bawah ini dijalankan otomatis oleh [GitHub Actions CI](./.githu
 | `npm run check:media-formats` | Memastikan sinkronisasi registry MIME/ukuran media antara TypeScript dan `schema.sql`. |
 | `npm run check:share-target` | Memastikan konstanta PWA Share Target selaras dengan `public/sw.js`. |
 | `npm run check:schema` | Menjalankan `supabase/schema.sql` 2× di Postgres lokal (PGlite) serta menguji RPC & RLS. |
+| `npm run test:unit` | Menjalankan seluruh unit test Vitest (keamanan, autentikasi, OKLCH, QR, optik & fisika Liquid Glass). |
+| `npm run test:e2e` | Menjalankan uji E2E Playwright (rute publik, gestur Liquid Glass, dan audit WCAG 2.2 AA Terang & Gelap). |
 | `npm run audit:prod` | Memeriksa celah keamanan pada dependensi produksi. |
 
 ---

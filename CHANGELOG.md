@@ -7,6 +7,27 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-06
+
+### Ditambahkan
+
+- **Mesin Optik Liquid Glass Murni (`src/lib/liquid-glass/optics.ts`, `src/components/ui/liquid-glass-surface.tsx`, `src/components/ui/liquid-glass-defs.tsx`)**:
+  - Perhitungan kurva `convex_squircle`, pembiasan **Hukum Snell** (`n = 1.5`), dispersi kromatik RGB tepi, serta tabel Fresnel 128-entri dalam buffer `Uint32Array` sekali lintasan dengan cache LRU (`0ms/frame`) dan filter SVG per-elemen berbasis `ResizeObserver` pada Chromium, lengkap dengan fallback kaca bening elegan pada Safari dan Firefox.
+  - Kilau spekular Fresnel universal (`--lg-x`, `--lg-y`, `[data-liquid-lit]`) melalui satu listener pointer pasif (`useDepthPointer`) untuk kursor desktop maupun sentuhan jari ponsel.
+  - Dukungan `@supports (corner-shape: squircle)` untuk sudut kontinu iOS pada kartu, modal, dan wadah kaca, serta lensa GPU WebGL2 (`LiquidGlassLens`) interaktif *hover-only* pada Hero foto (0% halangan wajah saat diam).
+- **Fisika Jeli Liquid Glass Apple iOS 26 Presisi (`src/components/motion/use-liquid-jelly.ts`, `use-liquid-scrub.ts`, `springs.ts`)**:
+  - Hook terpusat `useLiquidJelly` dan fungsi murni `computeVolumePreservingPinch` penjaga volume (`scaleX × scaleY ≈ 1`) dengan pegas iOS 26 Presisi (`SPRING_LIQUID_JELLY`, `SPRING_LIQUID_TRAVEL`, `SPRING_LIQUID_LIFT`).
+  - **Pop-Out Magnifying Droplet & Cross-Browser Clipped Loupe (`loupeClipPath` 120Hz)**: tetesan kaca mengembang keluar batas kapsul baik saat digeser maupun saat *tap* berpindah menu, membesarkan ikon dan teks di baliknya secara optik lintas Chrome, Safari iOS, dan Firefox.
+  - Diterapkan konsisten pada **Split Capsule Tab Bar** (termasuk cubit vertikal ke atas dan Orb `+` kenyal segala arah), **Dynamic Island** (tarik tetesan air mata ke bawah/atas), **Desktop Top Bar** (geser horizontal melintasi menu), **`Segmented`**, sakelar kepadatan Galeri (`MediaGridControls`), sakelar tampilan Profil (`MemberActivityExplorer`), **`Switch` iOS 26** (knop mengembang menjadi gelembung kaca transparan), serta tarikan atas **`Modal`** sheet.
+- **Primitif `HorizontalRail`** (`src/components/ui/horizontal-rail.tsx`) dengan *scroll-snap*, tepi pudar adaptif, dan panah kaca desktop yang sadar ujung guliran (dipakai bersama oleh `MemberRail`, `MemoriesRail`, dan `MessageBoard`), serta komponen **`HeroGlassActions` / `HeroPhotoGlassDeck`** (`src/components/public/hero-glass-dock.tsx`).
+- **Pengujian Otomatis Penuh (`Vitest` & `Playwright`)**: unit test keamanan, autentikasi, OKLCH/APCA, QR offline, Songfess, slug, waktu deterministik, optik Hukum Snell, dan fisika cubit jeli (`tests/unit/`), serta E2E seluruh rute publik, gestur Liquid Glass, validasi bebas CSS Backdrop Root, dan audit aksesibilitas **WCAG 2.2 AA Mode Terang & Gelap** (`tests/e2e/public-smoke.spec.ts`).
+
+### Diubah
+
+- **Konsistensi 100% Material Liquid Glass Publik & Panel Admin**: seluruh permukaan kartu (`.glass-card`), cekungan (`.glass-well`), pil sekunder (`.glass-pill-subtle`), Bento Beranda, kolofon arsitektural (`SiteColophon`), katalog Blog 2 kolom editorial, bingkai optik 1px Galeri dengan pratinjau hover desktop, serta seluruh dasbor & form Panel Admin (termasuk *Readiness Checklist* auto-sembunyi dan pratinjau tema Liquid Glass langsung) disatukan di atas token kaca adaptif Terang/Gelap.
+- **Navigasi Bebas CSS Backdrop Root**: penghapusan `view-transition-name` pada pembungkus Dynamic Island dan Tab Bar agar `backdrop-filter` refraktif selalu aktif penuh di desktop maupun mobile, plus *micro-squish* penjaga volume seragam pada seluruh tombol dan pil kaca.
+- **Keamanan & Stabilitas Runtime**: penguatan keamanan unggahan, pemformatan tanggal/zona waktu deterministik bebas hydration drift (`zonedParts()`), pengamanan `ViewTransition` saat tab berada di latar belakang (`Document hidden`), serta optimasi `content-visibility: auto` (`.cv-auto`) dan *code-splitting*.
+
 ## [1.3.0] - 2026-11-20
 
 ### Ditambahkan
@@ -262,7 +283,10 @@ Rilis publik pertama.
 - Supabase Postgres + Storage dengan RLS, signed upload, dan bucket inbox
   privat untuk kiriman yang belum dimoderasi.
 
-[Unreleased]: https://github.com/diasera/openweb/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/diasera/openweb/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/diasera/openweb/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/diasera/openweb/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/diasera/openweb/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/diasera/openweb/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/diasera/openweb/compare/661ecf5...v1.1.0
 [1.0.0]: https://github.com/diasera/openweb/commit/661ecf5
