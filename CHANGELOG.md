@@ -7,6 +7,31 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-07
+
+### Ditambahkan
+
+- **Primitif `LiquidPillScrubber` Terpusat (`src/components/ui/liquid-pill-scrubber.tsx`) & `CategoryField` (`src/components/admin/form-controls.tsx`)**:
+  - Komponen pemilih pil Liquid Glass tunggal berbasis `useLiquidScrub` (tetesan *pop-out*, lensa pembesar `loupeClipPath`, cubitan elastis 2D saat digeser, `touch-pan-y`, auto-scroll halus di tepi, dan navigasi keyboard penuh) yang dipakai ulang di seluruh situs.
+- **Cakupan Uji Baru**: uji unit untuk memastikan seluruh 5 preset tema memakai token Liquid Glass jernih (`--glass-bg`, `--glass-card-bg`, `--glass-card-border`) di mode Terang & Gelap, serta uji E2E gestur geser `Kategori` pada `/buat`.
+
+### Diubah
+
+- **100% Seluruh 5 Preset Tema Di-upgrade ke Liquid Glass (`src/lib/theme/presets.ts`, `src/lib/theme/engine.ts`)**:
+  - Menghapus seluruh nilai lama berkabut/kaca susu (`glassBg: 0.72–0.84`) dan border gelap datar pada preset non-bawaan (`Editorial Glass`, `Midnight Botanical`, `Studio Neo-Bento`, `Tactile Glass`); seluruh preset kini memancarkan `--glass-bg`, `--glass-bg-strong`, `--glass-card-bg`, `--glass-card-border`, dan `--glass-border` kaca bening jernih yang konsisten di Terang & Gelap, termasuk pratinjau langsung di Pengaturan Identitas Admin.
+- **Konsistensi 100% Gestur Geser & Cubit di Seluruh Situs**:
+  - Menyatukan seluruh pemilih yang sebelumnya statis ke fisika geser & cubit Liquid Glass: `Kategori` & composer `/buat`, tab `AdminTabs`, `FilterChips` (`/galeri`, `/blog`), `MediaGridControls`, `WrappedShowcase` (`/kilas-balik`), `EcosystemLive` (Anatomi), `MemberBrowser` (`/anggota`), `PinComments` (`/pin/[id]`), `MessageFeedBrowser` (`/pesan`), `SavedBrowser` (`/tersimpan`), `PhotoEditor`, `CategoryField` Editor Media & Blog Admin, pemilih gaya sorotan `RichEditor`, serta pratinjau `Desktop | Ponsel` di Pengaturan Beranda.
+  - Memperbaiki konflik `touch-action: manipulation` pada perangkat sentuh asli dengan `touch-none` / `touch-pan-y` eksplisit pada tiap anak kontrol agar geser & cubit iPhone/Android berjalan mulus tanpa dibajak guliran browser.
+- **Penyempurnaan Hero & Tombol `+` Kaca Bening**:
+  - Menghilangkan kotak bawah Hero yang keruh dan tombol merah mencolok pada Hero berfoto maupun orb `+` kanan bawah; tombol `+` Tab Bar dan `+ Buat` desktop kini memakai material Liquid Glass bening yang menyatu 1:1 dengan kapsul navigasi.
+  - Memperhalus tombol `Bagikan Pin` non-aktif di `/buat` memakai pil kaca frosted (`variant="glass"`) serta `scroll-mb-28` agar `Kategori` & `Izinkan komentar` selalu tampil bersih di atas tombol bawah.
+
+### Diperbaiki
+
+- **Optimasi Scroll & GPU Ponsel/Laptop**:
+  - Menonaktifkan `backdrop-filter: url(#...)` SVG refraktif dan WebGL2 pada perangkat sentuh kasar (`(hover: none) and (pointer: coarse)`), meringkas pipeline filter SVG desktop dari 11 menjadi 4 tahap, menghapus `backdrop-filter` berlebih dari kartu/chip/input yang ikut digulir, dan membatasi efek 3D `scrollDepth` Hero khusus desktop `pointer: fine`.
+  - Mengoptimalkan `LiquidGlassLens` WebGL2 dengan `failIfMajorPerformanceCaveat: true`, DPR cap `1.0`, dan **0% penggunaan GPU saat kursor diam** (loop rAF berhenti otomatis setelah pegas kembali diam dan hanya aktif saat pointer berinteraksi).
+
 ## [1.4.0] - 2026-12-06
 
 ### Ditambahkan
@@ -283,7 +308,8 @@ Rilis publik pertama.
 - Supabase Postgres + Storage dengan RLS, signed upload, dan bucket inbox
   privat untuk kiriman yang belum dimoderasi.
 
-[Unreleased]: https://github.com/diasera/openweb/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/diasera/openweb/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/diasera/openweb/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/diasera/openweb/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/diasera/openweb/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/diasera/openweb/compare/v1.1.1...v1.2.0
