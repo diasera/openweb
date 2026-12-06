@@ -1,12 +1,15 @@
 "use client";
 
-import { Grid2x2, Grid3x3 } from "lucide-react";
+import { Box, Grid2x2, Grid3x3 } from "lucide-react";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 import { cn } from "@/lib/utils/cn";
 
 export type MediaAspectFilter = "all" | "portrait" | "landscape" | "carousel";
 export type MediaGridDensity = "comfortable" | "compact";
+export type MediaViewMode = "grid" | "3d";
+
+type CombinedLayoutValue = MediaGridDensity | "3d";
 
 export const MEDIA_ASPECT_OPTIONS: ReadonlyArray<{
   value: MediaAspectFilter;
@@ -30,15 +33,17 @@ export function matchesMediaAspectFilter(
 }
 
 /**
- * Toolbar filter bentuk visual + sakelar kepadatan Masonry bersama untuk
- * halaman Galeri, detail Album, dan Koleksi Tersimpan (Pola Sarang Laba-Laba).
- * Keduanya ditenagai `LiquidPillScrubber` agar 100% seragam dengan fisika gel iOS 26.
+ * Toolbar filter bentuk visual + sakelar tata letak Masonry / Spasial 3D bersama
+ * untuk halaman Galeri, detail Album, dan Koleksi Tersimpan (Pola Sarang Laba-Laba).
+ * Ditenagai `LiquidPillScrubber` agar 100% seragam dengan fisika gel iOS 26.
  */
 export function MediaGridControls({
   aspect,
   onAspectChange,
   density,
   onDensityChange,
+  viewMode = "grid",
+  onViewModeChange,
   showAspectFilter = true,
   className,
 }: {
@@ -46,11 +51,61 @@ export function MediaGridControls({
   onAspectChange?: (next: MediaAspectFilter) => void;
   density: MediaGridDensity;
   onDensityChange: (next: MediaGridDensity) => void;
+  viewMode?: MediaViewMode;
+  onViewModeChange?: (next: MediaViewMode) => void;
   showAspectFilter?: boolean;
   className?: string;
 }) {
+  const layoutValue: CombinedLayoutValue =
+    onViewModeChange && viewMode === "3d" ? "3d" : density;
+
+  function handleLayoutChange(next: CombinedLayoutValue) {
+    if (next === "3d") {
+      onViewModeChange?.("3d");
+      return;
+    }
+    onViewModeChange?.("grid");
+    onDensityChange(next);
+  }
+
+  const layoutOptions: Array<{
+    value: CombinedLayoutValue;
+    ariaLabel: string;
+    label: React.ReactNode;
+  }> = [
+    {
+      value: "comfortable",
+      ariaLabel: "Tampilan grid nyaman",
+      label: <Grid2x2 className="size-4" aria-hidden="true" />,
+    },
+    {
+      value: "compact",
+      ariaLabel: "Tampilan grid padat",
+      label: <Grid3x3 className="size-4" aria-hidden="true" />,
+    },
+    ...(onViewModeChange
+      ? [
+          {
+            value: "3d" as const,
+            ariaLabel: "Tampilan Galeri Spasial 3D",
+            label: (
+              <span className="inline-flex items-center gap-1 font-semibold">
+                <Box className="size-3.5" aria-hidden="true" />
+                <span>3D</span>
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className={cn("flex flex-nowrap items-center justify-between gap-2", className)}>
+    <div
+      className={cn(
+        "flex w-full min-w-0 flex-nowrap items-center justify-between gap-2",
+        className,
+      )}
+    >
       {showAspectFilter && aspect && onAspectChange ? (
         <LiquidPillScrubber
           scrollable
@@ -72,21 +127,10 @@ export function MediaGridControls({
       <LiquidPillScrubber
         size="sm"
         role="group"
-        ariaLabel="Kepadatan tampilan grid"
-        value={density}
-        onChange={onDensityChange}
-        options={[
-          {
-            value: "comfortable",
-            ariaLabel: "Tampilan nyaman",
-            label: <Grid2x2 className="size-4" aria-hidden="true" />,
-          },
-          {
-            value: "compact",
-            ariaLabel: "Tampilan padat",
-            label: <Grid3x3 className="size-4" aria-hidden="true" />,
-          },
-        ]}
+        ariaLabel={onViewModeChange ? "Mode tampilan galeri" : "Kepadatan tampilan grid"}
+        value={layoutValue}
+        onChange={handleLayoutChange}
+        options={layoutOptions}
         className="shrink-0"
       />
     </div>

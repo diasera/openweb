@@ -37,6 +37,7 @@ import { IconPlate } from "@/components/ui/icon-plate";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { MediaPreview } from "@/components/ui/media-preview";
 import { PrismaticDisplay } from "@/components/ui/prismatic-display";
+import { LazyWrappedCrystal3D } from "@/components/3d/lazy-3d";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useToast } from "@/components/ui/toast";
 import type { CommunityWrappedData } from "@/lib/wrapped";
@@ -204,13 +205,26 @@ export function WrappedShowcase({
             <span>Kilas Balik · {data.periodLabel}</span>
           </div>
 
-          {data.year && (
-            <div className="mx-auto mt-4 max-w-xs">
+          {data.year ? (
+            <div className="mx-auto mt-4 flex max-w-md flex-col items-center gap-2 sm:flex-row sm:justify-center sm:gap-4">
+              <div className="size-32 shrink-0 sm:size-36">
+                <LazyWrappedCrystal3D
+                  label={`Trofi kristal 3D Kilas Balik ${data.year}. Geser untuk memutar.`}
+                  className="h-full w-full"
+                />
+              </div>
               <PrismaticDisplay
                 text={String(data.year)}
                 label={`Tahun ${data.year}`}
                 size="md"
-                className="border-white/20 bg-black/20 py-4"
+                className="w-full max-w-xs border-white/20 bg-black/20 py-4"
+              />
+            </div>
+          ) : (
+            <div className="mx-auto mt-2 size-40 sm:size-44">
+              <LazyWrappedCrystal3D
+                label={`Trofi kristal 3D Kilas Balik ${siteName}. Geser untuk memutar.`}
+                className="h-full w-full"
               />
             </div>
           )}

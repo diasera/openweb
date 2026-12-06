@@ -494,3 +494,64 @@ test.describe("WCAG 2.2 AA accessibility audit (Light & Dark)", () => {
     }
   }
 });
+
+test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal)", () => {
+  test("mode Galeri Spasial 3D di /galeri aktif, responsif keyboard, dan bebas error", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+
+    const btn3d = page.getByRole("button", { name: "Tampilan Galeri Spasial 3D" });
+    await expect(btn3d).toBeVisible();
+    await btn3d.click();
+
+    const stage = page.locator('[aria-label="Galeri Spasial 3D"]');
+    await expect(stage).toBeVisible();
+    await expect(stage.getByText(/Ruang 3D · 01 \//)).toBeVisible();
+
+    await stage.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(stage.getByText(/Ruang 3D · 02 \//)).toBeVisible();
+
+    const gridBtn = page.getByRole("button", { name: "Tampilan grid nyaman" });
+    await gridBtn.click();
+    await expect(stage).toHaveCount(0);
+
+    expect(pageErrors, "Page errors mode Galeri 3D").toEqual([]);
+    expect(consoleErrors, "Console errors mode Galeri 3D").toEqual([]);
+  });
+
+  test("Kartu ID Digital 3D di /anggota terbuka, dapat dibalik ke QR, dan bebas error", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    await page.goto("/anggota", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Buku Angkatan" }).click();
+
+    const trigger = page.getByRole("button", { name: /Kartu ID/i }).first();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+
+    const dialog = page.locator("dialog[open]").last();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Kartu ID Digital 3D")).toBeVisible();
+    await expect(dialog.getByText("Identitas · 360°")).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Tampilkan QR" }).click();
+    await expect(dialog.getByRole("button", { name: "Lihat Depan" })).toBeVisible();
+
+    expect(pageErrors, "Page errors Kartu ID 3D").toEqual([]);
+    expect(consoleErrors, "Console errors Kartu ID 3D").toEqual([]);
+  });
+});

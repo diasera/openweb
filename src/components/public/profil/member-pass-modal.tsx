@@ -1,10 +1,17 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Download, IdCard, LoaderCircle, QrCode, RotateCw, ShieldCheck, ZoomIn } from "lucide-react";
+import {
+  Download,
+  IdCard,
+  LoaderCircle,
+  RotateCcw,
+  RotateCw,
+  ZoomIn,
+} from "lucide-react";
+import { LazyMemberPass3D } from "@/components/3d/lazy-3d";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { CopyButton } from "@/components/ui/copy-button";
 import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
 import { Modal } from "@/components/ui/modal";
@@ -45,9 +52,11 @@ function formatHostPath(url: string): string {
 }
 
 /**
- * Modal Kartu Anggota Digital Holografik 3D: dua sisi (identitas + QR offline)
- * dengan efek kilau pelangi berbasis `--depth-px/--depth-py`, salin tautan, dan
- * ekspor Kartu Story 9:16 lengkap dengan foto profil serta QR Code.
+ * Modal Kartu Anggota Digital Fisik 3D (Pillar 2):
+ * Lempeng akrilik ber-bevel 3D yang bisa diputar bebas 360° dengan inersia
+ * (identitas + foto profil di depan, QR Code offline tajam di belakang),
+ * lengkap dengan fallback 2D/QR aksesibel bila WebGL tidak aktif, salin
+ * tautan, dan ekspor Kartu Story 9:16 PNG.
  */
 export function MemberPassModal({
   open,
@@ -59,10 +68,12 @@ export function MemberPassModal({
   data: MemberPassData;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const [resetNonce, setResetNonce] = useState(0);
   const [downloadingPng, setDownloadingPng] = useState(false);
   const { toast } = useToast();
   const { member, siteName, roleLabel, mediaCount, blogCount } = data;
   const profileUrl = resolveProfileUrl(member, data.profileUrl);
+  const hostPath = formatHostPath(profileUrl);
   const joinedLabel = member.created_at
     ? `Bergabung ${formatSiteDate(member.created_at, "monthYear")}`
     : null;
@@ -98,147 +109,95 @@ export function MemberPassModal({
 
   function handleClose() {
     setFlipped(false);
+    setResetNonce(0);
     onClose();
   }
 
+  const staticFallback = (
+    <div className="glass-card flex h-full w-full flex-col items-center justify-between rounded-[1.75rem] p-5 text-center">
+      <p className="text-muted text-[0.68rem] font-bold tracking-[0.18em] uppercase">
+        {siteName}
+      </p>
+      {flipped ? (
+        <div className="flex flex-col items-center gap-2.5">
+          <div className="border-border rounded-2xl border bg-white p-2 shadow-sm">
+            <QrCodeSvg
+              value={profileUrl}
+              label={`Kode QR profil ${member.name}`}
+              size={156}
+              className="p-0"
+            />
+          </div>
+          <p className="text-muted max-w-[16rem] truncate font-mono text-[0.68rem]">
+            {hostPath}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center">
+          <Avatar
+            name={member.name}
+            src={member.photo_url}
+            size={84}
+            ring={member.is_pengurus}
+          />
+          <h3 className="font-display mt-3 text-lg font-bold">{member.name}</h3>
+          {roleLabel && (
+            <p className="text-muted mt-0.5 text-xs font-medium">{roleLabel}</p>
+          )}
+        </div>
+      )}
+      <p className="text-muted text-[0.7rem]">
+        {joinedLabel ?? "Anggota Aktif"}
+      </p>
+    </div>
+  );
+
   return (
-    <Modal open={open} onClose={handleClose} title="Kartu ID Digital">
-      <div className="space-y-4">
-        <div className="holo-card-scene mx-auto w-full max-w-[21rem]">
-          <div data-depth-tilt className="holo-card-tilt rounded-[1.75rem]">
-            <div
-              onClick={() => setFlipped((prev) => !prev)}
-              role="button"
-              tabIndex={0}
-              aria-pressed={flipped}
-              aria-label={
-                flipped
-                  ? "Tampilkan sisi depan Kartu ID Digital"
-                  : "Balik Kartu ID Digital untuk menampilkan kode QR"
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setFlipped((prev) => !prev);
-                }
-              }}
-              className="holo-card-inner cursor-pointer rounded-[1.75rem] outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              data-flipped={flipped}
+    <Modal open={open} onClose={handleClose} title="Kartu ID Digital 3D">
+      <div className="space-y-3.5">
+        {/* Panggung Kartu Fisik 3D 360° */}
+        <div className="glass-well relative mx-auto h-[23.5rem] w-full max-w-[21.5rem] overflow-hidden rounded-[2rem]">
+          {open && (
+            <LazyMemberPass3D
+              siteName={siteName}
+              name={member.name}
+              roleLabel={roleLabel}
+              nim={member.nim}
+              bio={member.bio}
+              photoUrl={member.photo_url}
+              isCore={Boolean(member.is_pengurus)}
+              joinedLabel={joinedLabel}
+              mediaCount={mediaCount}
+              blogCount={blogCount}
+              profileUrl={profileUrl}
+              hostPath={hostPath}
+              flipped={flipped}
+              resetNonce={resetNonce}
+              onSideChange={setFlipped}
+              fallback={staticFallback}
+              className="h-full w-full"
+            />
+          )}
+
+          {/* Indikator presisi sudut/sisi di pojok atas */}
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+            <span className="glass-pill-subtle rounded-full px-2.5 py-0.5 text-[0.68rem] font-semibold">
+              {flipped ? "Sisi QR · 360°" : "Identitas · 360°"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setResetNonce((n) => n + 1)}
+              aria-label="Reset sudut kartu 3D"
+              title="Reset sudut"
+              className="glass-button pointer-events-auto grid size-7 place-items-center rounded-full"
             >
-            {/* Sisi Depan: Kartu Identitas Holografik */}
-            <div className="holo-card-face liquid-gradient grain relative overflow-hidden rounded-[1.75rem] border border-white/25 p-5 text-white shadow-xl">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-linear-to-br from-black/25 via-black/35 to-black/60"
-              />
-              <div className="holo-foil" aria-hidden="true" />
-
-              <div className="relative z-10 flex min-h-[22rem] flex-col justify-between gap-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-[0.65rem] font-bold tracking-[0.2em] uppercase text-white/75">
-                      {siteName}
-                    </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 text-[0.68rem] font-medium text-white/65">
-                      <ShieldCheck className="size-3.5" aria-hidden="true" />
-                      Kartu Anggota Resmi
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 font-mono text-[0.65rem] font-semibold tracking-wider uppercase backdrop-blur-md">
-                    {member.is_pengurus ? "INTI" : "ID"}
-                  </span>
-                </div>
-
-                <div className="flex flex-col items-center text-center">
-                  <span className="rounded-full bg-white/15 p-1 ring-1 ring-white/30 backdrop-blur-md">
-                    <Avatar
-                      name={member.name}
-                      src={member.photo_url}
-                      size={88}
-                      ring={member.is_pengurus}
-                    />
-                  </span>
-                  <h3 className="font-display mt-3 text-xl font-bold leading-tight tracking-tight text-white">
-                    {member.name}
-                  </h3>
-                  <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
-                    {roleLabel && (
-                      <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-caption2 font-semibold text-white backdrop-blur-md">
-                        {roleLabel}
-                      </span>
-                    )}
-                    {member.nim && (
-                      <span className="rounded-full border border-white/25 bg-black/25 px-2.5 py-0.5 font-mono text-caption2 text-white/90">
-                        {member.nim}
-                      </span>
-                    )}
-                  </div>
-                  {member.bio && (
-                    <p className="mt-2.5 line-clamp-2 max-w-[16rem] text-xs leading-relaxed text-white/80">
-                      “{member.bio}”
-                    </p>
-                  )}
-                </div>
-
-                <div className="border-t border-white/18 pt-3">
-                  <div className="flex items-center justify-between gap-2 text-[0.7rem] text-white/80">
-                    <span className="truncate font-medium">
-                      {joinedLabel ?? "Anggota Aktif"}
-                    </span>
-                    {typeof mediaCount === "number" &&
-                    typeof blogCount === "number" ? (
-                      <span className="shrink-0 font-mono text-[0.68rem] text-white/75">
-                        {mediaCount} media · {blogCount} artikel
-                      </span>
-                    ) : (
-                      <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-white/90">
-                        <QrCode className="size-3.5" aria-hidden="true" />
-                        Ketuk QR
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Sisi Belakang: QR Code Offline */}
-            <div className="holo-card-face holo-card-face-back glass-card relative flex flex-col items-center justify-between overflow-hidden rounded-[1.75rem] p-5 text-center shadow-xl">
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className="text-muted truncate text-[0.65rem] font-bold tracking-[0.18em] uppercase">
-                  {siteName}
-                </span>
-                <Chip variant="softPrimary" className="px-2.5 py-0.5 text-[0.65rem] font-semibold">
-                  QR Offline
-                </Chip>
-              </div>
-
-              <div className="flex flex-col items-center gap-2.5">
-                <div className="border-border rounded-2xl border bg-white p-2 shadow-sm">
-                  <QrCodeSvg
-                    value={profileUrl}
-                    label={`Kode QR profil ${member.name}`}
-                    size={168}
-                    className="p-0"
-                  />
-                </div>
-                <div>
-                  <p className="font-display text-sm font-bold">{member.name}</p>
-                  <p className="text-muted mt-0.5 max-w-[16rem] truncate font-mono text-[0.68rem]">
-                    {formatHostPath(profileUrl)}
-                  </p>
-                </div>
-              </div>
-
-              <p className="text-muted text-[0.7rem]">
-                Pindai dengan kamera ponsel untuk membuka profil lengkap
-              </p>
-            </div>
-            </div>
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
-        <p className="text-muted text-center text-caption1">
-          Ketuk kartu atau tombol di bawah untuk membalik sisi depan &amp; kode QR.
+        <p className="text-foreground/80 text-center text-caption1 font-medium">
+          Seret kartu untuk memutar 360° secara fisik, atau ketuk tombol di bawah untuk membalik kode QR.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2">

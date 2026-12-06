@@ -981,78 +981,6 @@ html[data-theme-transition]::view-transition-new(root) {
   content: counter(motion-count);
 }
 
-/* ---- Kartu ID Digital Holografik 3D ---------------------------------------
- * Layer luar (.holo-card-tilt) mengurus tilt 3D via useDepthPointer (140ms),
- * terpisah dari layer dalam (.holo-card-inner) yang mengurus flip 180deg (640ms)
- * sehingga tilt tetap responsif pada sisi depan maupun belakang QR. */
-.holo-card-scene {
-  perspective: 1200px;
-}
-
-.holo-card-tilt {
-  transform-style: preserve-3d;
-}
-
-/* Nonaktifkan glare pseudo generik [data-depth-tilt]::after agar tidak
- * bertumpuk atau meratakan preserve-3d dengan lapisan .holo-foil khusus. */
-.holo-card-tilt::after {
-  display: none;
-}
-
-.holo-card-inner {
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 640ms var(--motion-spring);
-}
-
-.holo-card-inner[data-flipped="true"] {
-  transform: rotateY(180deg);
-}
-
-.holo-card-face {
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.holo-card-face-back {
-  position: absolute;
-  inset: 0;
-  transform: rotateY(180deg);
-}
-
-.holo-foil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  mix-blend-mode: color-dodge;
-  opacity: 0.36;
-  background:
-    radial-gradient(
-      circle at calc(50% + var(--depth-px, 0) * 52%)
-        calc(50% + var(--depth-py, 0) * 52%),
-      rgb(255 255 255 / 0.62),
-      transparent 48%
-    ),
-    linear-gradient(
-      calc(112deg + var(--depth-px, 0) * 34deg + var(--depth-py, 0) * 14deg),
-      rgb(99 102 241 / 0) 10%,
-      rgb(56 189 248 / 0.46) 28%,
-      rgb(255 255 255 / 0.48) 44%,
-      rgb(244 114 182 / 0.46) 56%,
-      rgb(250 204 21 / 0.4) 72%,
-      rgb(52 211 153 / 0.32) 84%,
-      rgb(99 102 241 / 0) 94%
-    );
-  transition: opacity var(--motion-control) var(--motion-ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .holo-card-scene:hover .holo-foil {
-    opacity: 0.58;
-  }
-}
-
 /* ---- Mikro-animasi Reaksi & Suka ------------------------------------------ */
 @keyframes motion-reaction-pop {
   0% {
@@ -1131,14 +1059,6 @@ html[data-theme-transition]::view-transition-new(root) {
   .motion-live-dot::after,
   .avatar-ring::before {
     animation: none !important;
-  }
-
-  .holo-card-inner {
-    transition-duration: 160ms !important;
-  }
-
-  .holo-foil {
-    opacity: 0.16 !important;
   }
 
   /* Kerangka tetap tampil sebagai bentuk diam; hanya kilau yang berhenti. */

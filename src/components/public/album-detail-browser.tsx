@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { Images, Play } from "lucide-react";
+import { LazySpatialGallery3D } from "@/components/3d/lazy-3d";
 import { MediaCard } from "@/components/public/media-card";
 import {
   matchesMediaAspectFilter,
   MediaGridControls,
   type MediaAspectFilter,
   type MediaGridDensity,
+  type MediaViewMode,
 } from "@/components/public/media-grid-controls";
 import { listReveal } from "@/components/motion";
 import { buttonClass } from "@/components/ui/button";
@@ -29,6 +31,7 @@ export function AlbumDetailBrowser({
 }) {
   const [aspect, setAspect] = useState<MediaAspectFilter>("all");
   const [density, setDensity] = useState<MediaGridDensity>("comfortable");
+  const [viewMode, setViewMode] = useState<MediaViewMode>("grid");
   const [slideshowOpen, setSlideshowOpen] = useState(false);
 
   const visible = useMemo(
@@ -67,6 +70,8 @@ export function AlbumDetailBrowser({
           onAspectChange={setAspect}
           density={density}
           onDensityChange={setDensity}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           className="flex-1"
         />
         {slides.length > 0 && (
@@ -92,6 +97,8 @@ export function AlbumDetailBrowser({
           title="Tidak ada media yang cocok"
           description="Pilih filter bentuk lain untuk menampilkan isi album ini."
         />
+      ) : viewMode === "3d" ? (
+        <LazySpatialGallery3D items={visible} />
       ) : (
         <Masonry density={density}>
           {visible.map((item, index) => (

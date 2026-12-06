@@ -2,6 +2,7 @@ import { ArrowUpRight, ChevronRight, LockKeyhole } from "lucide-react";
 import { ADMIN_AUTH_PATHS } from "@/lib/constants";
 import { cn } from "@/lib/utils/cn";
 import { KineticWords, MotionLink, blurDelay, listReveal } from "@/components/motion";
+import { LazyEmblem3D } from "@/components/3d/lazy-3d";
 import {
   DESTINATION_ICONS,
   type Destination,
@@ -89,14 +90,25 @@ export function ProfilHub({
           className={cardClass("elevated", "relative overflow-hidden rounded-[2rem] text-center")}
         >
           <div className="liquid-gradient grain relative h-32 sm:h-40" aria-hidden="true" />
-          <div className="relative -mt-14 flex justify-center sm:-mt-16">
-            <span className="avatar-ring motion-ring-spin animate-control-pop rounded-full p-[3px]">
-              <span className="glass block rounded-full p-1">
-                <SiteLogo name={siteName} url={logoUrl} size={96} />
-              </span>
-            </span>
+          <div className="relative -mt-20 flex flex-col items-center justify-center sm:-mt-22">
+            <div className="relative size-36 sm:size-40">
+              <LazyEmblem3D
+                siteName={siteName}
+                logoUrl={logoUrl}
+                className="h-full w-full"
+                fallback={
+                  <div className="grid h-full w-full place-items-center">
+                    <span className="avatar-ring motion-ring-spin animate-control-pop rounded-full p-[3px]">
+                      <span className="glass block rounded-full p-1">
+                        <SiteLogo name={siteName} url={logoUrl} size={96} />
+                      </span>
+                    </span>
+                  </div>
+                }
+              />
+            </div>
           </div>
-          <div className="px-5 pb-6 pt-3 sm:px-8">
+          <div className="px-5 pb-6 pt-1 sm:px-8">
             <h1
               id="profil-title"
               className="font-display text-title1 font-bold tracking-tight sm:text-large-title"

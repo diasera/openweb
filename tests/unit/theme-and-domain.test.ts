@@ -33,6 +33,12 @@ import {
 import { computeVolumePreservingPinch } from "@/components/motion/use-liquid-jelly";
 import { resolveGlobalJellyProfile } from "@/components/motion/use-global-liquid-jelly";
 import { resolveClosestCellIndex } from "@/components/motion/use-liquid-chart-scrub";
+import {
+  computeAdaptiveDpr,
+  computeGalleryArcTransform,
+  normalizeAnglePi,
+  stepAngularInertia,
+} from "@/components/3d/math";
 import { isDepthTargetHydrated } from "@/components/motion/use-depth-pointer";
 import { rubberBandSigned } from "@/components/motion/springs";
 import { computeSliderValue } from "@/components/ui/liquid-slider";
@@ -325,5 +331,34 @@ describe("Liquid Glass gestures, physics & hydration guards", () => {
     // Kontainer raksasa otomatis dilewati kecuali diberi data-liquid-jelly eksplisit
     expect(resolveGlobalJellyProfile({ width: 800, height: 420, isExplicit: false })).toBeNull();
     expect(resolveGlobalJellyProfile({ width: 800, height: 420, isExplicit: true })).not.toBeNull();
+  });
+
+  it("mengkalibrasi batas DPR adaptif, inersia rotasi 3D, pembungkusan sudut, & lengkung Galeri Spasial 3D", () => {
+    expect(computeAdaptiveDpr(3, true)).toBeLessThanOrEqual(1.35);
+    expect(computeAdaptiveDpr(3, false)).toBeLessThanOrEqual(1.75);
+    expect(computeAdaptiveDpr(Number.NaN, false)).toBe(1);
+
+    expect(normalizeAnglePi(Math.PI * 3)).toBeCloseTo(-Math.PI, 4);
+    expect(normalizeAnglePi(-Math.PI * 2 + 0.4)).toBeCloseTo(0.4, 4);
+
+    const spun = stepAngularInertia(
+      { rotX: 0.3, rotY: 0, velX: 1.5, velY: 4.0 },
+      0.016,
+      { friction: 4.0, maxPitch: 0.55, pitchReturn: 2.0 },
+    );
+    expect(spun.rotY).toBeGreaterThan(0.04);
+    expect(spun.velY).toBeLessThan(4.0);
+    expect(Math.abs(spun.rotX)).toBeLessThanOrEqual(0.55);
+
+    const center = computeGalleryArcTransform(2, 2, 1.6);
+    const right = computeGalleryArcTransform(3, 2, 1.6);
+    const farAway = computeGalleryArcTransform(10, 2, 1.6);
+    expect(center.visible).toBe(true);
+    expect(center.z).toBeGreaterThan(right.z);
+    expect(center.scale).toBeGreaterThan(right.scale);
+    expect(right.x).toBeGreaterThan(0);
+    expect(right.rotY).toBeLessThan(0);
+    expect(farAway.visible).toBe(false);
+    expect(farAway.opacity).toBe(0);
   });
 });

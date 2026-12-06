@@ -1,0 +1,363 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  ACESFilmicToneMapping,
+  Mesh,
+  PerspectiveCamera,
+  Scene,
+  SRGBColorSpace,
+  WebGLRenderer,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+  type Texture,
+} from "three";
+import { cn } from "@/lib/utils/cn";
+import { computeAdaptiveDpr } from "./math";
+import {
+  observeThemeChanges,
+  readThemePalette3D,
+  type ThemePalette3D,
+} from "./theme-bridge";
+import { createStudioEnvironment } from "./studio-env";
+
+export interface SpatialSceneContext {
+  renderer: WebGLRenderer;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  canvas: HTMLCanvasElement;
+  palette: ThemePalette3D;
+  isCoarseTouch: boolean;
+  reducedMotion: boolean;
+  /** Paksa render 1 frame (berguna saat reduced-motion & interaksi klik). */
+  requestPaint: () => void;
+}
+
+export interface SpatialSceneController {
+  /** Dipanggil setiap frame animasi aktif. */
+  onFrame?: (dt: number, elapsed: number) => void;
+  /** Dipanggil saat ukuran kanvas berubah. */
+  onResize?: (width: number, height: number) => void;
+  /** Dipanggil otomatis saat tema (Terang/Gelap atau preset Admin) berubah. */
+  onThemeChange?: (palette: ThemePalette3D) => void;
+  /** Dipanggil saat komponen unmount untuk membersihkan sumber daya tambahan. */
+  dispose?: () => void;
+}
+
+function disposeMaterialTextures(mat: Material) {
+  const record = mat as unknown as Record<string, unknown>;
+  for (const value of Object.values(record)) {
+    if (value && typeof value === "object" && "isTexture" in value) {
+      (value as Texture).dispose();
+    }
+  }
+}
+
+/**
+ * Pembersih GPU rekursif untuk seluruh scene Three.js agar 0 memory leak saat
+ * berpindah rute atau membuka/menutup modal berulang kali.
+ */
+export function disposeSceneResources(root: Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as Mesh;
+    if ("geometry" in mesh && mesh.geometry) {
+      (mesh.geometry as BufferGeometry).dispose();
+    }
+    if ("material" in mesh && mesh.material) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        disposeMaterialTextures(mat);
+        mat.dispose();
+      }
+    }
+  });
+}
+
+/**
+ * Host WebGL2 Three.js tunggal & terpusat (Pola Sarang Laba-Laba):
+ * - Satu siklus hidup yang disiplin: ResizeObserver, adaptive DPR, jeda otomatis
+ *   saat offscreen (IntersectionObserver) & tab tersembunyi (visibilitychange).
+ * - Menghormati `prefers-reduced-motion: reduce` (melukis 1 frame 3D statis
+ *   yang tajam, 0% beban GPU idle), `prefers-contrast: more`, & `forced-colors`.
+ * - Menangani `webglcontextlost` dan jatuh mulus ke `fallback` bila WebGL absen.
+ */
+export function SpatialCanvas({
+  setup,
+  fov = 38,
+  cameraPosition = [0, 0, 6],
+  maxDesktopDpr = 1.75,
+  maxTouchDpr = 1.35,
+  fpsCap,
+  withStudioEnv = true,
+  className,
+  canvasClassName,
+  ariaLabel,
+  ariaHidden = false,
+  role,
+  fallback,
+  dataAttr,
+}: {
+  setup: (ctx: SpatialSceneContext) => SpatialSceneController | void;
+  fov?: number;
+  cameraPosition?: readonly [number, number, number];
+  maxDesktopDpr?: number;
+  maxTouchDpr?: number;
+  /** Batas FPS opsional (mis. 30 untuk backdrop ambien agar hemat baterai). */
+  fpsCap?: number;
+  withStudioEnv?: boolean;
+  className?: string;
+  canvasClassName?: string;
+  ariaLabel?: string;
+  ariaHidden?: boolean;
+  role?: string;
+  fallback?: ReactNode;
+  dataAttr?: Record<string, string | undefined>;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const setupRef = useRef(setup);
+  const [failed, setFailed] = useState(false);
+  const [camX, camY, camZ] = cameraPosition;
+
+  useEffect(() => {
+    setupRef.current = setup;
+  }, [setup]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    const canvas = canvasRef.current;
+    if (!host || !canvas) return;
+
+    const highContrast = window.matchMedia("(prefers-contrast: more)");
+    const forcedColors = window.matchMedia("(forced-colors: active)");
+    const reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarseTouchMq = window.matchMedia("(hover: none) and (pointer: coarse)");
+
+    let disposed = false;
+    const triggerFallback = () => {
+      queueMicrotask(() => {
+        if (!disposed) setFailed(true);
+      });
+    };
+
+    if (highContrast.matches || forcedColors.matches) {
+      triggerFallback();
+      return () => {
+        disposed = true;
+      };
+    }
+
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: !coarseTouchMq.matches,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: false,
+      });
+    } catch {
+      triggerFallback();
+      return () => {
+        disposed = true;
+      };
+    }
+
+    renderer.outputColorSpace = SRGBColorSpace;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(fov, 1, 0.1, 100);
+    camera.position.set(camX, camY, camZ);
+
+    let palette = readThemePalette3D();
+    let envHandle = withStudioEnv ? createStudioEnvironment(renderer, palette) : null;
+    if (envHandle) {
+      scene.environment = envHandle.target.texture;
+    }
+
+    let contextLost = false;
+    let visible = true;
+    let rafId = 0;
+    let elapsed = 0;
+    let lastTs = performance.now();
+    let lastPaintTs = 0;
+    const minFrameMs = fpsCap ? 1000 / fpsCap : 0;
+
+    const controllerBox: { current: SpatialSceneController | void } = {
+      current: undefined,
+    };
+
+    const paintOnce = (dt: number) => {
+      if (disposed || contextLost) return;
+      controllerBox.current?.onFrame?.(dt, elapsed);
+      renderer.render(scene, camera);
+    };
+
+    const requestPaint = () => {
+      if (disposed || contextLost) return;
+      paintOnce(0);
+    };
+
+    const syncSize = () => {
+      const rect = host.getBoundingClientRect();
+      const width = Math.max(1, Math.round(rect.width));
+      const height = Math.max(1, Math.round(rect.height));
+      const dpr = computeAdaptiveDpr(
+        window.devicePixelRatio || 1,
+        coarseTouchMq.matches,
+        maxDesktopDpr,
+        maxTouchDpr,
+      );
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      controllerBox.current?.onResize?.(width, height);
+    };
+
+    controllerBox.current = setupRef.current({
+      renderer,
+      scene,
+      camera,
+      canvas,
+      palette,
+      isCoarseTouch: coarseTouchMq.matches,
+      reducedMotion: reducedMotionMq.matches,
+      requestPaint,
+    });
+
+    syncSize();
+    paintOnce(0);
+    canvas.style.opacity = "1";
+
+    const loop = (now: number) => {
+      rafId = 0;
+      if (disposed || contextLost || document.hidden || !visible || reducedMotionMq.matches) {
+        return;
+      }
+      if (minFrameMs > 0 && now - lastPaintTs < minFrameMs) {
+        rafId = requestAnimationFrame(loop);
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      lastPaintTs = now;
+      elapsed += dt;
+      paintOnce(dt);
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const startLoop = () => {
+      if (disposed || contextLost || document.hidden || !visible || reducedMotionMq.matches || rafId) {
+        return;
+      }
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const ro = new ResizeObserver(() => {
+      syncSize();
+      paintOnce(0);
+    });
+    ro.observe(host);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? true;
+        if (visible) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0.01 },
+    );
+    io.observe(host);
+
+    const onVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const onMotionChange = () => {
+      if (reducedMotionMq.matches) {
+        stopLoop();
+        paintOnce(0);
+      } else {
+        startLoop();
+      }
+    };
+    reducedMotionMq.addEventListener("change", onMotionChange);
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      stopLoop();
+      canvas.style.opacity = "0";
+      setFailed(true);
+    };
+    canvas.addEventListener("webglcontextlost", onContextLost);
+
+    const unobserveTheme = observeThemeChanges((next) => {
+      palette = next;
+      if (withStudioEnv && !contextLost) {
+        const nextEnv = createStudioEnvironment(renderer, next);
+        scene.environment = nextEnv.target.texture;
+        envHandle?.dispose();
+        envHandle = nextEnv;
+      }
+      controllerBox.current?.onThemeChange?.(next);
+      paintOnce(0);
+    });
+
+    startLoop();
+
+    return () => {
+      disposed = true;
+      stopLoop();
+      unobserveTheme();
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      reducedMotionMq.removeEventListener("change", onMotionChange);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      controllerBox.current?.dispose?.();
+      envHandle?.dispose();
+      disposeSceneResources(scene);
+      renderer.dispose();
+    };
+  }, [camX, camY, camZ, fov, fpsCap, maxDesktopDpr, maxTouchDpr, withStudioEnv]);
+
+  if (failed && fallback) {
+    return <>{fallback}</>;
+  }
+
+  return (
+    <div
+      ref={hostRef}
+      role={role}
+      aria-label={ariaLabel}
+      aria-hidden={ariaHidden || undefined}
+      className={cn("relative h-full w-full overflow-hidden", className)}
+      {...dataAttr}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className={cn(
+          "block h-full w-full opacity-0 transition-opacity duration-500",
+          canvasClassName,
+        )}
+      />
+    </div>
+  );
+}

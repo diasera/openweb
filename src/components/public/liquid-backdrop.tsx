@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { LazyBackdropSculptures3D } from "@/components/3d/lazy-3d";
 
 const VERTEX_SHADER = `#version 300 es
 precision highp float;
@@ -353,11 +354,14 @@ export function LiquidBackdrop() {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      data-liquid-backdrop
-      className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 transition-opacity duration-500 forced-colors:hidden contrast-more:hidden"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        data-liquid-backdrop
+        className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 transition-opacity duration-500 forced-colors:hidden contrast-more:hidden"
+      />
+      <LazyBackdropSculptures3D />
+    </>
   );
 }

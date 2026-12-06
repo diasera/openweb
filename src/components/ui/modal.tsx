@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, animate, useMotionValue, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import { X } from "lucide-react";
@@ -67,7 +68,10 @@ export function Modal({
     setRendered(true);
   }
 
-  return (
+  if (!open && !rendered) return null;
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence onExitComplete={() => setRendered(false)}>
       {open && (
         <NativeModalDialog
@@ -79,7 +83,8 @@ export function Modal({
           {children}
         </NativeModalDialog>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -223,7 +228,7 @@ function NativeModalDialog({
         exit={{ opacity: 0 }}
         transition={TWEEN_FAST}
         style={{ opacity: backdropDragOpacity }}
-        className="pointer-events-none fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+        className="pointer-events-none fixed inset-0 bg-black/48 backdrop-blur-md"
       />
       <m.div
         ref={sheetRef}

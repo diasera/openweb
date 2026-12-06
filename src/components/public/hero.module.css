@@ -267,13 +267,6 @@
   }
 }
 
-@keyframes hero-media-drift {
-  to {
-    translate: 0 18%;
-    scale: 1.1;
-  }
-}
-
 @keyframes hero-copy-rise {
   to {
     translate: 0 -45%;

@@ -8,12 +8,14 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
 import { Masonry } from "@/components/ui/masonry";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LazySpatialGallery3D } from "@/components/3d/lazy-3d";
 import { MediaCard } from "@/components/public/media-card";
 import {
   matchesMediaAspectFilter,
   MediaGridControls,
   type MediaAspectFilter,
   type MediaGridDensity,
+  type MediaViewMode,
 } from "@/components/public/media-grid-controls";
 import { listReveal } from "@/components/motion";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
@@ -44,6 +46,7 @@ export function GaleriBrowser({
   const [q, setQ] = useState("");
   const [aspectFilter, setAspectFilter] = useState<MediaAspectFilter>("all");
   const [density, setDensity] = useState<MediaGridDensity>("comfortable");
+  const [viewMode, setViewMode] = useState<MediaViewMode>("grid");
   const [optimisticType, setOptimisticType] = useState<Filter | null>(null);
   const filter = optimisticType ?? activeType;
 
@@ -118,6 +121,8 @@ export function GaleriBrowser({
           onAspectChange={setAspectFilter}
           density={density}
           onDensityChange={setDensity}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           className="flex-1"
         />
       </div>
@@ -142,6 +147,8 @@ export function GaleriBrowser({
           title="Tidak ada media yang cocok"
           description="Coba ubah kata kunci pencarian atau setel ulang filter bentuk."
         />
+      ) : viewMode === "3d" ? (
+        <LazySpatialGallery3D items={filtered} />
       ) : (
         <Masonry density={density} itemCount={filtered.length}>
           {filtered.map((m, index) => (

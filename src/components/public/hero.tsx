@@ -3,7 +3,7 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import { normalizeMediaDimensions } from "@/lib/media/display";
 import { cn } from "@/lib/utils/cn";
 import { KineticWords, blurDelay, wordsDelay } from "@/components/motion";
-import { LazyLiquidGlassLens } from "@/components/ui/lazy-liquid-glass-lens";
+import { LazyHeroGlassStage3D } from "@/components/3d/lazy-3d";
 import styles from "./hero.module.css";
 
 export interface HeroProps {
@@ -126,18 +126,20 @@ export function Hero({
                 <span className={styles.blob} />
                 <span className={styles.blob} />
                 <span className={styles.blob} />
-                <div className={cn(styles.orbs, "pointer-events-none absolute inset-0")}>
-                  <span className={styles.orb} />
-                  <span className={styles.orb} />
-                  <span className={styles.orb} />
-                </div>
+                {!scrollMotion && (
+                  <div className={cn(styles.orbs, "pointer-events-none absolute inset-0")}>
+                    <span className={styles.orb} />
+                    <span className={styles.orb} />
+                    <span className={styles.orb} />
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          {/* Lensa WebGL2 HANYA untuk Hero tanpa foto di desktop; Hero berfoto tetap 100% native 120fps */}
+          {/* Panggung Patung Kaca 3D HANYA untuk Hero tanpa foto; Hero berfoto tetap 100% bersih & native 120fps */}
           {!hasPhoto && scrollMotion && (
-            <LazyLiquidGlassLens imageUrl={null} className="z-[1]" />
+            <LazyHeroGlassStage3D className="pointer-events-none absolute inset-0 z-[1]" />
           )}
 
           {/* Scrim gradasi tipis di tepi bawah agar teks & pil kaca terbaca >= AA tanpa menutupi wajah */}

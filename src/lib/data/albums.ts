@@ -44,26 +44,6 @@ export async function getAlbumSummaries(): Promise<AlbumSummaryRow[]> {
   return data.map((row) => ({ ...row, media_count: Number(row.media_count) }));
 }
 
-/** Media approved milik album, untuk chip "Album" di Detail Pin. */
-export async function getAlbumForMedia(mediaId: string): Promise<PublicAlbum | null> {
-  if (!isSupabaseConfigured()) {
-    const albumId = DEMO_MEDIA.find((item) => item.id === mediaId)?.album_id;
-    return albumId ? (DEMO_ALBUMS.find((album) => album.id === albumId) ?? null) : null;
-  }
-  if (!isUuid(mediaId)) return null;
-  const row = unwrapFeature(
-    "media-album",
-    await createPublicSupabase()
-      .from("media")
-      .select("album_id")
-      .eq("id", mediaId)
-      .eq("status", "approved")
-      .maybeSingle(),
-    null,
-  );
-  return row?.album_id ? getAlbumById(row.album_id) : null;
-}
-
 /** Slug kanonis; slug lama (album diganti nama) dialihkan oleh halaman. */
 export const getAlbumBySlug = cache(async (slug: string): Promise<PublicAlbum | null> => {
   if (!isSupabaseConfigured()) {
