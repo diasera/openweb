@@ -61,15 +61,16 @@ export function EventCard({
     >
       <div
         className={cn(
-          "flex flex-col gap-5",
+          "flex flex-col gap-4",
           featured && !past && "@min-[46rem]:flex-row @min-[46rem]:items-center @min-[46rem]:justify-between",
         )}
       >
         <div className="min-w-0 flex-1">
           <div className={cn("flex gap-3.5", featured && "sm:gap-4")}>
             <span
+              data-liquid-jelly
               className={cn(
-                "glass-well w-14 shrink-0 self-start overflow-hidden rounded-2xl text-center leading-none",
+                "glass-well w-14 shrink-0 self-start overflow-hidden rounded-2xl text-center leading-none select-none",
                 featured && "sm:w-16",
               )}
               aria-hidden="true"
@@ -99,7 +100,7 @@ export function EventCard({
                 >
                   {event.title}
                 </h3>
-                {(!featured || past) && <EventStatusBadge event={event} />}
+                <EventStatusBadge event={event} />
               </div>
               <p className="text-muted mt-1 text-footnote">
                 {formatEventSchedule(event.starts_at, event.ends_at)}
@@ -109,32 +110,33 @@ export function EventCard({
                   href={eventMapsUrl(event.location)}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-liquid-jelly
                   title={`Buka lokasi ${event.location} di Peta`}
-                  className="text-muted hover:text-primary-readable mt-1 inline-flex max-w-full items-center gap-1 text-footnote transition-colors"
+                  className="glass-pill-subtle text-foreground hover:text-primary-readable mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-caption1 font-medium transition-colors"
                 >
-                  <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <MapPin className="text-primary-readable h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="truncate">{event.location}</span>
-                  <ArrowUpRight className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                  <ArrowUpRight className="text-muted h-3 w-3 shrink-0" aria-hidden="true" />
                 </a>
               )}
             </div>
           </div>
 
           {event.description && (
-            <p className="text-muted mt-3.5 max-w-[60ch] text-sm leading-relaxed whitespace-pre-line">
+            <p className="text-muted mt-3 max-w-[60ch] text-sm leading-relaxed whitespace-pre-line">
               {event.description}
             </p>
           )}
         </div>
 
         {!past && featured && (
-          <div className="liquid-pill-track shrink-0 rounded-2xl p-2.5 @min-[46rem]:min-w-[20rem] @min-[46rem]:p-3.5">
+          <div className="shrink-0 @min-[46rem]:min-w-[21rem]">
             <EventCountdown event={event} />
           </div>
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/45 pt-3.5 dark:border-white/10 sm:mt-5 sm:gap-2 sm:pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/50 pt-3.5 dark:border-white/10 sm:gap-2">
         {!past && (
           <AddToCalendar
             icsHref={eventIcsPath(event.id)}

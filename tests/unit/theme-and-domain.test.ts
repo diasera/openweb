@@ -31,6 +31,7 @@ import {
   resolveScrubTargetIndex,
 } from "@/components/motion/use-liquid-scrub";
 import { computeVolumePreservingPinch } from "@/components/motion/use-liquid-jelly";
+import { resolveGlobalJellyProfile } from "@/components/motion/use-global-liquid-jelly";
 import { resolveClosestCellIndex } from "@/components/motion/use-liquid-chart-scrub";
 import { isDepthTargetHydrated } from "@/components/motion/use-depth-pointer";
 import { rubberBandSigned } from "@/components/motion/springs";
@@ -310,5 +311,19 @@ describe("Liquid Glass gestures, physics & hydration guards", () => {
     hydratedRoots.add(fakeRouteRoot);
     expect(isDepthTargetHydrated(insidePage, hydratedRoots, "interactive")).toBe(true);
     expect(isDepthTargetHydrated(insidePage, hydratedRoots, "complete")).toBe(true);
+  });
+
+  it("memilih profil cubitan Liquid Glass global sesuai dimensi tombol, kartu, & pengecualian kontainer besar", () => {
+    const pill = resolveGlobalJellyProfile({ width: 120, height: 38, isExplicit: false });
+    expect(pill?.compact).toBe(true);
+    expect(pill?.maxStretchX).toBeGreaterThanOrEqual(0.12);
+
+    const card = resolveGlobalJellyProfile({ width: 260, height: 180, isExplicit: false });
+    expect(card?.compact).toBe(false);
+    expect(card?.maxStretchX).toBeLessThan(0.08);
+
+    // Kontainer raksasa otomatis dilewati kecuali diberi data-liquid-jelly eksplisit
+    expect(resolveGlobalJellyProfile({ width: 800, height: 420, isExplicit: false })).toBeNull();
+    expect(resolveGlobalJellyProfile({ width: 800, height: 420, isExplicit: true })).not.toBeNull();
   });
 });

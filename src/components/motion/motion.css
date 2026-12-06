@@ -131,6 +131,18 @@ html:active-view-transition .route-motion {
   transition-timing-function: ease-out;
 }
 
+/* Global Liquid Glass Jelly Pinch/Drag (`useGlobalLiquidJelly`):
+   mengikuti tarikan kursor/jari 120Hz tanpa lag, lalu memantul elastis saat dilepas. */
+[data-jelly-active] {
+  transition: none !important;
+  will-change: transform;
+}
+
+[data-jelly-settling] {
+  transition: transform 480ms var(--motion-spring-bouncy) !important;
+  will-change: transform;
+}
+
 /* ---- Depth: tilt 3D -------------------------------------------------------
  * Satu rumus transform untuk kartu interaktif (.motion-card) dan elemen
  * [data-depth-tilt]. useDepthPointer (satu listener global) mengisi

@@ -134,17 +134,21 @@ test.describe("Keyboard & dialog interactions", () => {
 
     const desktopGlass = await page.evaluate(() => {
       const header = document.querySelector<HTMLElement>("header[data-dynamic-island]");
-      const pane = header?.querySelector<HTMLElement>(".lg-glass");
+      const pane = header?.querySelector<HTMLElement>(".crystal-glass.lg-glass");
       const wrapper = header?.parentElement;
       const paneStyle = pane ? getComputedStyle(pane) : null;
+      const rimStyle = pane ? getComputedStyle(pane, "::before") : null;
       const wrapperStyle = wrapper ? getComputedStyle(wrapper) : null;
       const backdrop = document.querySelector<HTMLCanvasElement>("canvas[data-liquid-backdrop]");
+      const heroLinks = document.querySelectorAll("[data-site-hero] a").length;
       return {
         backdropFilter: paneStyle?.backdropFilter ?? "none",
         bgColor: paneStyle?.backgroundColor ?? "",
+        rimBorderImage: rimStyle?.borderImageSource ?? "none",
         wrapperViewTransition: wrapperStyle?.viewTransitionName ?? "none",
         wrapperOpacity: wrapperStyle?.opacity ?? "0",
         hasGlslBackdrop: Boolean(backdrop),
+        heroLinks,
       };
     });
 
@@ -152,9 +156,13 @@ test.describe("Keyboard & dialog interactions", () => {
     expect(desktopGlass.backdropFilter).toMatch(/url\(/);
     // Mode bening sejati: 0% cat putih susu di dalam .lg-glass (sRGB color-mix -> alpha 0)
     expect(desktopGlass.bgColor).toMatch(/^(rgba\(0, 0, 0, 0\)|color\(srgb 0 0 0 \/ 0\))$/);
+    // Tepi Fresnel vektor murni (0 border-image bitmap bertitik hitam)
+    expect(desktopGlass.rimBorderImage).toBe("none");
     expect(desktopGlass.wrapperViewTransition).toBe("none");
     expect(desktopGlass.wrapperOpacity).toBe("1");
     expect(desktopGlass.hasGlslBackdrop).toBe(true);
+    // Foto Hero bebas tombol overlay yang menutupi gambar utama
+    expect(desktopGlass.heroLinks).toBe(0);
 
     // 2. Mobile: Split Capsule Tab Bar & + Orb memakai @onlymoein/liquidglass tanpa Backdrop Root
     await page.setViewportSize({ width: 390, height: 844 });
@@ -281,6 +289,35 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
     }));
     expect(litState.lgX).toMatch(/%$/);
     expect(litState.lgY).toMatch(/%$/);
+
+    // 1a. Desktop: tombol kaca biasa ("Lihat semua") & hitung mundur EventCard mendukung cubit/geser Liquid Glass
+    const seeAllBtn = page.getByRole("link", { name: /Lihat semua/i }).first();
+    await seeAllBtn.scrollIntoViewIfNeeded();
+    const sb = await seeAllBtn.boundingBox();
+    expect(sb).not.toBeNull();
+    await page.mouse.move(sb!.x + sb!.width / 2, sb!.y + sb!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sb!.x + sb!.width / 2 + 24, sb!.y + sb!.height / 2 + 10, { steps: 6 });
+    await expect(seeAllBtn).toHaveAttribute("data-pinching", "true");
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/$/);
+
+    const countdownTrack = page.locator("[data-countdown-scrub]").first();
+    if ((await countdownTrack.count()) > 0) {
+      await countdownTrack.scrollIntoViewIfNeeded();
+      await expect(countdownTrack.locator("span[data-lifted]")).toBeAttached();
+      const unit0 = countdownTrack.locator('[data-countdown-unit="0"]');
+      const unit2 = countdownTrack.locator('[data-countdown-unit="2"]');
+      const u0 = await unit0.boundingBox();
+      const u2 = await unit2.boundingBox();
+      expect(u0 && u2).toBeTruthy();
+      await page.mouse.move(u0!.x + u0!.width / 2, u0!.y + u0!.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(u2!.x + u2!.width / 2, u2!.y + u2!.height / 2, { steps: 8 });
+      await expect(countdownTrack).toHaveAttribute("data-lifted", "true");
+      await page.mouse.up();
+      await expect(unit2).toHaveAttribute("aria-pressed", "true");
+    }
 
     // 1b. Desktop: geser horizontal di Desktop Top Bar meluncur dari Beranda -> Blog
     const desktopTab0 = page.locator('nav[aria-label="Navigasi desktop"] [data-desktop-tab="0"]');

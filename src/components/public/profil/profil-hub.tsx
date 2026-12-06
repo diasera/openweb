@@ -82,7 +82,7 @@ export function ProfilHub({
 
   return (
     <PageShell header={{ variant: "title", title: "Profil" }}>
-      <div className="space-y-9">
+      <div className="space-y-6 sm:space-y-8">
         {/* ---- Identitas -------------------------------------------------- */}
         <section
           aria-labelledby="profil-title"

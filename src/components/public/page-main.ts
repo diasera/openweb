@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils/cn";
  */
 export function pageMainClass(hideTabBar = false): string {
   return cn(
-    "mx-auto max-w-2xl px-4 pt-[calc(4.35rem+var(--safe-top))] md:max-w-4xl lg:max-w-6xl lg:px-6 lg:pt-[calc(5.25rem+var(--safe-top))]",
-    hideTabBar ? "pb-10" : "pb-32 lg:pb-16",
+    "mx-auto max-w-2xl px-4 pt-[calc(4.1rem+var(--safe-top))] md:max-w-4xl lg:max-w-6xl lg:px-6 lg:pt-[calc(5.1rem+var(--safe-top))]",
+    hideTabBar ? "pb-8" : "pb-24 lg:pb-12",
   );
 }

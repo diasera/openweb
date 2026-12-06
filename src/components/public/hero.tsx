@@ -4,14 +4,7 @@ import { normalizeMediaDimensions } from "@/lib/media/display";
 import { cn } from "@/lib/utils/cn";
 import { KineticWords, blurDelay, wordsDelay } from "@/components/motion";
 import { LazyLiquidGlassLens } from "@/components/ui/lazy-liquid-glass-lens";
-import { HeroGlassActions } from "./hero-glass-dock";
 import styles from "./hero.module.css";
-
-export interface HeroAction {
-  label: string;
-  href: string;
-  primary?: boolean;
-}
 
 export interface HeroProps {
   /** Judul di atas foto; null = disembunyikan admin (h1 tetap ada, sr-only). */
@@ -23,8 +16,6 @@ export interface HeroProps {
   imageWidth?: number | null;
   imageHeight?: number | null;
   badge?: string | null;
-  /** Aksi cepat Hero (pil putih jernih & kaca bening ramping di tepi bawah foto). */
-  actions?: readonly HeroAction[];
   /** Gambar LCP halaman depan; pratinjau admin mematikannya. */
   priority?: boolean;
   /** Kedalaman berbasis scroll & panggung kaca interaktif; pratinjau admin mematikannya. */
@@ -48,7 +39,6 @@ export function Hero({
   imageWidth,
   imageHeight,
   badge,
-  actions,
   priority = true,
   scrollMotion = true,
   headingLevel = "h1",
@@ -65,8 +55,7 @@ export function Hero({
   const extremePanorama = Boolean(imageRatio && imageRatio >= 6);
   const Heading = headingLevel;
   const hasPhoto = Boolean(imageUrl);
-  const hasActions = Boolean(actions && actions.length > 0 && !extremePanorama);
-  const hasCopy = Boolean(title || subtitle || badge || hasActions);
+  const hasCopy = Boolean(title || subtitle || badge);
   const titleDelay = badge ? 140 : 0;
   const subtitleDelay = titleDelay + (title ? 260 : 0);
 
@@ -218,10 +207,6 @@ export function Hero({
                 </p>
               )}
             </div>
-
-            {hasActions && actions && (
-              <HeroGlassActions actions={actions} delayMs={subtitleDelay + 80} />
-            )}
           </div>
         </div>
 

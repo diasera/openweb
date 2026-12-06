@@ -34,7 +34,7 @@ export function SectionHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("mb-4 flex items-end justify-between gap-3", className)}>
+    <div className={cn("mb-3 flex items-end justify-between gap-3 sm:mb-4", className)}>
       <div className="min-w-0">
         {eyebrow && (
           <p className="text-primary-readable mb-1 text-caption1 font-semibold uppercase tracking-[0.14em]">

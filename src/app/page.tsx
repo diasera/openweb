@@ -74,16 +74,12 @@ export default async function Home() {
   return (
     <PageShell>
       <JsonLd data={homeStructuredData(settings)} />
-      <div className="space-y-12 sm:space-y-16">
+      <div className="space-y-7 sm:space-y-10">
         <Hero
           {...resolveHeroContent(settings)}
           imageUrl={settings.hero_image_url}
           imageWidth={settings.hero_image_width}
           imageHeight={settings.hero_image_height}
-          actions={[
-            { label: "Jelajahi Galeri", href: "/galeri", primary: true },
-            { label: "Kirim Pesan", href: "/pesan" },
-          ]}
         />
 
         {members.length > 0 && (
@@ -102,8 +98,8 @@ export default async function Home() {
         {(nextEvent || latestPosts.length > 0) && (
           <div
             className={cn(
-              "grid gap-8",
-              hasEventAndPosts && "lg:grid-cols-12 lg:items-stretch lg:gap-6",
+              "grid gap-6",
+              hasEventAndPosts && "lg:grid-cols-12 lg:items-start lg:gap-5",
             )}
           >
             {nextEvent && (
@@ -124,7 +120,6 @@ export default async function Home() {
                   event={nextEvent}
                   siteUrl={getSiteUrl(settings)}
                   featured
-                  className="flex-1"
                   album={
                     nextEventAlbum
                       ? { slug: nextEventAlbum.slug, title: nextEventAlbum.title }
@@ -254,7 +249,7 @@ export default async function Home() {
         <SiteColophon
           siteName={settings.site_name}
           footerText={settings.footer_text}
-          className="pt-4"
+          className="pt-2"
         />
       </div>
     </PageShell>

@@ -9,10 +9,10 @@ export type CrystalGlassClarity = "clear" | "chrome" | "sheet";
 const CLARITY_TRANSPARENCY: Record<CrystalGlassClarity, number> = {
   /** Kaca air paling jernih (blur ~1.3px, 0% cat putih). */
   clear: 1,
-  /** Chrome mengambang: Dynamic Island, Tab Bar, Orb + (blur ~3.5px, 0% cat putih). */
-  chrome: 0.92,
-  /** Panel/modal/popover terangkat: tetap bening (blur ~7.5px, 0% cat putih) & sangat terbaca. */
-  sheet: 0.78,
+  /** Chrome mengambang: Dynamic Island, Sticky Bar (blur ~2.4px, 0% cat putih). */
+  chrome: 0.96,
+  /** Panel/modal/tabbar terangkat: tetap sangat bening (blur ~5.2px, 0% cat putih) & terbaca. */
+  sheet: 0.86,
 };
 
 type CrystalGlassStyle = CSSProperties & {
@@ -66,7 +66,7 @@ export function CrystalGlass({
     <Glass
       ref={ref}
       style={glassStyle}
-      className={cn("text-foreground", className)}
+      className={cn("crystal-glass text-foreground", className)}
       {...props}
     />
   );

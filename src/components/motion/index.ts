@@ -18,6 +18,11 @@ export {
   computeLiquidStretch,
 } from "./use-liquid-scrub";
 export {
+  useGlobalLiquidJelly,
+  resolveGlobalJellyProfile,
+  type GlobalJellyBounds,
+} from "./use-global-liquid-jelly";
+export {
   useLiquidJelly,
   computeVolumePreservingPinch,
   type LiquidPinchOptions,

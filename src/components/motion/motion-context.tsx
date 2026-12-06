@@ -16,6 +16,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LazyMotion, MotionConfig, domMax } from "motion/react";
 import { getRouteMotion, type RouteMotionKind } from "./route-motion";
 import { useDepthPointer } from "./use-depth-pointer";
+import { useGlobalLiquidJelly } from "./use-global-liquid-jelly";
 
 interface RouteHistoryEntry {
   path: string;
@@ -66,6 +67,7 @@ function restoreScroll(pathname: string, top: number) {
 export function MotionProvider({ children }: { children: ReactNode }) {
   const hydratedRootsRef = useRef<WeakSet<HTMLElement>>(new WeakSet());
   useDepthPointer(hydratedRootsRef);
+  useGlobalLiquidJelly(hydratedRootsRef);
 
   // Redam penolakan View Transitions API jinak saat tab disembunyikan/dialihkan
   // (Chromium menambahkan akhiran ". Document hidden" yang kadang lolos dari filter React 19.3).
