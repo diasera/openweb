@@ -7,6 +7,33 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
+### Ditambahkan
+
+- **Primitif Liquid Glass Terpusat (`src/components/ui/` & `src/components/motion/`)**:
+  - **`LiquidSlider` (`src/components/ui/liquid-slider.tsx`)**: slider kaca cair dengan jalur cekung, pengisi *gloss*, knop tetesan elastis, pil nilai mengambang (*loupe*), reset klik ganda, dan dukungan keyboard ARIA penuh (menggantikan seluruh `<input type="range">` native pada `PhotoEditor` dan pemutar musik Dynamic Island).
+  - **`LiquidPopover` & `LiquidSelect` (`src/components/ui/liquid-popover.tsx`, `liquid-select.tsx`)**: menu kaca cair berbasis portal `.sheet-panel` dengan *viewport flip* otomatis, pegas `SPRING_SHEET`, dan pelacak *dirty form* (menggantikan seluruh `<select>` native di Panel Admin serta popover `AddToCalendar` dan pemilih lagu Songfess).
+  - **`LiquidBanner` (`src/components/ui/liquid-banner.tsx`)**: banner status/galat kaca cair semantik (`info`, `success`, `warning`, `danger`) untuk form Auth, Notifikasi, Buat Pin, Dialog Admin, Dasbor, dan filter aktivitas.
+  - **`useLiquidChartScrub` (`src/components/motion/use-liquid-chart-scrub.ts`)**: hook sapuan jari/kursor 1D & 2D untuk kapsul titik `MediaCarousel`, grafik 12 bulan `WrappedShowcase`, dan heatmap 26×7 `MemberHeatmap`.
+- **Cakupan Uji Baru**: unit test `computeSliderValue`, `resolveClosestCellIndex`, dan `isDepthTargetHydrated` (30/30 lulus) serta E2E gestur `Switch` scrub, grafik 12 bulan Kilas Balik, dek Story 4 arah, dan uji regresi anti-hydration-mismatch saat kursor bergerak di atas Hero (27/27 lulus).
+
+### Diubah
+
+- **Penyatuan 100% Scrubber & Gestur Geser/Cubit di Seluruh Situs**:
+  - Seluruh 9 scrubber (`Segmented`, `MediaGridControls`, `FilterChips`, `AdminTabs`, `Pagination`, Spotlight filter, pemilih tahun Kilas Balik, sakelar tampilan aktivitas anggota, dan 6 tab diagram Anatomy) kini berjalan di atas satu komponen `LiquidPillScrubber` tanpa duplikasi logika.
+  - `Switch` kini mendukung **geser jari kontinu (`0..20px`)** dengan tetesan kaca memanjang; `WrappedStoryDeck` mendukung gestur jeli 4 arah (geser kiri/kanan berpindah bab, tarik ke bawah untuk menutup, serta ketuk tepi); Dynamic Island Quick Panel, pemutar musik, dan `NotifPrompt` mendukung usap jeli untuk menutup.
+- **Pondasi Optik, Penyelarasan Tata Letak & Footer Monolith**:
+  - Pembatasan kilau Fresnel `::after` pada semua permukaan kaca, pelepasan `backdrop-filter` bersarang di `.liquid-pill-track` agar tetesan aktif bebas terpotong, token jarak chrome tunggal (`--island-bottom`, `--tabbar-clearance`), penyelarasan lebar Dynamic Island desktop dengan kolom utama (`1104px`), Bento `/profil` simetris 2 kolom mobile & 3 kolom desktop tanpa ruang kosong, floating dock `Bagikan Pin` di `/buat`, serta perombakan `SiteColophon` menjadi kartu monolith Liquid Glass dua kolom simetris dengan tombol `Ke atas ↑`.
+- **Konsistensi 100% Panel Admin, Editor Foto & Editor Blog**:
+  - Pemutakhiran krom gelap buram `PhotoEditor`, penyatuan `StatusBadge` ke `Chip` Liquid Glass, `ConfirmSheet` & tombol aksi berbingkai kaca, kartu moderasi media, toolbar spekular `RichEditor`, serta pembersihan duplikat `ThemeToggle` di `AdminShell` dan latar buram solid di halaman sistem (`offline`, `not-found`, `error`).
+
+### Diperbaiki
+
+- **Gerbang Hidrasi Terpusat (`MotionContext`, `MotionPage`, `useDepthPointer`, `LiquidPopover`)**:
+  - Menahan mutasi DOM imperatif (`data-liquid-lit`, `data-depth-active`, `--lg-x/--lg-y`) sampai dokumen dan segmen `.route-motion` selesai terhidrasi sehingga pergerakan kursor di atas Hero saat halaman dimuat tidak lagi memicu React hydration mismatch.
+  - Mengganti pemeriksaan `typeof document` pada `LiquidPopover` dengan `useHydrated()` untuk menjamin kecocokan render SSR dan klien.
+
 ## [1.4.1] - 2026-12-07
 
 ### Ditambahkan
@@ -308,7 +335,8 @@ Rilis publik pertama.
 - Supabase Postgres + Storage dengan RLS, signed upload, dan bucket inbox
   privat untuk kiriman yang belum dimoderasi.
 
-[Unreleased]: https://github.com/diasera/openweb/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/diasera/openweb/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/diasera/openweb/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/diasera/openweb/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/diasera/openweb/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/diasera/openweb/compare/v1.2.0...v1.3.0
