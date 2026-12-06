@@ -139,16 +139,12 @@
 
 @utility glass-material {
   /* ============================================================
-   * Satu-satunya definisi material "Liquid Glass". HIG Materials: kaca
-   * HANYA untuk lapisan navigasi/kontrol (island, tab bar, tombol kontrol,
-   * sheet); konten memakai primitive Card. Utility kaca lain menyusun
-   * material ini lewat @apply dan cukup mengubah variabelnya:
-   * --glass-fill (isi kaca), --glass-solid (isi tanpa kaca), --glass-blur.
+   * Satu-satunya definisi material "Liquid Glass" murni (Pola Sarang Laba-Laba).
+   * - Kaca bening (bukan putih susu pekat): tint tipis + kilau Fresnel terarah.
+   * - Chromium: pembiasan optik Hukum Snell + dispersi RGB + Fresnel rim via SVG.
+   * - Safari/Firefox: fallback blur jernih + saturasi tinggi + rim spekular CSS.
    * ============================================================ */
 
-  /* Dasar solid dulu (fallback tanpa backdrop-filter), lalu kaca bila didukung. */
-  /* Tulis backdrop-filter tanpa -webkit-: Lightning CSS menambahkannya sesuai
-     target; prefix manual sesudahnya justru membuang versi standar saat build. */
   background-color: rgb(var(--glass-solid, var(--surface)));
   border: 1px solid rgb(var(--border));
 
@@ -157,27 +153,30 @@
   ) {
     background-color: rgb(var(--glass-fill, var(--glass-bg)));
     border-color: rgb(var(--glass-border));
-    backdrop-filter: blur(var(--glass-blur, 28px)) saturate(210%);
+    backdrop-filter: blur(var(--glass-blur, 12px)) saturate(205%) brightness(1.04);
     background-image: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.42) 0%,
-      rgb(255 255 255 / 0.1) 30%,
-      transparent 60%
+      138deg,
+      rgb(255 255 255 / 0.26) 0%,
+      rgb(255 255 255 / 0.04) 38%,
+      transparent 66%,
+      rgb(255 255 255 / 0.14) 100%
     );
 
     .dark & {
-      backdrop-filter: blur(var(--glass-blur, 28px)) saturate(185%) brightness(1.06);
+      backdrop-filter: blur(var(--glass-blur, 14px)) saturate(195%) brightness(1.08);
       background-image: linear-gradient(
-        180deg,
+        138deg,
         rgb(255 255 255 / 0.14) 0%,
-        rgb(255 255 255 / 0.03) 28%,
-        transparent 56%
+        rgb(255 255 255 / 0.02) 38%,
+        transparent 66%,
+        rgb(255 255 255 / 0.07) 100%
       );
     }
   }
 
   @media (prefers-reduced-transparency: reduce) {
     background-color: rgb(var(--surface-elevated));
+    background-image: none;
     border-color: rgb(var(--border));
     backdrop-filter: none;
   }
@@ -186,39 +185,87 @@
      Increase Contrast: kaca menjadi pekat dengan tepi kontras (HIG). */
   @media (prefers-contrast: more) {
     background-color: rgb(var(--surface-elevated));
+    background-image: none;
     border-color: rgb(var(--foreground) / 0.5);
     backdrop-filter: none;
   }
 }
 
 @utility glass {
-  /* Panel/chip kaca umum (badge di atas foto, prompt mengambang). */
+  /* Panel/chip kaca bening (badge di atas foto, kapsul kontrol, dock mengambang). */
   @apply glass-material;
   box-shadow: var(--shadow-glass);
+}
+
+@utility glass-card {
+  /* Kartu kaca arsitektural untuk seluruh permukaan konten: transparan jernih
+     dengan rim spekular Fresnel, bukan kotak putih solid/datar. */
+  background-color: rgb(var(--surface));
+  border: 1px solid rgb(var(--border));
+
+  @supports (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    background-color: rgb(var(--glass-card-bg));
+    border-color: rgb(var(--glass-card-border));
+    backdrop-filter: blur(14px) saturate(180%);
+    background-image: linear-gradient(
+      145deg,
+      rgb(255 255 255 / 0.34) 0%,
+      rgb(255 255 255 / 0.04) 42%,
+      transparent 78%,
+      rgb(255 255 255 / 0.12) 100%
+    );
+    box-shadow: var(--shadow-glass-card);
+
+    .dark & {
+      backdrop-filter: blur(16px) saturate(175%);
+      background-image: linear-gradient(
+        145deg,
+        rgb(255 255 255 / 0.09) 0%,
+        rgb(255 255 255 / 0.015) 42%,
+        transparent 78%,
+        rgb(255 255 255 / 0.04) 100%
+      );
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: rgb(var(--surface));
+    background-image: none;
+    border-color: rgb(var(--border));
+    backdrop-filter: none;
+  }
 }
 
 @utility glass-button {
   @apply glass-material;
 
-  /* Tombol bulat kaca (ikon Cari/Lonceng/Kembali/Tutup di top bar). */
+  /* Tombol kapsul/bulat kaca bening dengan sorotan kubah Fresnel. */
+  --glass-blur: 10px;
   box-shadow:
-    0 1px 1px rgb(20 20 30 / 0.04),
-    0 6px 16px -4px rgb(20 20 30 / 0.12),
+    0 1px 1px rgb(16 20 34 / 0.06),
+    0 8px 20px -6px rgb(16 20 34 / 0.16),
     var(--glass-rim);
   transition:
-    transform var(--motion-press) ease,
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
     box-shadow var(--motion-fast) ease,
     background-color var(--motion-fast) ease;
   &:active {
-    transform: scale(0.94);
+    transform: scale3d(1.024, 0.935, 1);
+    transition-duration: var(--motion-press), var(--motion-fast), var(--motion-fast);
   }
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      background-color: rgb(var(--surface-2));
+      background-color: rgb(255 255 255 / 0.36);
+      box-shadow:
+        0 2px 4px rgb(16 20 34 / 0.08),
+        0 10px 24px -6px rgb(16 20 34 / 0.2),
+        var(--glass-rim);
     }
     .dark &:hover {
-      background-color: rgb(var(--surface-elevated));
+      background-color: rgb(255 255 255 / 0.16);
     }
   }
 }
@@ -226,66 +273,188 @@
 @utility floating-tabbar {
   @apply glass-material;
 
-  /* Tab bar mengambang di bawah: kaca lebih "bermassa" + safe-area iPhone. */
-  /* Tepi spekular datang dari --glass-rim di dalam --shadow-glass-strong. */
+  /* Tab bar mengambang di bawah: kaca cair bening iOS 26 + refraksi tepi. */
+  --glass-blur: 10px;
   isolation: isolate;
-  border-radius: 1.75rem;
+  border-radius: 9999px;
   box-shadow: var(--shadow-glass-strong);
+  text-shadow: var(--glass-text-halo);
+}
+
+@utility liquid-pill-track {
+  /* Jalur kaca cekung transparan untuk Segmented Control, filter, & switch. */
+  background-color: rgb(var(--foreground) / 0.055);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow:
+    inset 0 1.5px 3px rgb(16 20 34 / 0.08),
+    inset 0 -1px 0 rgb(255 255 255 / 0.55),
+    0 1px 0 rgb(255 255 255 / 0.5);
+  backdrop-filter: blur(10px) saturate(175%);
+
+  .dark & {
+    background-color: rgb(255 255 255 / 0.06);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow:
+      inset 0 1.5px 4px rgb(0 0 0 / 0.45),
+      inset 0 -1px 0 rgb(255 255 255 / 0.08);
+  }
+}
+
+@utility liquid-pill-thumb {
+  /* Tetesan kaca cembung transparan yang meluncur di dalam track. */
+  border: 1px solid rgb(255 255 255 / 0.85);
+  background: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.72) 0%,
+    rgb(255 255 255 / 0.36) 55%,
+    rgb(255 255 255 / 0.52) 100%
+  );
+  backdrop-filter: blur(8px) saturate(185%);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.96),
+    inset 0 -1px 1px rgb(16 20 34 / 0.08),
+    0 4px 12px -3px rgb(16 20 34 / 0.18);
+
+  .dark & {
+    border-color: rgb(255 255 255 / 0.24);
+    background: linear-gradient(
+      145deg,
+      rgb(255 255 255 / 0.22) 0%,
+      rgb(255 255 255 / 0.08) 60%,
+      rgb(255 255 255 / 0.14) 100%
+    );
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.34),
+      inset 0 -1px 1px rgb(0 0 0 / 0.35),
+      0 4px 14px -3px rgb(0 0 0 / 0.55);
+  }
 }
 
 @utility floating-action-button {
-  /*
-   * Tombol aksi utama: aksesori bulat yang menyatu dengan material tab bar,
-   * memakai aksen utama tanpa glow besar ala FAB Android.
-   * JANGAN tambahkan util Tailwind "ring" atau "shadow" di element yang
-   * sama, karena utilities Tailwind akan menimpa box-shadow custom ini
-   * (layer utilities lebih tinggi dari components). Ukuran/posisi cukup
-   * lewat util layout biasa.
-   */
+  /* Tombol aksi utama orb Liquid Tinted Glass: kubah kristal beraksen warna merek. */
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  background-color: rgb(var(--primary) / 0.86);
   background-image:
     radial-gradient(
-      110% 75% at 50% -10%,
-      rgb(255 255 255 / 0.42),
-      transparent 58%
+      100% 72% at 36% 12%,
+      rgb(255 255 255 / 0.56),
+      transparent 54%
     ),
-    linear-gradient(160deg, rgb(var(--primary)), rgb(var(--primary-strong)));
+    radial-gradient(
+      90% 60% at 72% 96%,
+      rgb(255 255 255 / 0.22),
+      transparent 56%
+    ),
+    linear-gradient(155deg, rgb(var(--primary) / 0.92), rgb(var(--primary-strong) / 0.96));
+  backdrop-filter: blur(10px) saturate(190%);
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.3),
-    inset 0 1px 0 rgb(255 255 255 / 0.42),
-    0 5px 14px -5px rgb(0 0 0 / 0.32);
+    0 0 0 1px rgb(255 255 255 / 0.42),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.62),
+    inset 0 -2px 4px rgb(0 0 0 / 0.22),
+    0 12px 26px -8px rgb(var(--primary) / 0.55),
+    0 4px 12px -4px rgb(0 0 0 / 0.25);
   transition:
-    transform var(--motion-control) var(--motion-spring-bouncy),
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
     box-shadow var(--motion-control) ease;
   &:active {
-    transform: scale(0.9);
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.24),
-      inset 0 1px 0 rgb(255 255 255 / 0.28),
-      0 3px 9px -4px rgb(0 0 0 / 0.26);
+    transform: scale3d(1.045, 0.91, 1);
+    transition-duration: var(--motion-press), var(--motion-control);
   }
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      transform: scale(1.035);
+      transform: scale(1.045);
       box-shadow:
-        0 0 0 1px rgb(255 255 255 / 0.38),
-        inset 0 1px 0 rgb(255 255 255 / 0.5),
-        0 6px 16px -5px rgb(0 0 0 / 0.34);
+        0 0 0 1px rgb(255 255 255 / 0.55),
+        inset 0 1.5px 0 rgb(255 255 255 / 0.72),
+        inset 0 -2px 4px rgb(0 0 0 / 0.2),
+        0 14px 30px -6px rgb(var(--primary) / 0.65),
+        0 6px 14px -4px rgb(0 0 0 / 0.28);
     }
   }
 }
 
 @utility sheet-panel {
-  /* Sheet/modal = material tebal (HIG: kaca besar lebih pekat); tema gelap
-     memakai warna "elevated" agar sheet terasa di atas konten. */
+  /* Sheet/modal = panel kaca tebal jernih dengan pembiasan bezel optik. */
   --glass-solid: var(--surface-elevated);
-  --glass-fill: var(--surface-elevated) / 0.92;
-  --glass-blur: 28px;
+  --glass-fill: var(--glass-bg-strong);
+  --glass-blur: 18px;
   @apply glass-material;
   box-shadow: var(--shadow-glass-strong);
+}
+
+@utility glass-well {
+  /* Cekungan kaca translusen untuk ubin statistik, SwitchField, pelat ikon, & sub-kartu
+     di dalam .glass-card (tanpa backdrop-filter bersarang yang memicu artefak Chromium). */
+  background-color: rgb(var(--foreground) / 0.042);
+  border: 1px solid rgb(255 255 255 / 0.52);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.72),
+    inset 0 -1px 2px rgb(16 24 48 / 0.04);
+
+  .dark & {
+    background-color: rgb(255 255 255 / 0.055);
+    border-color: rgb(255 255 255 / 0.11);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 -1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: rgb(var(--surface-2));
+    border-color: rgb(var(--border));
+    box-shadow: none;
+  }
+}
+
+@utility glass-pill-subtle {
+  /* Pil / chip kaca tipis untuk filter rasio, reaksi, copy button, aksi sekunder, & pagination. */
+  background-color: rgb(255 255 255 / 0.44);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    0 2px 8px -4px rgb(16 24 48 / 0.12);
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
+    box-shadow var(--motion-fast) ease;
+
+  &:active {
+    transform: scale3d(1.022, 0.945, 1);
+    transition-duration: var(--motion-fast), var(--motion-fast), var(--motion-press), var(--motion-fast);
+  }
+
+  &:hover {
+    background-color: rgb(255 255 255 / 0.68);
+  }
+
+  .dark & {
+    background-color: rgb(255 255 255 / 0.075);
+    border-color: rgb(255 255 255 / 0.15);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 2px 10px -4px rgb(0 0 0 / 0.45);
+  }
+
+  .dark &:hover {
+    background-color: rgb(255 255 255 / 0.13);
+    border-color: rgb(255 255 255 / 0.22);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: rgb(var(--surface-2));
+    border-color: rgb(var(--border));
+    box-shadow: none;
+  }
+}
+
+@utility cv-auto {
+  /* Percepat initial paint & jaga gulir 120Hz pada section bawah halaman. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
 }
 
 @utility safe-bottom {
@@ -374,13 +543,15 @@
 }
 
 @utility gloss {
-  /* Material mengilap tipis (sorotan atas + tepi terang) untuk tombol utama
-     dan plat ikon, agar permukaan berwarna terasa bervolume, bukan datar. */
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 58%);
+  /* Material Liquid Tinted Glass (mahkota spekular atas + tepi kristal + kedalaman). */
+  background-image:
+    radial-gradient(120% 80% at 50% -15%, rgb(255 255 255 / 0.36), transparent 56%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(0 0 0 / 0.06) 100%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    inset 0 -1px 0 rgb(0 0 0 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.14);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 6px 18px -6px rgb(var(--primary) / 0.42),
+    0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 @utility grain {
@@ -449,11 +620,18 @@
 }
 
 @utility media-badge {
-  /* Badge di atas foto (video, jumlah item). HIG: kaca bening di atas media
-     perlu lapisan gelap agar tetap terbaca di foto terang. */
+  /* Badge kaca gelap bening di atas foto/video: rim spekular Fresnel + kontras terjaga. */
   color: white;
-  background-color: rgb(0 0 0 / 0.42);
-  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.3);
+  background: linear-gradient(
+    145deg,
+    rgb(16 18 26 / 0.38),
+    rgb(10 12 18 / 0.26)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.48),
+    0 4px 12px -4px rgb(0 0 0 / 0.4);
+  backdrop-filter: blur(10px) saturate(185%);
 }
 
 @utility no-scrollbar {
@@ -672,23 +850,37 @@
   --success: var(--tone-green-text);
   --warning: var(--tone-orange-text);
 
-  /* Material glass (lapisan navigasi/kontrol mengambang) — TIDAK di-override Setting. */
-  --glass-bg: 255 255 255 / 0.86;
-  --glass-bg-strong: 255 255 255 / 0.94; /* kaca besar (panel island) lebih pekat, cegah teks tembus */
-  --glass-border: 255 255 255 / 0.85;
-  --glass-highlight: 255 255 255 / 0.88; /* garis highlight optik di tepi atas */
-  /* Tepi spekular Liquid Glass: mahkota cahaya atas, pantulan bawah, & refraksi rim. */
+  /* Material Liquid Glass murni (kaca bening-refraktif, BUKAN putih susu). */
+  --glass-bg: 255 255 255 / 0.16;
+  --glass-bg-strong: 255 255 255 / 0.44;
+  --glass-card-bg: 255 255 255 / 0.56;
+  --glass-card-border: 255 255 255 / 0.72;
+  --glass-border: 255 255 255 / 0.68;
+  --glass-highlight: 255 255 255 / 0.96;
+  --glass-text-halo: 0 1px 10px rgb(255 255 255 / 0.58);
+  /* Tepi Fresnel spekular tajam tanpa kabut putih di tengah kaca. */
   --glass-rim:
-    inset 0 1px 0 rgb(var(--glass-highlight)),
-    inset 0 -1px 1px rgb(255 255 255 / 0.45),
-    inset 0 0 20px -6px rgb(255 255 255 / 0.68);
-  /* Tepi gelap tipis di luar kaca (iOS 27) agar kaca terbaca di atas putih. */
+    inset 0 1.5px 0 rgb(var(--glass-highlight)),
+    inset 1px 0 0 rgb(255 255 255 / 0.48),
+    inset 0 -1.5px 1px rgb(16 24 48 / 0.09),
+    inset -1px 0 0 rgb(255 255 255 / 0.28);
   --shadow-glass:
-    0 0 0 0.5px rgb(20 20 30 / 0.08), 0 1px 1px rgb(20 20 30 / 0.05),
-    0 18px 44px -6px rgb(20 20 30 / 0.16), var(--glass-rim);
+    0 0 0 0.5px rgb(16 24 48 / 0.1),
+    0 2px 4px rgb(16 24 48 / 0.05),
+    0 14px 36px -8px rgb(16 24 48 / 0.16),
+    var(--glass-rim);
   --shadow-glass-strong:
-    0 0 0 0.5px rgb(20 20 30 / 0.1), 0 2px 2px rgb(20 20 30 / 0.06),
-    0 24px 56px -8px rgb(20 20 30 / 0.2), var(--glass-rim);
+    0 0 0 0.5px rgb(16 24 48 / 0.12),
+    0 4px 10px rgb(16 24 48 / 0.07),
+    0 24px 54px -10px rgb(16 24 48 / 0.22),
+    var(--glass-rim);
+  --shadow-glass-card:
+    0 0 0 0.5px rgb(16 24 48 / 0.06),
+    0 1px 2px rgb(16 24 48 / 0.04),
+    0 12px 30px -12px rgb(16 24 48 / 0.11),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.85),
+    inset 1px 0 0 rgb(255 255 255 / 0.35),
+    inset 0 -1px 0 rgb(16 24 48 / 0.04);
 
   /* Safe-area iPhone (notch/home-indicator) — dipakai tab bar & sheet mengambang. */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -739,20 +931,34 @@
   --tone-gray: 142 142 147;
   --tone-gray-text: 174 174 178;
 
-  --glass-bg: 20 20 24 / 0.84;
-  --glass-bg-strong: 22 22 27 / 0.93;
-  --glass-border: 255 255 255 / 0.16;
-  --glass-highlight: 255 255 255 / 0.16;
+  --glass-bg: 18 20 28 / 0.3;
+  --glass-bg-strong: 18 20 28 / 0.52;
+  --glass-card-bg: 26 28 36 / 0.56;
+  --glass-card-border: 255 255 255 / 0.13;
+  --glass-border: 255 255 255 / 0.22;
+  --glass-highlight: 255 255 255 / 0.42;
+  --glass-text-halo: 0 1px 10px rgb(0 0 0 / 0.55);
   --glass-rim:
-    inset 0 1px 0 rgb(var(--glass-highlight)),
-    inset 0 -1px 1px rgb(255 255 255 / 0.08),
-    inset 0 0 20px -6px rgb(255 255 255 / 0.12);
+    inset 0 1.5px 0 rgb(var(--glass-highlight)),
+    inset 1px 0 0 rgb(255 255 255 / 0.16),
+    inset 0 -1.5px 1px rgb(0 0 0 / 0.45),
+    inset -1px 0 0 rgb(255 255 255 / 0.1);
   --shadow-glass:
-    0 0 0 0.5px rgb(0 0 0 / 0.6), 0 1px 1px rgb(0 0 0 / 0.3),
-    0 22px 54px -6px rgb(0 0 0 / 0.5), var(--glass-rim);
+    0 0 0 0.5px rgb(0 0 0 / 0.65),
+    0 2px 6px rgb(0 0 0 / 0.32),
+    0 18px 44px -8px rgb(0 0 0 / 0.55),
+    var(--glass-rim);
   --shadow-glass-strong:
-    0 0 0 0.5px rgb(0 0 0 / 0.7), 0 2px 2px rgb(0 0 0 / 0.35),
-    0 28px 64px -8px rgb(0 0 0 / 0.55), var(--glass-rim);
+    0 0 0 0.5px rgb(0 0 0 / 0.72),
+    0 4px 12px rgb(0 0 0 / 0.4),
+    0 28px 64px -8px rgb(0 0 0 / 0.64),
+    var(--glass-rim);
+  --shadow-glass-card:
+    0 0 0 0.5px rgb(0 0 0 / 0.55),
+    0 12px 32px -12px rgb(0 0 0 / 0.58),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.15),
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    inset 0 -1px 0 rgb(0 0 0 / 0.35);
 
   /* Kartu gelap: sorotan 1px di tepi atas memisahkan permukaan dari latar
      hitam, karena bayangan nyaris tak terlihat di tema gelap. */
@@ -784,9 +990,9 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Cahaya ambient statis dari warna tema: memberi kedalaman dan semburat
-     pada kaca island/tab bar. Sengaja tanpa animasi — lapisan di bawah
-     backdrop-filter yang bergerak memaksa blur dihitung ulang tiap frame. */
+  /* Atmosfer cahaya ambient statis dari warna merek admin: memberi ruang
+     warna & kedalaman nyata di atas, tengah, dan bawah layar agar setiap
+     permukaan Liquid Glass (Top Bar, Kartu, Tab Bar) memiliki cahaya yang dibiaskan. */
   body::before {
     content: '';
     position: fixed;
@@ -794,16 +1000,20 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(60rem 34rem at 0% -8%, rgb(var(--primary) / 0.09), transparent 70%),
-      radial-gradient(48rem 30rem at 100% 0%, rgb(var(--accent) / 0.06), transparent 70%),
-      radial-gradient(40rem 26rem at 70% 4%, rgb(var(--tone-indigo) / 0.05), transparent 70%);
+      radial-gradient(64rem 38rem at 6% -6%, rgb(var(--primary) / 0.15), transparent 64%),
+      radial-gradient(54rem 36rem at 96% 4%, rgb(var(--tone-cyan) / 0.12), transparent 62%),
+      radial-gradient(52rem 34rem at 52% 48%, rgb(var(--tone-indigo) / 0.08), transparent 66%),
+      radial-gradient(58rem 34rem at 14% 100%, rgb(var(--accent) / 0.12), transparent 64%),
+      radial-gradient(48rem 32rem at 92% 96%, rgb(var(--tone-blue) / 0.1), transparent 62%);
   }
 
   .dark body::before {
     background:
-      radial-gradient(60rem 34rem at 0% -8%, rgb(var(--primary) / 0.16), transparent 70%),
-      radial-gradient(48rem 30rem at 100% 0%, rgb(var(--accent) / 0.11), transparent 70%),
-      radial-gradient(40rem 26rem at 70% 4%, rgb(var(--tone-indigo) / 0.09), transparent 70%);
+      radial-gradient(64rem 38rem at 6% -6%, rgb(var(--primary) / 0.24), transparent 64%),
+      radial-gradient(54rem 36rem at 96% 4%, rgb(var(--tone-cyan) / 0.16), transparent 62%),
+      radial-gradient(52rem 34rem at 52% 48%, rgb(var(--tone-indigo) / 0.14), transparent 66%),
+      radial-gradient(58rem 34rem at 14% 100%, rgb(var(--accent) / 0.18), transparent 64%),
+      radial-gradient(48rem 32rem at 92% 96%, rgb(var(--tone-blue) / 0.14), transparent 62%);
   }
 
   @media (prefers-contrast: more) {
@@ -816,6 +1026,9 @@
   button {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+  a {
+    text-underline-offset: 0.22em;
   }
   /* Preflight v4 tidak lagi memberi kursor pointer pada tombol (perilaku v3). */
   button:not(:disabled),
@@ -912,6 +1125,46 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+/* Progressive enhancement Chromium 139+: kurva continuous superellipse (squircle)
+   asli iOS pada kartu & panel kaca persegi-membulat; Safari/Firefox jatuh ke border-radius. */
+@supports (corner-shape: squircle) {
+  .glass-card,
+  .sheet-panel,
+  .glass-well {
+    corner-shape: squircle;
+  }
+}
+
+/* Progressive enhancement Chromium: pembiasan optik Hukum Snell murni TANPA
+   blur(20px) pendahulu yang menghancurkan pembiasan tepi! Setiap filter SVG
+   sudah membawa difusi mikro (0.75–3.4) + Snell bezel + RGB prism + Fresnel rim.
+   Elemen flagship (Dynamic Island, Tab Bar, + Orb, Hero Dock) memakai filter
+   presisi per-dimensi dari useLiquidGlassFilter; elemen CSS umum memakai defs global. */
+html[data-lg-refract="1"] {
+  & .glass,
+  & .floating-tabbar,
+  & .glass-button:not(header[data-dynamic-island] .glass-button):not(.sheet-panel .glass-button):not(.floating-tabbar .glass-button) {
+    backdrop-filter: url(#lg-refract-pill);
+  }
+
+  & .sheet-panel {
+    backdrop-filter: url(#lg-refract-sheet);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-lg-refract="1"] {
+    & header[data-dynamic-island],
+    & .floating-tabbar,
+    & .glass,
+    & .glass-button,
+    & .glass-card,
+    & .sheet-panel {
+      backdrop-filter: none !important;
+    }
+  }
+}
+
 /* Windows High Contrast: pertahankan struktur kontrol tanpa bergantung pada efek kaca. */
 @media (forced-colors: active) {
   body::before,
@@ -922,6 +1175,7 @@ dialog::backdrop {
 
   .glass-material,
   .glass,
+  .glass-card,
   .glass-button,
   .floating-tabbar,
   .sheet-panel {

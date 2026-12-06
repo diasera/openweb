@@ -317,7 +317,7 @@ export function RichEditor({
     <>
       {/* overflow-clip (bukan hidden): tidak membuat wadah gulir, jadi
           toolbar sticky tetap menempel saat halaman digulir. */}
-      <div className="border-border bg-surface shadow-soft overflow-clip rounded-card border">
+      <div className="glass-card relative overflow-clip rounded-card">
         <div className="glass-material sticky-below-island z-10 border-x-0 border-t-0 [--sticky-gap:0.25rem]">
           <div
             role="toolbar"

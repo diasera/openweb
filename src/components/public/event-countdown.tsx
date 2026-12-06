@@ -22,11 +22,14 @@ const UNITS = [
  * sementara digit lain diam — efek flip-clock tanpa library.
  */
 function RollingNumber({ value }: { value: number }) {
-  const digits = String(value).padStart(2, "0").split("");
+  const digits = String(Math.max(0, value)).padStart(2, "0").split("");
   return (
-    <span className="inline-flex overflow-hidden" aria-hidden="true">
+    <span className="inline-flex overflow-hidden tabular-nums" aria-hidden="true">
       {digits.map((digit, position) => (
-        <span key={`${digits.length - position}-${digit}`} className="motion-digit">
+        <span
+          key={`${digits.length - position}-${digit}`}
+          className="motion-digit inline-block min-w-[0.65em] text-center"
+        >
           {digit}
         </span>
       ))}
@@ -48,13 +51,13 @@ export function EventCountdown({
   if (current === null || phase === null) {
     return (
       <div
-        className={cn("grid grid-cols-4 gap-2 sm:flex", className)}
+        className={cn("grid w-full grid-cols-4 gap-2 sm:gap-2.5", className)}
         aria-hidden="true"
       >
         {UNITS.map(([key, label]) => (
           <div
             key={key}
-            className="bg-surface-2 border-border/60 min-w-[3.5rem] rounded-2xl border px-2 py-1.5 text-center sm:min-w-[4.25rem]"
+            className="liquid-pill-thumb rounded-2xl px-2 py-2 text-center"
           >
             <span className="text-muted/45 block font-display text-2xl font-bold tabular-nums leading-tight sm:text-title1">
               --
@@ -86,14 +89,14 @@ export function EventCountdown({
   const spoken = `${parts.days} hari ${parts.hours} jam ${parts.minutes} menit lagi`;
   return (
     <div
-      className={cn("grid grid-cols-4 gap-2 sm:flex", className)}
+      className={cn("grid w-full grid-cols-4 gap-2 sm:gap-2.5", className)}
       role="timer"
       aria-label={`Hitung mundur acara: ${spoken}`}
     >
       {UNITS.map(([key, label]) => (
         <div
           key={key}
-          className="bg-surface-2 border-border/60 min-w-[3.5rem] rounded-2xl border px-2 py-1.5 text-center sm:min-w-[4.25rem]"
+          className="liquid-pill-thumb rounded-2xl px-2 py-2 text-center"
         >
           <span className="block font-display text-2xl font-bold tabular-nums leading-tight sm:text-title1">
             <RollingNumber value={parts[key]} />
@@ -117,7 +120,7 @@ export function EventStatusBadge({ event }: { event: EventTiming }) {
   const phase = eventPhase(event, current);
   if (phase === "past") {
     return (
-      <span className="bg-surface-2 text-muted shrink-0 rounded-full px-2.5 py-0.5 text-caption2 font-semibold">
+      <span className="glass-pill-subtle text-muted shrink-0 rounded-full px-2.5 py-0.5 text-caption2 font-semibold">
         Selesai
       </span>
     );

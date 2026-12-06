@@ -58,11 +58,11 @@ export function LightboxHeader({
       <div className="flex items-center justify-between gap-3">
         <div className="pointer-events-auto flex min-w-0 items-center gap-2">
           {multiple && (
-            <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-caption1 font-semibold tabular-nums backdrop-blur-xl">
+            <span className="media-badge rounded-full px-3 py-1.5 text-caption1 font-semibold tabular-nums">
               {safeIndex + 1} / {total}
             </span>
           )}
-          <p className="hidden truncate rounded-full border border-white/12 bg-black/35 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl sm:block sm:max-w-md">
+          <p className="media-badge hidden truncate rounded-full px-3.5 py-1.5 text-xs font-medium text-white/95 sm:block sm:max-w-md">
             {label}
           </p>
         </div>
@@ -76,8 +76,8 @@ export function LightboxHeader({
               aria-pressed={playing}
               title={playing ? "Jeda slideshow (Spasi)" : "Slideshow otomatis (Spasi)"}
               className={cn(
-                "motion-pressable grid size-10 shrink-0 place-items-center rounded-full border border-white/18 bg-black/45 text-white backdrop-blur-xl hover:bg-white/15",
-                playing && "border-white/40 bg-white/20",
+                "motion-pressable media-badge grid size-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20",
+                playing && "border-white/50 bg-white/22",
               )}
             >
               {playing ? (
@@ -93,7 +93,7 @@ export function LightboxHeader({
               onClick={onClose}
               aria-label="Buka halaman detail media"
               title="Buka halaman detail"
-              className="motion-pressable grid size-10 shrink-0 place-items-center rounded-full border border-white/18 bg-black/45 text-white backdrop-blur-xl hover:bg-white/15"
+              className="motion-pressable media-badge grid size-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20"
             >
               <ExternalLink className="size-4.5" aria-hidden="true" />
             </MotionLink>
@@ -102,7 +102,7 @@ export function LightboxHeader({
             type="button"
             onClick={onClose}
             aria-label="Tutup tampilan layar penuh"
-            className="motion-pressable grid size-10 shrink-0 place-items-center rounded-full border border-white/18 bg-black/45 text-white backdrop-blur-xl hover:bg-white/15"
+            className="motion-pressable media-badge grid size-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -148,7 +148,7 @@ export function LightboxFooter({
         <div
           role="listbox"
           aria-label="Pilih slide"
-          className="pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/12 bg-black/40 p-1.5 backdrop-blur-xl"
+          className="media-badge pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5"
         >
           {slides.map((slide, idx) => {
             const active = idx === safeIndex;
@@ -196,7 +196,7 @@ export function LightboxFooter({
 
       <div className="flex flex-wrap items-center justify-center gap-2.5">
         {multiple && (
-          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-xl sm:hidden">
+          <div className="media-badge pointer-events-auto flex items-center gap-1 rounded-full p-1 sm:hidden">
             <button
               type="button"
               disabled={safeIndex === 0}
@@ -222,7 +222,7 @@ export function LightboxFooter({
         )}
 
         {isPhoto && (
-          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-xl">
+          <div className="media-badge pointer-events-auto flex items-center gap-1 rounded-full p-1">
             <button
               type="button"
               disabled={!canZoomOut}

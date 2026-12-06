@@ -3,6 +3,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { CalendarPlus, ChevronDown } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
+import {
+  LiquidGlassFilterSvg,
+  useLiquidGlassFilter,
+} from "@/components/ui/liquid-glass-surface";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -25,6 +29,11 @@ export function AddToCalendar({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const popoverGlass = useLiquidGlassFilter(menuRef, {
+    variant: "panel",
+    enabled: open,
+    fallbackRadius: 16,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -109,45 +118,53 @@ export function AddToCalendar({
         />
       </button>
       {open && (
-        <div
-          id={menuId}
-          ref={menuRef}
-          role="menu"
-          aria-label="Pilihan aplikasi kalender"
-          onKeyDown={handleMenuKeyDown}
-          className="border-border bg-surface shadow-elevated absolute left-0 z-20 mt-2 w-56 overflow-hidden rounded-2xl border p-1"
-        >
-          <a
-            role="menuitem"
-            href={icsHref}
-            onClick={() => setOpen(false)}
-            className="hover:bg-surface-2 focus-visible:bg-surface-2 block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden"
+        <>
+          <LiquidGlassFilterSvg
+            filterId={popoverGlass.filterId}
+            maps={popoverGlass.maps}
+            variant={popoverGlass.variant}
+          />
+          <div
+            id={menuId}
+            ref={menuRef}
+            role="menu"
+            aria-label="Pilihan aplikasi kalender"
+            onKeyDown={handleMenuKeyDown}
+            style={popoverGlass.filterStyle}
+            className="sheet-panel animate-fade-in absolute left-0 z-20 mt-2 w-58 overflow-hidden rounded-2xl p-1.5"
           >
-            Apple / Kalender Perangkat (.ics)
-          </a>
-          <a
-            role="menuitem"
-            href={googleHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setOpen(false)}
-            className="hover:bg-surface-2 focus-visible:bg-surface-2 block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden"
-          >
-            Google Calendar
-          </a>
-          {outlookHref && (
             <a
               role="menuitem"
-              href={outlookHref}
+              href={icsHref}
+              onClick={() => setOpen(false)}
+              className="block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
+            >
+              Apple / Kalender Perangkat (.ics)
+            </a>
+            <a
+              role="menuitem"
+              href={googleHref}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="hover:bg-surface-2 focus-visible:bg-surface-2 block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden"
+              className="block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
             >
-              Outlook Web
+              Google Calendar
             </a>
-          )}
-        </div>
+            {outlookHref && (
+              <a
+                role="menuitem"
+                href={outlookHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
+              >
+                Outlook Web
+              </a>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

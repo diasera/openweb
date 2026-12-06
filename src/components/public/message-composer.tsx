@@ -88,8 +88,8 @@ export function MessageComposer({
               className={cn(
                 "motion-pressable inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-caption1 font-semibold transition-colors",
                 pickerOpen
-                  ? "bg-primary/12 text-primary-readable"
-                  : "bg-surface-2 text-muted hover:text-foreground",
+                  ? "border border-primary/35 bg-primary/14 text-primary-readable"
+                  : "glass-pill-subtle text-muted hover:text-foreground",
               )}
             >
               <Music2 className="size-3.5" aria-hidden="true" />
@@ -101,7 +101,7 @@ export function MessageComposer({
             <div
               role="listbox"
               aria-label="Pilih lagu untuk Songfess"
-              className="border-border bg-surface shadow-soft animate-fade-in mt-2 max-h-44 space-y-1 overflow-y-auto rounded-2xl border p-1.5"
+              className="glass-card animate-fade-in relative mt-2 max-h-44 space-y-1 overflow-y-auto rounded-2xl p-1.5"
             >
               {music.tracks.map((track) => (
                 <button
@@ -118,7 +118,7 @@ export function MessageComposer({
                       );
                     }
                   }}
-                  className="hover:bg-surface-2 flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-colors"
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
                 >
                   <Music2
                     className="text-primary-readable size-3.75 shrink-0"

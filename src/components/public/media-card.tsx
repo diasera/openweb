@@ -23,18 +23,24 @@ function formatUploader(raw: string | null | undefined): string {
 export function MediaCard({
   media,
   showMeta,
+  balancedAspect = false,
   enableMorph = true,
 }: {
   media: MediaWithSlideCount;
   showMeta?: boolean;
+  /** Rentang rasio harmonis untuk pratinjau Sorotan Beranda agar 3 kolom seimbang. */
+  balancedAspect?: boolean;
   enableMorph?: boolean;
 }) {
-  const ratio = mediaDisplayAspectRatio(
+  const rawRatio = mediaDisplayAspectRatio(
     media.width,
     media.height,
     3 / 4,
     MEDIA_ASPECT_LIMITS.card,
   );
+  const ratio = balancedAspect
+    ? Math.max(0.85, Math.min(1.35, rawRatio))
+    : rawRatio;
   const label = media.title?.trim() || media.caption?.trim() || null;
   const overlayCaption = !showMeta ? media.caption?.trim() || null : null;
   const uploader = formatUploader(media.uploader_name);
@@ -44,7 +50,7 @@ export function MediaCard({
       <SharedMorph name={`pin-${media.id}`} enabled={enableMorph}>
         <div
           data-depth-tilt
-          className="bg-surface-2 relative overflow-hidden rounded-pin"
+          className="bg-surface-2 relative overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 dark:ring-white/12"
           style={{ aspectRatio: ratio }}
         >
           <MediaPreview
@@ -58,12 +64,23 @@ export function MediaCard({
 
           <MediaBadges type={media.type} slideCount={media.slide_count} />
 
-          {overlayCaption && (
-            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/72 via-black/15 to-transparent p-2.5 pt-6">
+          {overlayCaption ? (
+            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/74 via-black/18 to-transparent p-2.5 pt-6">
               <p className="line-clamp-2 text-caption1 font-medium text-white">
                 {overlayCaption}
               </p>
             </div>
+          ) : (
+            !showMeta && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-2 bg-linear-to-t from-black/72 via-black/20 to-transparent p-2.5 pt-6 opacity-0 transition-[opacity,transform] duration-250 group-hover:translate-y-0 group-hover:opacity-100 lg:block">
+                <p className="truncate text-caption2 font-semibold text-white/95">
+                  {uploader}
+                </p>
+                <p className="text-[11px] tabular-nums text-white/75">
+                  <RelativeTime iso={media.created_at} />
+                </p>
+              </div>
+            )
           )}
         </div>
       </SharedMorph>

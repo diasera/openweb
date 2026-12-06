@@ -194,7 +194,7 @@ export function AdminDashboard({
         {/* ---- Sapaan ---------------------------------------------------- */}
         <section
           aria-labelledby="admin-greeting"
-          className="aurora border-border bg-surface shadow-soft relative overflow-hidden rounded-[2rem] border p-5 sm:p-7"
+          className="aurora glass-card relative overflow-hidden rounded-[2rem] p-5 sm:p-7"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
@@ -262,6 +262,98 @@ export function AdminDashboard({
             </div>
           </div>
         )}
+
+        {/* ---- Checklist Kesiapan Situs (otomatis hilang bila 100% siap) --- */}
+        {(() => {
+          const setupSteps = [
+            has("anggota") && {
+              label: "Tambah anggota pertama",
+              done: stats.members > 0,
+              href: adminFeatureHref("anggota"),
+            },
+            has("media") && {
+              label: "Terbitkan media galeri",
+              done: stats.mediaApproved > 0,
+              href: adminFeatureHref("media"),
+            },
+            has("blog") && {
+              label: "Tulis artikel perdana",
+              done: stats.postsPublished > 0,
+              href: adminBlogEditorHref(),
+            },
+            has("agenda") && {
+              label: "Jadwalkan agenda kegiatan",
+              done: stats.eventsUpcoming > 0,
+              href: adminFeatureHref("agenda"),
+            },
+          ].filter((item): item is { label: string; done: boolean; href: string } =>
+            Boolean(item),
+          );
+          const doneCount = setupSteps.filter((step) => step.done).length;
+          if (setupSteps.length === 0 || doneCount === setupSteps.length) {
+            return null;
+          }
+          const pct = Math.round((doneCount / setupSteps.length) * 100);
+          return (
+            <section
+              aria-labelledby="admin-readiness"
+              className="glass-card relative overflow-hidden rounded-3xl p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 id="admin-readiness" className="font-display text-base font-bold">
+                    Kesiapan ruang {siteName}
+                  </h2>
+                  <p className="text-muted text-caption1">
+                    Lengkapi langkah singkat ini agar halaman depan tampil hidup untuk pengunjung.
+                  </p>
+                </div>
+                <span className="glass-pill-subtle text-primary-readable rounded-full px-3 py-1 text-caption1 font-bold tabular-nums">
+                  {doneCount}/{setupSteps.length} siap ({pct}%)
+                </span>
+              </div>
+              <div
+                className="glass-well mt-3 h-2 overflow-hidden rounded-full border-0"
+                aria-hidden="true"
+              >
+                <div
+                  className="gloss bg-primary h-full rounded-full transition-[width] duration-500"
+                  style={{ width: `${Math.max(8, pct)}%` }}
+                />
+              </div>
+              <div className="mt-3.5 grid gap-2 sm:grid-cols-2">
+                {setupSteps.map((step) => (
+                  <MotionLink
+                    key={step.label}
+                    href={step.href}
+                    className={cn(
+                      "motion-pressable glass-well flex min-h-12 items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-semibold transition-colors",
+                      step.done
+                        ? "opacity-70"
+                        : "hover:bg-white/45 dark:hover:bg-white/10",
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <CheckCircle2
+                        className={cn(
+                          "size-4 shrink-0",
+                          step.done ? "text-success" : "text-muted/60",
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className={cn("truncate", step.done && "line-through")}>
+                        {step.label}
+                      </span>
+                    </span>
+                    {!step.done && (
+                      <ArrowUpRight className="text-muted size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                  </MotionLink>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
 
         {/* ---- Perlu perhatian ------------------------------------------- */}
         {(has("media") || has("pesan")) && (
@@ -450,9 +542,9 @@ export function AdminDashboard({
           <MotionLink
             href="/"
             data-spotlight
-            className={cardClass("interactive", "group flex items-center gap-3 p-4")}
+            className={cardClass("interactive", "group flex min-h-16 items-center gap-3 p-4")}
           >
-            <span className="bg-surface-2 grid size-10 place-items-center rounded-xl">
+            <span className="glass-well grid size-10 place-items-center rounded-xl">
               <ExternalLink className="size-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
@@ -518,8 +610,10 @@ function FeatureCard({
         </p>
         <span
           className={cn(
-            "mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption2 font-semibold",
-            badge.urgent ? "bg-primary/12 text-primary-readable" : "bg-surface-2 text-muted",
+            "mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption2 font-semibold tabular-nums",
+            badge.urgent
+              ? "bg-primary/14 text-primary-readable"
+              : "glass-pill-subtle text-muted border-0 shadow-none",
           )}
         >
           {badge.urgent && <span className="motion-live-dot size-1.5" aria-hidden="true" />}

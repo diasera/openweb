@@ -83,7 +83,7 @@ export function AdminRow({
 
 const BADGE_TONES = {
   primary: "bg-primary/12 text-primary-readable",
-  neutral: "bg-surface-2 text-muted",
+  neutral: "glass-pill-subtle text-muted border-0 shadow-none",
   success: "bg-success/12 text-success",
   warning: "bg-warning/12 text-warning",
   danger: "bg-danger/12 text-danger",
@@ -119,7 +119,7 @@ export function StatusBadge({
 /** Ubin ikon di depan baris (album, lagu, notifikasi). */
 export function LeadingIcon({
   icon: Icon,
-  className = "bg-surface-2 text-muted",
+  className = "glass-well text-muted",
   wide = false,
 }: {
   icon: LucideIcon;
@@ -151,17 +151,19 @@ export function LeadingDate({
   return (
     <span
       aria-hidden="true"
-      className="border-border bg-surface w-12 overflow-hidden rounded-xl border text-center leading-none shadow-soft"
+      className="glass-well w-12 overflow-hidden rounded-xl text-center leading-none"
     >
       <span
         className={cn(
           "block py-0.5 text-caption2 font-bold uppercase",
-          muted ? "bg-surface-2 text-muted" : "gloss bg-primary text-primary-foreground",
+          muted
+            ? "bg-foreground/[0.06] text-muted dark:bg-white/[0.08]"
+            : "gloss bg-primary text-primary-foreground",
         )}
       >
         {month}
       </span>
-      <span className={cn("block py-1.5 text-lg font-bold", muted && "text-muted")}>{day}</span>
+      <span className={cn("block py-1.5 text-lg font-bold tabular-nums", muted && "text-muted")}>{day}</span>
     </span>
   );
 }

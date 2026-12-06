@@ -127,7 +127,7 @@ export default async function BlogListPage({
                 enabled={Boolean(featured.cover_image_url)}
               >
                 <div
-                  className="motion-card rounded-ios-lg bg-surface-2 relative block overflow-hidden"
+                  className="motion-card rounded-ios-lg bg-surface-2 relative block overflow-hidden ring-1 ring-inset ring-black/8 dark:ring-white/12"
                   style={{ aspectRatio: BLOG_COVER_FRAME.aspectRatio }}
                 >
                   {featured.cover_image_url ? (
@@ -136,24 +136,29 @@ export default async function BlogListPage({
                       alt={featured.title}
                       fill
                       preload
-                      sizes="(max-width: 672px) 100vw, 672px"
+                      sizes="(max-width: 768px) 100vw, 896px"
                       className="motion-parallax"
                       style={{ objectFit: BLOG_COVER_FRAME.objectFit }}
                     />
                   ) : (
                     <div className="liquid-gradient grain absolute inset-0" />
                   )}
-                  <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/15 to-transparent" />
+                  <div className="absolute inset-0 bg-linear-to-t from-black/78 via-black/22 to-transparent" />
                   {featured.category && (
                     <div className="absolute left-4 top-4">
                       <Chip variant="glass">{featured.category}</Chip>
                     </div>
                   )}
-                  <div className="absolute inset-x-4 bottom-4 text-white">
-                    <h2 className="font-display text-xl font-bold leading-tight">
+                  <div className="absolute inset-x-4 bottom-4 text-white sm:inset-x-6 sm:bottom-6">
+                    <h2 className="font-display max-w-2xl text-title2 font-bold leading-snug tracking-tight sm:text-title1">
                       {featured.title}
                     </h2>
-                    <p className="mt-1 text-xs text-white/80">
+                    {featured.excerpt && (
+                      <p className="mt-1.5 hidden max-w-xl line-clamp-2 text-footnote leading-relaxed text-white/84 sm:block">
+                        {featured.excerpt}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-xs font-medium tabular-nums text-white/82">
                       {featured.author_name || "Redaksi"}
                       {featured.published_at && (
                         <>
@@ -169,10 +174,10 @@ export default async function BlogListPage({
             </MotionLink>
           )}
 
-          <div className="space-y-3">
+          <div className="grid gap-3.5 md:grid-cols-2">
             {rest.map((p, index) => (
               <div key={p.id} {...listReveal(index + 1)}>
-                <PostRow post={p} />
+                <PostRow post={p} layout={rest.length >= 2 ? "feature" : "row"} />
               </div>
             ))}
           </div>

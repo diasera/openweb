@@ -6,5 +6,9 @@ import { Card } from "@/components/ui/card";
  * Buat Pin dan gerbang Auth admin.
  */
 export function MenuGroup({ children }: { children: ReactNode }) {
-  return <Card className="divide-border divide-y overflow-hidden">{children}</Card>;
+  return (
+    <Card className="divide-y divide-white/40 overflow-hidden dark:divide-white/10">
+      {children}
+    </Card>
+  );
 }

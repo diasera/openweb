@@ -83,21 +83,23 @@ export function MemberHero({
               <span
                 className={cn(
                   "rounded-full px-3 py-1 text-caption1 font-semibold",
-                  member.is_pengurus ? "gloss bg-primary text-primary-foreground" : "bg-surface-2",
+                  member.is_pengurus
+                    ? "gloss bg-primary text-primary-foreground"
+                    : "glass-pill-subtle text-foreground",
                 )}
               >
                 {role}
               </span>
             )}
             {member.nim && (
-              <span className="border-border inline-flex items-center gap-1 rounded-full border py-0.5 pl-3 pr-1 font-mono text-caption1 text-muted">
+              <span className="glass-pill-subtle inline-flex items-center gap-1 rounded-full py-0.5 pl-3 pr-1 font-mono text-caption1 text-muted">
                 <span>{member.nim}</span>
                 <CopyButton
                   value={member.nim}
                   size="xs"
                   label={`Salin ${labels.memberIdentifier}`}
                   successMessage={`${labels.memberIdentifier} disalin`}
-                  className="size-6 bg-transparent hover:bg-surface-2"
+                  className="size-6 border-0 bg-transparent shadow-none"
                 />
               </span>
             )}
@@ -116,13 +118,13 @@ export function MemberHero({
           {stats.map((stat, index) => (
             <div
               key={stat.label}
-              className="bg-surface-2/70 border-border/60 motion-blur-in flex flex-col-reverse justify-center rounded-2xl border px-2 py-3"
+              className="glass-well motion-blur-in flex flex-col-reverse justify-center rounded-2xl px-2 py-3"
               style={blurDelay(280 + index * 70)}
             >
               <dt className="text-muted text-caption1 font-medium">{stat.label}</dt>
               <dd
                 className={cn(
-                  "font-display font-bold",
+                  "font-display font-bold tabular-nums",
                   stat.small ? "text-primary-readable text-footnote" : "text-title2",
                 )}
               >

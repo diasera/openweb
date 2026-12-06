@@ -36,7 +36,7 @@ export function PostRow({
           name={`post-cover-${post.slug}`}
           enabled={enableMorph && Boolean(post.cover_image_url)}
         >
-          <div className="bg-surface-2 relative aspect-16/9 w-full overflow-hidden">
+          <div className="bg-surface-2 relative aspect-16/9 w-full overflow-hidden ring-1 ring-inset ring-black/8 dark:ring-white/12">
             {post.cover_image_url ? (
               <Image
                 src={post.cover_image_url}
@@ -70,7 +70,7 @@ export function PostRow({
               </p>
             )}
           </div>
-          <div className="text-muted border-border/60 mt-4 flex items-center justify-between gap-2 border-t pt-3 text-caption1">
+          <div className="text-muted mt-4 flex items-center justify-between gap-2 border-t border-white/40 pt-3 text-caption1 tabular-nums dark:border-white/10">
             <span className="truncate">
               {post.author_name || "Redaksi"} · {post.reading_minutes} mnt baca
             </span>
@@ -87,13 +87,16 @@ export function PostRow({
   return (
     <MotionLink
       href={`/blog/${post.slug}`}
-      className={cardClass("interactive", cn("group flex items-center gap-3.5 p-3.5", className))}
+      className={cardClass(
+        "interactive",
+        cn("group flex min-h-24 items-center gap-3.5 p-3.5", className),
+      )}
     >
       <SharedMorph
         name={`post-cover-${post.slug}`}
         enabled={enableMorph && Boolean(post.cover_image_url)}
       >
-        <div className="bg-surface-2 relative h-20 w-20 shrink-0 overflow-hidden rounded-xl sm:h-22 sm:w-22">
+        <div className="bg-surface-2 relative h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-inset ring-black/8 dark:ring-white/12 sm:h-22 sm:w-22">
           {post.cover_image_url ? (
             <Image
               src={post.cover_image_url}
@@ -124,7 +127,7 @@ export function PostRow({
             {post.excerpt}
           </p>
         )}
-        <p className="text-muted mt-1.5 text-caption2">
+        <p className="text-muted mt-1.5 text-caption2 tabular-nums">
           {post.author_name || "Redaksi"} · {post.reading_minutes} mnt
         </p>
       </div>

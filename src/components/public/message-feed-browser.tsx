@@ -93,7 +93,7 @@ export function MessageFeedBrowser({
               onClick={() =>
                 setSort((prev) => (prev === "latest" ? "popular" : "latest"))
               }
-              className="bg-surface-2 text-foreground hover:bg-border inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors"
+              className="motion-pressable glass-pill-subtle text-foreground inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors"
             >
               <ArrowUpDown className="size-3.5" aria-hidden="true" />
               {sort === "popular" ? "Terpopuler" : "Terbaru"}

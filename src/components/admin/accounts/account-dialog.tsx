@@ -28,7 +28,7 @@ export function AccountDialog({ name }: { name: string }) {
             "group flex w-full items-center gap-3 p-4 text-left",
           )}
         >
-          <span className="bg-surface-2 text-foreground grid size-10 place-items-center rounded-xl">
+          <span className="glass-well text-foreground grid size-10 place-items-center rounded-xl">
             <UserRoundCog className="size-5" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">

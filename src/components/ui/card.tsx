@@ -15,11 +15,10 @@ import { cn } from "@/lib/utils/cn";
 type Variant = "flat" | "elevated" | "interactive";
 
 const VARIANTS: Record<Variant, string> = {
-  flat: "border border-border bg-surface",
-  elevated: "border border-border bg-surface shadow-soft",
+  flat: "border border-white/55 bg-white/42 backdrop-blur-sm dark:border-white/10 dark:bg-white/5",
+  elevated: "glass-card",
   // relative: wadah pantulan cahaya (::after) tilt 3D di motion.css.
-  interactive:
-    "motion-card relative border border-border bg-surface shadow-soft active:shadow-soft",
+  interactive: "motion-card glass-card relative active:shadow-soft",
 };
 
 export interface CardProps extends ComponentPropsWithRef<"div"> {

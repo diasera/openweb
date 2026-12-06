@@ -61,8 +61,8 @@ export function MemberBrowser({
         placeholder={`Cari ${labels.memberSingular}, peran, atau ${labels.memberIdentifier.toLocaleLowerCase()}…`}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="min-w-56 flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-44 flex-1">
           <Segmented
             value={filter}
             onChange={setFilter}
@@ -77,35 +77,36 @@ export function MemberBrowser({
         <div
           role="group"
           aria-label="Mode tampilan anggota"
-          className="bg-surface-2 inline-flex shrink-0 items-center rounded-full p-1"
+          className="liquid-pill-track inline-flex shrink-0 items-center rounded-full p-1"
         >
           <button
             type="button"
             aria-pressed={viewMode === "directory"}
             onClick={() => setViewMode("directory")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-caption1 font-semibold transition-colors",
               viewMode === "directory"
-                ? "bg-surface text-foreground shadow-2xs"
+                ? "liquid-pill-thumb text-foreground"
                 : "text-muted hover:text-foreground",
             )}
           >
             <LayoutGrid className="size-3.5" aria-hidden="true" />
-            Direktori
+            <span>Direktori</span>
           </button>
           <button
             type="button"
             aria-pressed={viewMode === "yearbook"}
             onClick={() => setViewMode("yearbook")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-caption1 font-semibold transition-colors",
               viewMode === "yearbook"
-                ? "bg-surface text-foreground shadow-2xs"
+                ? "liquid-pill-thumb text-foreground"
                 : "text-muted hover:text-foreground",
             )}
           >
             <BookOpen className="size-3.5" aria-hidden="true" />
-            Buku Angkatan
+            <span className="sm:hidden">Buku</span>
+            <span className="hidden sm:inline">Buku Angkatan</span>
           </button>
         </div>
       </div>

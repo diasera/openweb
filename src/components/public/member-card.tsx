@@ -38,7 +38,7 @@ export function MemberCard({
         </span>
       </SharedMorph>
       <div className="min-w-0 w-full">
-        <p className="font-display truncate font-bold leading-tight">{member.name}</p>
+        <p className="font-display line-clamp-2 font-bold leading-snug break-words">{member.name}</p>
         {member.nim && (
           <p className="text-muted mt-0.5 truncate text-xs tabular-nums">{member.nim}</p>
         )}

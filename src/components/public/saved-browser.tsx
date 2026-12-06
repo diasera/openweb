@@ -354,7 +354,7 @@ export function SavedBrowser() {
               onClick={() =>
                 setSort((prev) => (prev === "newest" ? "oldest" : "newest"))
               }
-              className="bg-surface-2 text-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+              className="motion-pressable glass-pill-subtle text-muted hover:text-foreground inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
             >
               <ArrowUpDown className="size-3.5" aria-hidden="true" />
               {sort === "newest" ? "Terbaru disimpan" : "Terlama disimpan"}
@@ -364,7 +364,7 @@ export function SavedBrowser() {
               <button
                 type="button"
                 onClick={() => setSlideshowOpen(true)}
-                className="bg-surface-2 text-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+                className="motion-pressable glass-pill-subtle text-muted hover:text-foreground inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
               >
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
                 Slideshow
@@ -392,7 +392,7 @@ export function SavedBrowser() {
               type="button"
               onClick={() => importInputRef.current?.click()}
               title="Impor cadangan JSON"
-              className="bg-surface-2 text-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+              className="motion-pressable glass-pill-subtle text-muted hover:text-foreground inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
             >
               <Upload className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Impor</span>
@@ -401,7 +401,7 @@ export function SavedBrowser() {
               type="button"
               onClick={handleExport}
               title="Unduh cadangan JSON"
-              className="bg-surface-2 text-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+              className="motion-pressable glass-pill-subtle text-muted hover:text-foreground inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
             >
               <Download className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Ekspor</span>
@@ -410,7 +410,7 @@ export function SavedBrowser() {
               type="button"
               onClick={() => setConfirmClearOpen(true)}
               title="Kosongkan koleksi tersimpan"
-              className="bg-surface-2 text-danger hover:bg-tone-red/12 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+              className="motion-pressable glass-pill-subtle text-danger hover:bg-tone-red/12 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
             >
               <Trash2 className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Kosongkan</span>

@@ -168,7 +168,7 @@ export function HomeSection({
             <div
               role="group"
               aria-label="Ukuran layar pratinjau hero"
-              className="bg-surface-2 inline-flex items-center rounded-full p-0.5"
+              className="liquid-pill-track inline-flex items-center rounded-full p-0.5"
             >
               <button
                 type="button"
@@ -177,7 +177,7 @@ export function HomeSection({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption2 font-semibold transition-colors",
                   previewViewport === "desktop"
-                    ? "bg-surface text-foreground shadow-2xs"
+                    ? "liquid-pill-thumb text-foreground"
                     : "text-muted hover:text-foreground",
                 )}
               >
@@ -191,7 +191,7 @@ export function HomeSection({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption2 font-semibold transition-colors",
                   previewViewport === "mobile"
-                    ? "bg-surface text-foreground shadow-2xs"
+                    ? "liquid-pill-thumb text-foreground"
                     : "text-muted hover:text-foreground",
                 )}
               >

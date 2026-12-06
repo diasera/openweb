@@ -19,6 +19,7 @@ import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
 import { ToastProvider } from "@/components/ui/toast";
+import { LiquidGlassDefs } from "@/components/ui/liquid-glass-defs";
 import type {
   IslandAnnouncement,
   IslandEvent,
@@ -217,6 +218,7 @@ export function AppChromeProvider({
 
   return (
     <DynamicIslandContext value={context}>
+      <LiquidGlassDefs />
       <ToastProvider showNotice={showNotice} dismissNotice={dismissNotice}>
         {visible && (
           <DynamicIslandViewport

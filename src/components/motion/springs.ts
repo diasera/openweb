@@ -33,6 +33,35 @@ export const SPRING_SHEET: Transition = {
   mass: 0.92,
 };
 
+/**
+ * Kalibrasi Apple iOS 26 Presisi (Pola Sarang Laba-Laba):
+ * - JELLY: pantulan elastis cubitan/tarikan kaca (~440ms, 2 pantulan organik tajam).
+ * - TRAVEL: lintasan tetesan kaca berpindah antar menu/segmen.
+ * - LIFT: pembesaran pop-out & pendaratan tetesan pembesar (magnifying droplet).
+ */
+export const SPRING_LIQUID_JELLY = {
+  stiffness: 360,
+  damping: 18,
+  mass: 0.78,
+} as const;
+
+export const SPRING_LIQUID_TRAVEL = {
+  stiffness: 460,
+  damping: 30,
+  mass: 0.7,
+} as const;
+
+export const SPRING_LIQUID_LIFT = {
+  stiffness: 420,
+  damping: 22,
+  mass: 0.66,
+} as const;
+
+export const SPRING_LIQUID_PILL: Transition = {
+  type: "spring",
+  ...SPRING_LIQUID_LIFT,
+};
+
 export const TWEEN_FAST: Transition = {
   duration: 0.16,
   ease: [0.16, 1, 0.3, 1],
@@ -54,4 +83,15 @@ export function projectMomentum(
 export function rubberBand(offset: number, maxStretch = 28): number {
   if (offset >= 0) return offset;
   return -Math.min(maxStretch, Math.sqrt(-offset) * 2.2);
+}
+
+/**
+ * Hambatan elastis dua arah (simetris positif & negatif) dengan turunan mulus
+ * untuk cubitan jeli Liquid Glass pada segala sumbu.
+ */
+export function rubberBandSigned(offset: number, maxStretch = 24): number {
+  if (offset === 0 || maxStretch <= 0) return 0;
+  const sign = offset < 0 ? -1 : 1;
+  const abs = Math.abs(offset);
+  return sign * ((abs * maxStretch) / (abs + maxStretch * 1.45));
 }

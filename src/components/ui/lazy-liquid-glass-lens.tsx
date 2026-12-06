@@ -10,10 +10,18 @@ const DynamicLiquidGlassLens = dynamic(
 /** Lazy wrapper WebGL2 Liquid Glass interaktif untuk Hero (foto maupun tanpa foto). */
 export function LazyLiquidGlassLens({
   imageUrl,
+  hoverOnly = false,
   className,
 }: {
   imageUrl?: string | null;
+  hoverOnly?: boolean;
   className?: string;
 }) {
-  return <DynamicLiquidGlassLens imageUrl={imageUrl} className={className} />;
+  return (
+    <DynamicLiquidGlassLens
+      imageUrl={imageUrl}
+      hoverOnly={hoverOnly}
+      className={className}
+    />
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -8,6 +9,8 @@ import {
   type AnimationEvent,
 } from "react";
 import { usePathname } from "next/navigation";
+import * as m from "motion/react-m";
+import { useLiquidJelly } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
 import type {
   IslandAnnouncement,
@@ -23,6 +26,10 @@ import { ExpandedRouteView } from "./views/expanded-route-view";
 import { MusicIslandView } from "./views/music-island-view";
 import { useUnreadAnnouncement } from "./views/announcement-activity";
 import { useMusic } from "@/components/public/music";
+import {
+  LiquidGlassFilterSvg,
+  useLiquidGlassFilter,
+} from "@/components/ui/liquid-glass-surface";
 import styles from "./dynamic-island.module.css";
 
 type IslandView =
@@ -202,6 +209,40 @@ export function DynamicIslandViewport({
   // terasa sebagai satu permukaan elastis, bukan dua kartu yang bergantian.
   const shellView = phase === "out" ? target : shown;
   const activity = shellView.kind !== "route";
+  const headerRef = useRef<HTMLElement>(null);
+
+  const handlePullCommit = useCallback(
+    (direction: "up" | "down") => {
+      if (direction === "down" && !routeExpanded) {
+        setExpanded({ path: pathname, focusSearch: false });
+      } else if (direction === "up" && routeExpanded) {
+        setExpanded(null);
+      }
+    },
+    [pathname, routeExpanded],
+  );
+
+  // Fisika tetesan air mata penjaga volume (scaleX * scaleY ≈ 1) + pantulan pegas iOS 26 Presisi
+  const islandJelly = useLiquidJelly(headerRef, {
+    axis: "y",
+    allowDown: !routeExpanded,
+    allowUp: routeExpanded,
+    disabled: Boolean(notice || music.expanded),
+    maxShiftY: 22,
+    maxStretchY: 0.16,
+    volumeFactor: 0.84,
+    commitThresholdDownPx: 26,
+    commitThresholdUpPx: 28,
+    ignoreTypingTargets: true,
+    suppressClickMs: 260,
+    onCommitPull: handlePullCommit,
+  });
+
+  // Pembiasan optik Hukum Snell + Fresnel persis mengikuti ukuran & radius aktual header.
+  const islandGlass = useLiquidGlassFilter(headerRef, {
+    variant: activity ? "panel" : "clear",
+    fallbackRadius: activity ? 32 : 28,
+  });
   // Wilayah live selalu terpasang: pembaca layar hanya mengumumkan perubahan
   // isi, bukan region yang baru disisipkan bersamaan dengan kontennya.
   const liveAnnouncement = notice
@@ -211,6 +252,11 @@ export function DynamicIslandViewport({
 
   return (
     <>
+      <LiquidGlassFilterSvg
+        filterId={islandGlass.filterId}
+        maps={islandGlass.maps}
+        variant={islandGlass.variant}
+      />
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {errorNotice ? "" : liveAnnouncement}
       </p>
@@ -221,19 +267,34 @@ export function DynamicIslandViewport({
         <div
           className={styles.backdrop}
           onClick={() => {
+            if (islandJelly.isClickSuppressed()) return;
             if (routeExpanded) collapse();
             if (music.expanded) music.closePlayer();
           }}
           aria-hidden="true"
         />
       )}
-      <div className={styles.slot} style={{ viewTransitionName: "chrome-island" }}>
-        <header
+      {/* Sengaja TANPA view-transition-name pada wrapper agar tidak membentuk
+          CSS Backdrop Root yang mematikan backdrop-filter kaca pada <header>. */}
+      <div className={styles.slot}>
+        <m.header
+          ref={headerRef}
+          style={{
+            ...islandGlass.filterStyle,
+            y: islandJelly.motionValues.y,
+            scaleX: islandJelly.motionValues.scaleX,
+            scaleY: islandJelly.motionValues.scaleY,
+            transformOrigin: islandJelly.transformOrigin,
+          }}
           data-dynamic-island
+          data-liquid-interactive
+          data-pinching={islandJelly.pinching || undefined}
           data-island-phase={phase}
           data-island-view={shellView.kind}
+          {...islandJelly.handlers}
+          onDragStart={(event) => event.preventDefault()}
           className={cn(
-            "glass-material",
+            "glass-material select-none touch-pan-x",
             styles.shell,
             activity ? styles.activity : styles.route,
             shellView.kind === "notice" && styles.noticeActivity,
@@ -275,7 +336,7 @@ export function DynamicIslandViewport({
               Boolean(expanded?.focusSearch),
             )}
           </div>
-        </header>
+        </m.header>
       </div>
     </>
   );

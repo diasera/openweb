@@ -104,10 +104,13 @@ function ThemePreview({
         className="border-border overflow-hidden border"
         style={{ borderRadius: preset.radius.iosLg }}
       >
-        <div className="liquid-gradient grain relative h-20">
-          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-caption2 font-semibold uppercase tracking-wide text-white backdrop-blur">
+        <div className="liquid-gradient grain relative flex h-22 items-end justify-between gap-2 p-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/18 px-2.5 py-1 text-caption2 font-semibold uppercase tracking-wide text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] backdrop-blur-md">
             <Sparkles className="size-3" />
             {preset.label}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/35 bg-white/16 px-2.5 py-1 text-[10px] font-semibold text-white/95 shadow-[inset_0_1px_0_rgb(255_255_255/0.5)] backdrop-blur-md">
+            Liquid Glass
           </span>
         </div>
 
@@ -142,10 +145,17 @@ function ThemePreview({
                 <div
                   className="flex flex-wrap items-center gap-2 border p-3"
                   style={{
-                    backgroundColor: rgbCss(mode.tokens.surface),
-                    borderColor: rgbCss(mode.tokens.border),
+                    backgroundColor:
+                      mode.id === "light"
+                        ? `rgb(${mode.tokens.surface.join(" ")} / 0.72)`
+                        : `rgb(${mode.tokens.surface.join(" ")} / 0.68)`,
+                    borderColor:
+                      mode.id === "light"
+                        ? "rgb(255 255 255 / 0.75)"
+                        : "rgb(255 255 255 / 0.16)",
                     borderRadius: preset.radius.card,
                     boxShadow: mode.tokens.elevationSoft,
+                    backdropFilter: "blur(12px) saturate(180%)",
                   }}
                 >
                   <span
@@ -340,8 +350,8 @@ export function IdentitySection({
                   className={cn(
                     "motion-pressable relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-readable",
                     selected
-                      ? "border-primary/55 bg-primary/6"
-                      : "border-border hover:bg-surface-2/55",
+                      ? "border-primary/55 bg-primary/8"
+                      : "glass-well hover:bg-white/40 dark:hover:bg-white/10",
                   )}
                 >
                   <input
@@ -373,7 +383,9 @@ export function IdentitySection({
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption2 font-semibold",
-                        selected ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted",
+                        selected
+                          ? "bg-primary text-primary-foreground"
+                          : "glass-pill-subtle text-muted border-0 shadow-none",
                       )}
                     >
                       {selected && <Check className="size-3" aria-hidden="true" />}

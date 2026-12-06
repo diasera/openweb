@@ -185,16 +185,12 @@ export function EcosystemArt() {
           rightFill="rgb(var(--primary) / 0.36)"
           stroke="rgb(var(--primary-readable) / 0.6)"
         />
-        <text
-          x="210"
-          y="174"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="rgb(var(--foreground))"
-        >
-          Galeri
-        </text>
+        <g transform="translate(154, 152)">
+          <rect x="-36" y="-12" width="72" height="22" rx="11" fill="rgb(var(--surface) / 0.92)" stroke="rgb(var(--border))" strokeWidth="1" />
+          <text x="0" y="3" textAnchor="middle" fontSize="14" fontWeight="700" fill="rgb(var(--foreground))">
+            Galeri
+          </text>
+        </g>
       </g>
 
       {/* 2. Anggota (kanan atas) */}
@@ -218,16 +214,12 @@ export function EcosystemArt() {
           stroke="rgb(56 189 248)"
           strokeWidth="1.35"
         />
-        <text
-          x="426"
-          y="174"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="rgb(var(--foreground))"
-        >
-          Anggota
-        </text>
+        <g transform="translate(494, 118)">
+          <rect x="-44" y="-12" width="88" height="22" rx="11" fill="rgb(var(--surface) / 0.92)" stroke="rgb(var(--border))" strokeWidth="1" />
+          <text x="0" y="3" textAnchor="middle" fontSize="14" fontWeight="700" fill="rgb(var(--foreground))">
+            Anggota
+          </text>
+        </g>
       </g>
 
       {/* 3. Blog / Artikel (kiri tengah) */}
@@ -243,16 +235,12 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(244 114 182 / 0.85)"
         />
-        <text
-          x="172"
-          y="252"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="rgb(var(--foreground))"
-        >
-          Blog
-        </text>
+        <g transform="translate(114, 232)">
+          <rect x="-32" y="-12" width="64" height="22" rx="11" fill="rgb(var(--surface) / 0.92)" stroke="rgb(var(--border))" strokeWidth="1" />
+          <text x="0" y="3" textAnchor="middle" fontSize="14" fontWeight="700" fill="rgb(var(--foreground))">
+            Blog
+          </text>
+        </g>
       </g>
 
       {/* 4. Agenda (kanan tengah) */}
@@ -268,16 +256,12 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(250 204 21 / 0.85)"
         />
-        <text
-          x="462"
-          y="252"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="rgb(var(--foreground))"
-        >
-          Agenda
-        </text>
+        <g transform="translate(526, 232)">
+          <rect x="-40" y="-12" width="80" height="22" rx="11" fill="rgb(var(--surface) / 0.92)" stroke="rgb(var(--border))" strokeWidth="1" />
+          <text x="0" y="3" textAnchor="middle" fontSize="14" fontWeight="700" fill="rgb(var(--foreground))">
+            Agenda
+          </text>
+        </g>
       </g>
 
       {/* 5. Pesan Anonim & Songfess (kiri bawah) */}
@@ -293,16 +277,12 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(16 185 129 / 0.85)"
         />
-        <text
-          x="254"
-          y="290"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="rgb(var(--foreground))"
-        >
-          Pesan
-        </text>
+        <g transform="translate(226, 304)">
+          <rect x="-36" y="-12" width="72" height="22" rx="11" fill="rgb(var(--surface) / 0.92)" stroke="rgb(var(--border))" strokeWidth="1" />
+          <text x="0" y="3" textAnchor="middle" fontSize="14" fontWeight="700" fill="rgb(var(--foreground))">
+            Pesan
+          </text>
+        </g>
       </g>
 
       {/* 6. Musik & Kilas Balik (kanan bawah) */}
@@ -318,16 +298,12 @@ export function EcosystemArt() {
           rightFill="rgb(var(--border))"
           accent="rgb(168 85 247 / 0.85)"
         />
-        <text
-          x="386"
-          y="290"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="700"
-          fill="rgb(var(--foreground))"
-        >
-          Musik
-        </text>
+        <g transform="translate(414, 304)">
+          <rect x="-36" y="-12" width="72" height="22" rx="11" fill="rgb(var(--surface) / 0.92)" stroke="rgb(var(--border))" strokeWidth="1" />
+          <text x="0" y="3" textAnchor="middle" fontSize="14" fontWeight="700" fill="rgb(var(--foreground))">
+            Musik
+          </text>
+        </g>
       </g>
     </svg>
   );

@@ -20,7 +20,12 @@ export function RelativeTime({
 }) {
   const now = useNow(MINUTE);
   return (
-    <time dateTime={iso} title={formatSiteDate(iso)} className={className}>
+    <time
+      dateTime={iso}
+      title={formatSiteDate(iso)}
+      suppressHydrationWarning
+      className={className}
+    >
       {now === null ? formatSiteDate(iso) : timeAgo(iso, now)}
     </time>
   );

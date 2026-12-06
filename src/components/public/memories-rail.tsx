@@ -1,4 +1,5 @@
 import { MotionLink, staggerDelay } from "@/components/motion";
+import { HorizontalRail } from "@/components/ui/horizontal-rail";
 import { MediaPreview } from "@/components/ui/media-preview";
 import { zonedParts } from "@/lib/utils/time";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
@@ -11,16 +12,21 @@ function yearsAgoLabel(iso: string): string {
 
 /**
  * "Kenangan hari ini": rail horizontal media pada tanggal yang sama tahun-tahun
- * lalu. Kartu 3:4 bertepi pudar, foto memperbesar pelan saat hover.
+ * lalu memakai `HorizontalRail` bersama dengan bingkai optik 1px.
  */
 export function MemoriesRail({ media }: { media: MediaWithSlideCount[] }) {
   return (
-    <div className="motion-horizontal-scroll no-scrollbar edge-fade-x -mx-4 flex scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 lg:-mx-6 lg:scroll-px-6 lg:px-6">
+    <HorizontalRail
+      showArrows={media.length > 3}
+      prevLabel="Geser kenangan ke kiri"
+      nextLabel="Geser kenangan ke kanan"
+      trackClassName="-mx-4 scroll-px-4 gap-3 px-4 pb-1 lg:-mx-6 lg:scroll-px-6 lg:px-6"
+    >
       {media.map((item, index) => (
         <MotionLink
           key={item.id}
           href={`/pin/${item.id}`}
-          className="group animate-rise motion-pressable relative aspect-3/4 w-32 shrink-0 overflow-hidden rounded-pin sm:w-40"
+          className="group animate-rise motion-pressable relative aspect-3/4 w-32 shrink-0 overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 dark:ring-white/12 sm:w-40"
           style={{ animationDelay: staggerDelay(index, 50) }}
         >
           <MediaPreview
@@ -42,6 +48,6 @@ export function MemoriesRail({ media }: { media: MediaWithSlideCount[] }) {
           </div>
         </MotionLink>
       ))}
-    </div>
+    </HorizontalRail>
   );
 }

@@ -121,7 +121,7 @@ export function ImageField({
           {label}
         </label>
         {dimensions && !preparing && (
-          <span className="text-muted rounded-full bg-surface-2 px-2 py-0.5 font-mono text-caption2 tabular-nums">
+          <span className="glass-pill-subtle text-muted rounded-full px-2 py-0.5 font-mono text-caption2 tabular-nums">
             {dimensions.width} × {dimensions.height}
           </span>
         )}
@@ -131,7 +131,7 @@ export function ImageField({
         {...dropHandlers}
         className={cn(
           "group/image relative overflow-hidden rounded-2xl border transition-[border-color,box-shadow]",
-          previewUrl ? "border-border bg-surface-2" : "border-border border-dashed bg-surface-2/60",
+          previewUrl ? "glass-well" : "glass-well border-dashed",
           dragging && "border-primary ring-primary/25 ring-4",
           "has-[input[type=file]:focus-visible]:ring-primary-readable/60 has-[input[type=file]:focus-visible]:ring-2",
           wide ? "w-full" : "w-full max-w-56",
@@ -188,7 +188,7 @@ export function ImageField({
               busy && "pointer-events-none",
             )}
           >
-            <span className="bg-surface shadow-soft grid size-10 place-items-center rounded-2xl">
+            <span className="glass-card grid size-11 place-items-center rounded-2xl">
               <ImagePlus className="size-5" aria-hidden="true" />
             </span>
             <span className="text-caption1 font-semibold">

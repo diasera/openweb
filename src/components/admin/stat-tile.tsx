@@ -33,8 +33,8 @@ export function StatTile({
   const body = (
     <>
       <div className="relative flex items-start justify-between gap-2">
-        <span className={cn("gloss grid size-9 place-items-center rounded-xl", plate)} aria-hidden="true">
-          <Icon className="size-4.5" strokeWidth={2.2} />
+        <span className={cn("gloss grid size-10 place-items-center rounded-xl", plate)} aria-hidden="true">
+          <Icon className="size-5" strokeWidth={2.2} />
         </span>
         {urgent ? (
           <span className="text-primary-readable flex items-center gap-1.5 text-caption2 font-semibold">
@@ -50,11 +50,11 @@ export function StatTile({
           )
         )}
       </div>
-      <p className="font-display relative mt-4 text-title1 font-bold leading-none tracking-tight sm:text-[2rem]">
+      <p className="font-display relative mt-4 text-title1 font-bold leading-none tracking-tight tabular-nums sm:text-[2rem]">
         <CountUp value={value} />
       </p>
-      <p className="relative mt-1.5 text-footnote font-semibold">{label}</p>
-      {hint && <p className="text-muted relative mt-0.5 truncate text-caption1">{hint}</p>}
+      <p className="relative mt-1.5 text-subhead font-semibold">{label}</p>
+      {hint && <p className="text-muted relative mt-0.5 truncate text-caption1 tabular-nums">{hint}</p>}
     </>
   );
 

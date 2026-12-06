@@ -20,7 +20,7 @@ export function SearchInput({
 }) {
   const inputId = useId();
   return (
-    <div className={fieldClass("within", "flex h-11 items-center gap-2 rounded-2xl px-3.5")}>
+    <div className={fieldClass("within", "flex h-11 items-center gap-2 rounded-full px-4")}>
       <Search className="text-muted size-4.5 shrink-0" aria-hidden="true" />
       <input
         id={inputId}

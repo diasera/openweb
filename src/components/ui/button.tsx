@@ -17,16 +17,17 @@ type Variant =
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "gloss bg-primary text-primary-foreground hover:opacity-90",
-  // Tombol abu ala iOS (gray bordered): aksi/tautan sekunder berbentuk pil.
-  secondary: "bg-surface-2 text-foreground hover:bg-border",
-  dark: "bg-foreground text-bg hover:opacity-90",
-  outline: "bg-surface text-foreground border border-border hover:bg-surface-2",
-  ghost: "text-foreground hover:bg-surface-2",
+  primary: "gloss bg-primary text-primary-foreground hover:brightness-105",
+  // Tombol sekunder & outline memakai Liquid Glass bening dengan rim Fresnel.
+  secondary: "glass-button text-foreground",
+  dark: "bg-foreground text-bg shadow-soft hover:opacity-90",
+  outline: "glass-button text-foreground",
+  ghost: "text-foreground hover:bg-foreground/6",
   // Kaca adaptif tema (bukan putih hardcoded) supaya bagus di light & dark.
   glass: "glass-button text-foreground",
-  // Aksi destruktif ala iOS: teks merah di atas tint, terbaca di light & dark.
-  danger: "bg-danger/12 text-danger hover:bg-danger/18",
+  // Aksi destruktif ala iOS: teks merah di atas kaca tint merah.
+  danger:
+    "border border-danger/25 bg-danger/12 text-danger backdrop-blur-md hover:bg-danger/20",
 };
 
 const SIZES: Record<Size, string> = {

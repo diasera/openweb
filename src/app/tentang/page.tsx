@@ -82,10 +82,18 @@ export default async function TentangPage() {
   const coreGroupLabel = toDisplayLabel(labels.memberCoreGroup, settings.locale);
   const descClean = settings.description?.trim() ?? "";
   const taglineClean = settings.tagline?.trim() ?? "";
+  const descLower = descClean.toLowerCase();
+  const taglineLower = taglineClean.toLowerCase();
+  const sharedPrefix =
+    descClean.length >= 16 &&
+    taglineClean.length >= 16 &&
+    descLower.slice(0, 16) === taglineLower.slice(0, 16);
   const showDistinctTagline =
     Boolean(taglineClean) &&
-    taglineClean.toLowerCase() !== descClean.toLowerCase() &&
-    !descClean.toLowerCase().includes(taglineClean.toLowerCase());
+    taglineLower !== descLower &&
+    !descLower.includes(taglineLower) &&
+    !taglineLower.includes(descLower) &&
+    !sharedPrefix;
   const socialLinks = SOCIAL_NETWORKS.flatMap((network) => {
     const url = settings.social?.[network.key];
     return url ? [{ ...network, url }] : [];
@@ -221,7 +229,7 @@ export default async function TentangPage() {
           <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3">
             <MotionLink
               href="/buat"
-              className="border-border/70 bg-surface-2/45 hover:bg-surface-2 rounded-2xl border p-3.5 transition-colors"
+              className="motion-pressable glass-well rounded-2xl p-3.5 transition-colors hover:bg-white/40 dark:hover:bg-white/10"
             >
               <p className="font-display text-sm font-bold">Kirim Pin Galeri</p>
               <p className="text-muted mt-0.5 text-xs leading-relaxed">
@@ -230,7 +238,7 @@ export default async function TentangPage() {
             </MotionLink>
             <MotionLink
               href="/pesan"
-              className="border-border/70 bg-surface-2/45 hover:bg-surface-2 rounded-2xl border p-3.5 transition-colors"
+              className="motion-pressable glass-well rounded-2xl p-3.5 transition-colors hover:bg-white/40 dark:hover:bg-white/10"
             >
               <p className="font-display text-sm font-bold">Tulis Pesan &amp; Songfess</p>
               <p className="text-muted mt-0.5 text-xs leading-relaxed">
@@ -239,7 +247,7 @@ export default async function TentangPage() {
             </MotionLink>
             <MotionLink
               href="/kilas-balik"
-              className="border-border/70 bg-surface-2/45 hover:bg-surface-2 rounded-2xl border p-3.5 transition-colors"
+              className="motion-pressable glass-well rounded-2xl p-3.5 transition-colors hover:bg-white/40 dark:hover:bg-white/10"
             >
               <p className="font-display text-sm font-bold">Jelajahi Kilas Balik</p>
               <p className="text-muted mt-0.5 text-xs leading-relaxed">
@@ -259,7 +267,7 @@ export default async function TentangPage() {
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:bg-surface-2/60 -mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors"
+                  className="-mx-2 flex min-h-14 items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-foreground/[0.05] dark:hover:bg-white/[0.06]"
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <ContactIcon icon={<AtSign className="h-4 w-4" />} />
@@ -352,7 +360,7 @@ export default async function TentangPage() {
 
 function ContactIcon({ icon }: { icon: React.ReactNode }) {
   return (
-    <span className="bg-surface-2 text-muted grid h-9 w-9 shrink-0 place-items-center rounded-xl">
+    <span className="glass-well text-muted grid size-10 shrink-0 place-items-center rounded-xl">
       {icon}
     </span>
   );

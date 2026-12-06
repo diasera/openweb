@@ -28,7 +28,7 @@ export function GroupedField({
   children: ReactNode;
 }) {
   return (
-    <div className="focus-within:bg-surface-2/40 px-4 py-3 transition-colors">
+    <div className="px-4 py-3.5 transition-colors focus-within:bg-foreground/[0.035] dark:focus-within:bg-white/[0.045]">
       <div className="mb-1 flex items-center justify-between gap-2">
         <label htmlFor={htmlFor} className="text-muted text-caption1 font-semibold">
           {label}

@@ -201,7 +201,7 @@ export function MemberPassModal({
             </div>
 
             {/* Sisi Belakang: QR Code Offline */}
-            <div className="holo-card-face holo-card-face-back bg-surface border-border relative flex flex-col items-center justify-between overflow-hidden rounded-[1.75rem] border p-5 text-center shadow-xl">
+            <div className="holo-card-face holo-card-face-back glass-card relative flex flex-col items-center justify-between overflow-hidden rounded-[1.75rem] p-5 text-center shadow-xl">
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="text-muted truncate text-[0.65rem] font-bold tracking-[0.18em] uppercase">
                   {siteName}
@@ -344,7 +344,7 @@ export function MemberAvatarZoom({
         {children}
         <span
           aria-hidden="true"
-          className="bg-surface/90 border-border text-foreground absolute bottom-1 right-1 grid size-7 place-items-center rounded-full border opacity-0 shadow-sm backdrop-blur-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="glass-button text-foreground absolute bottom-1 right-1 grid size-7 place-items-center rounded-full opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           <ZoomIn className="size-3.5" />
         </span>

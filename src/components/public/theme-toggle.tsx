@@ -24,7 +24,10 @@ function isDarkTheme() {
 }
 
 type DocumentWithTransition = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+  startViewTransition?: (update: () => void) => {
+    ready?: Promise<void>;
+    finished: Promise<void>;
+  };
 };
 
 /** Tombol ganti tema terang/gelap dengan transisi radial dari titik klik. */
@@ -42,7 +45,11 @@ export function ThemeToggle({ className }: { className?: string }) {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     const doc = document as DocumentWithTransition;
-    if (reduceMotion || typeof doc.startViewTransition !== "function") {
+    if (
+      reduceMotion ||
+      doc.visibilityState !== "visible" ||
+      typeof doc.startViewTransition !== "function"
+    ) {
       apply();
       return;
     }
@@ -60,10 +67,18 @@ export function ThemeToggle({ className }: { className?: string }) {
     root.style.setProperty("--theme-r", `${Math.ceil(maxRadius)}px`);
     root.setAttribute("data-theme-transition", "1");
 
-    const transition = doc.startViewTransition(apply);
-    void transition.finished.finally(() => {
+    try {
+      const transition = doc.startViewTransition(apply);
+      void transition.ready?.catch(() => {});
+      void transition.finished
+        .catch(() => {})
+        .finally(() => {
+          root.removeAttribute("data-theme-transition");
+        });
+    } catch {
+      apply();
       root.removeAttribute("data-theme-transition");
-    });
+    }
   }
 
   return (

@@ -13,12 +13,17 @@ import { AnimatePresence, animate, useMotionValue, useTransform } from "motion/r
 import * as m from "motion/react-m";
 import { X } from "lucide-react";
 import {
+  SPRING_LIQUID_PILL,
   SPRING_SHEET,
   TWEEN_FAST,
   projectMomentum,
   rubberBand,
 } from "@/components/motion";
 import { IconButton } from "@/components/ui/icon-button";
+import {
+  LiquidGlassFilterSvg,
+  useLiquidGlassFilter,
+} from "@/components/ui/liquid-glass-surface";
 
 const DISMISS_DISTANCE_PX = 110;
 const DISMISS_PROJECTED_PX = 135;
@@ -98,6 +103,13 @@ function NativeModalDialog({
   const pressedOutsideRef = useRef(false);
   const dragY = useMotionValue(0);
   const backdropDragOpacity = useTransform(dragY, [0, 340], [1, 0.22]);
+  // Cubitan jeli penjaga volume halus saat sheet ditarik melampaui batas atasnya
+  const sheetScaleY = useTransform(dragY, [-28, 0, 180], [1.038, 1, 0.976]);
+  const sheetScaleX = useTransform(dragY, [-28, 0, 180], [0.97, 1, 1.015]);
+  const sheetGlass = useLiquidGlassFilter(sheetRef, {
+    variant: "panel",
+    fallbackRadius: 28,
+  });
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -195,12 +207,18 @@ function NativeModalDialog({
       // Pertahankan posisi dragY saat exit agar sheet meluncur kontinu tanpa snap-back.
       onClose();
     } else {
-      void animate(dragY, 0, SPRING_SHEET);
+      void animate(dragY, 0, dy < 0 ? SPRING_LIQUID_PILL : SPRING_SHEET);
     }
   }
 
   return (
-    <dialog
+    <>
+      <LiquidGlassFilterSvg
+        filterId={sheetGlass.filterId}
+        maps={sheetGlass.maps}
+        variant={sheetGlass.variant}
+      />
+      <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
       onCancel={(event) => {
@@ -222,11 +240,17 @@ function NativeModalDialog({
       />
       <m.div
         ref={sheetRef}
-        initial={{ opacity: 0, y: 28, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 40, scale: 0.98 }}
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 42 }}
         transition={SPRING_SHEET}
-        style={{ y: dragY }}
+        style={{
+          y: dragY,
+          scaleX: sheetScaleX,
+          scaleY: sheetScaleY,
+          transformOrigin: "50% 100%",
+          ...sheetGlass.filterStyle,
+        }}
         className="sheet-panel rounded-t-ios-lg sm:rounded-ios-lg relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden"
       >
         <header
@@ -234,11 +258,11 @@ function NativeModalDialog({
           onPointerMove={onHeaderPointerMove}
           onPointerUp={onHeaderPointerEnd}
           onPointerCancel={onHeaderPointerEnd}
-          className="border-border shrink-0 touch-none select-none border-b px-5 pb-3.5 pt-2 sm:py-3.5"
+          className="shrink-0 touch-none select-none border-b border-white/40 px-5 pb-3.5 pt-2 dark:border-white/10 sm:py-3.5"
         >
           <div
             aria-hidden="true"
-            className="bg-foreground/18 mx-auto mb-2 h-1.25 w-9 rounded-full sm:hidden"
+            className="mx-auto mb-2.5 h-1.25 w-10 rounded-full bg-foreground/22 shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:bg-white/28 sm:hidden"
           />
           <div className="flex items-center justify-between gap-3">
             <h2 id={titleId} className="font-display text-lg font-bold">
@@ -254,5 +278,6 @@ function NativeModalDialog({
         </div>
       </m.div>
     </dialog>
+    </>
   );
 }

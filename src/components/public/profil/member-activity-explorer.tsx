@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import * as m from "motion/react-m";
 import { LayoutGrid, List, X } from "lucide-react";
-import { LayoutPill } from "@/components/motion";
+import { useLiquidScrub } from "@/components/motion";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Segmented } from "@/components/ui/segmented";
 import { MemberHeatmap } from "@/components/public/profil/member-heatmap";
@@ -20,10 +21,12 @@ import { cn } from "@/lib/utils/cn";
 
 type ActivityKindFilter = "all" | "media" | "blog";
 
+const VIEW_MODES: readonly MemberTimelineViewMode[] = ["timeline", "grid"];
+
 /**
  * Penjelajah aktivitas anggota terpadu: menyambungkan klik sel pada
  * `MemberHeatmap` ke `MemberTimeline` beserta filter Semua/Media/Artikel dan
- * sakelar tampilan Linimasa/Grid.
+ * sakelar tampilan Linimasa/Grid berbasis `useLiquidScrub` iOS 26 Presisi.
  */
 export function MemberActivityExplorer({
   initialHeatmap,
@@ -36,10 +39,25 @@ export function MemberActivityExplorer({
   memberName: string;
   memberLabel: string;
 }) {
-  const viewSwitchId = useId();
+  const viewTrackRef = useRef<HTMLDivElement>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<ActivityKindFilter>("all");
   const [viewMode, setViewMode] = useState<MemberTimelineViewMode>("timeline");
+
+  const viewIndex = viewMode === "grid" ? 1 : 0;
+  const handleViewCommit = useCallback((index: number) => {
+    const next = VIEW_MODES[index];
+    if (next) setViewMode(next);
+  }, []);
+
+  const viewScrub = useLiquidScrub(viewTrackRef, {
+    activeIndex: viewIndex,
+    itemSelector: "[data-view-index]",
+    onCommit: handleViewCommit,
+    verticalPinch: false,
+    horizontalOverdrag: true,
+    popOutScale: 1.15,
+  });
 
   const filtered = useMemo(() => {
     return items.filter((item) => {
@@ -89,46 +107,97 @@ export function MemberActivityExplorer({
               <span />
             )}
 
-            <div
+            <m.div
+              ref={viewTrackRef}
               role="group"
               aria-label="Mode tampilan jejak aktivitas"
-              className="bg-surface-2 inline-flex shrink-0 items-center rounded-full p-1"
+              data-liquid-interactive
+              data-scrubbing={viewScrub.dragging || undefined}
+              data-lifted={viewScrub.lifted || undefined}
+              {...viewScrub.handlers}
+              style={{
+                x: viewScrub.containerMotion.x,
+                scaleX: viewScrub.containerMotion.scaleX,
+                scaleY: viewScrub.containerMotion.scaleY,
+                transformOrigin: viewScrub.containerOrigin,
+              }}
+              className="liquid-pill-track relative inline-flex shrink-0 touch-pan-y select-none items-center overflow-visible rounded-full p-1"
             >
+              {viewScrub.ready && (
+                <m.span
+                  aria-hidden="true"
+                  data-dragging={viewScrub.dragging ? "true" : "false"}
+                  data-lifted={viewScrub.lifted ? "true" : "false"}
+                  className={cn(
+                    "liquid-pill-thumb pointer-events-none absolute left-0 top-0 rounded-full",
+                    viewScrub.lifted ? "z-20" : "z-0",
+                  )}
+                  style={{
+                    x: viewScrub.motionValues.x,
+                    y: viewScrub.motionValues.y,
+                    width: viewScrub.motionValues.width,
+                    height: viewScrub.motionValues.height,
+                    scaleX: viewScrub.motionValues.scaleX,
+                    scaleY: viewScrub.motionValues.scaleY,
+                  }}
+                />
+              )}
+
               <button
                 type="button"
+                data-view-index={0}
                 aria-pressed={viewMode === "timeline"}
                 onClick={() => setViewMode("timeline")}
                 className={cn(
-                  "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
-                  viewMode === "timeline"
+                  "motion-pressable relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+                  viewScrub.previewIndex === 0
                     ? "text-foreground"
                     : "text-muted hover:text-foreground",
                 )}
               >
-                {viewMode === "timeline" && (
-                  <LayoutPill layoutId={`member-view-${viewSwitchId}`} className="shadow-2xs" />
-                )}
                 <List className="relative z-10 size-3.5" aria-hidden="true" />
                 <span className="relative z-10">Linimasa</span>
               </button>
               <button
                 type="button"
+                data-view-index={1}
                 aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
                 className={cn(
-                  "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
-                  viewMode === "grid"
+                  "motion-pressable relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+                  viewScrub.previewIndex === 1
                     ? "text-foreground"
                     : "text-muted hover:text-foreground",
                 )}
               >
-                {viewMode === "grid" && (
-                  <LayoutPill layoutId={`member-view-${viewSwitchId}`} className="shadow-2xs" />
-                )}
                 <LayoutGrid className="relative z-10 size-3.5" aria-hidden="true" />
                 <span className="relative z-10">Grid</span>
               </button>
-            </div>
+
+              {viewScrub.ready && (
+                <m.div
+                  aria-hidden="true"
+                  style={{ clipPath: viewScrub.loupeClipPath }}
+                  className={cn(
+                    "pointer-events-none absolute inset-0 z-30 inline-flex items-center p-1 transition-opacity duration-150",
+                    viewScrub.lifted ? "opacity-100" : "opacity-0",
+                  )}
+                >
+                  <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold text-foreground">
+                    <span className="inline-flex origin-center scale-[1.1] items-center gap-1.5">
+                      <List className="size-3.5" aria-hidden="true" />
+                      <span>Linimasa</span>
+                    </span>
+                  </span>
+                  <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold text-foreground">
+                    <span className="inline-flex origin-center scale-[1.1] items-center gap-1.5">
+                      <LayoutGrid className="size-3.5" aria-hidden="true" />
+                      <span>Grid</span>
+                    </span>
+                  </span>
+                </m.div>
+              )}
+            </m.div>
           </div>
         )}
 

@@ -53,7 +53,7 @@ function DeviceStatusCard({
     status === "demo"
       ? {
           icon: Info,
-          tone: "text-muted bg-surface-2/80",
+          tone: "text-muted glass-well",
           title: "Mode Demo",
           desc: "Contoh notifikasi komunitas — lonceng push aktif saat proyek terhubung Supabase & VAPID.",
         }
@@ -74,7 +74,7 @@ function DeviceStatusCard({
           : status === "unconfigured" || status === "unsupported"
             ? {
                 icon: Info,
-                tone: "text-muted bg-surface-2/80",
+                tone: "text-muted glass-well",
                 title: "Pengumuman Dalam Aplikasi",
                 desc: "Kabar terbaru tetap tampil di halaman ini dan Dynamic Island.",
               }

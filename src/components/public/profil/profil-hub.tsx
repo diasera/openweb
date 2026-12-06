@@ -109,11 +109,11 @@ export function ProfilHub({
               {statItems.map((item, index) => (
                 <div
                   key={item.label}
-                  className="bg-surface-2/70 border-border/60 motion-blur-in flex flex-col-reverse rounded-2xl border px-2 py-3"
+                  className="glass-well motion-blur-in flex flex-col-reverse rounded-2xl px-2 py-3"
                   style={blurDelay(260 + index * 70)}
                 >
                   <dt className="text-muted truncate text-caption1 font-medium">{item.label}</dt>
-                  <dd className="font-display text-title2 font-bold">
+                  <dd className="font-display text-title2 font-bold tabular-nums">
                     <CountUp value={item.value} />
                   </dd>
                 </div>
@@ -210,8 +210,8 @@ export function ProfilHub({
         <MotionLink
           href={ADMIN_AUTH_PATHS.login}
           className={cardClass(
-            "flat",
-            "group motion-pressable bg-surface/60 flex items-center gap-3 border-dashed p-4 transition-colors hover:bg-surface",
+            "interactive",
+            "group flex min-h-15 items-center gap-3.5 border-dashed p-4",
           )}
         >
           <span className="bg-foreground text-bg grid size-10 place-items-center rounded-xl">

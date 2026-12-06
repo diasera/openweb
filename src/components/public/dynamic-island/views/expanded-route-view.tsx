@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Bell, Search, type LucideIcon } from "lucide-react";
+import { Bell, Search, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/public/theme-toggle";
 import { MusicQuickButton } from "@/components/public/music";
 import { SiteLogo } from "@/components/public/site-logo";
@@ -29,9 +29,10 @@ import {
 import { IslandEventCard } from "./event-activity";
 import styles from "../dynamic-island.module.css";
 
-/** Rute ekstra di luar tab utama; label mengikuti kosakata tab yang sama. */
+/** Rute ekstra di luar tab utama: total 12 tautan (genap 3×4 mobile & 4×3 desktop). */
 const EXTRA_LINKS: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/buat", label: "Buat Pin" },
+  { href: "/anggota", label: "Anggota" },
   { href: "/pesan", label: "Pesan" },
   { href: "/agenda", label: "Agenda" },
   { href: "/album", label: "Album" },
@@ -236,6 +237,14 @@ export function ExpandedRouteView({
           <p className={cn(styles.panelBrand, "font-display truncate")}>{brand.siteName}</p>
           {brand.tagline && <p className={styles.panelTagline}>{brand.tagline}</p>}
         </div>
+        <button
+          type="button"
+          onClick={onNavigate}
+          aria-label="Tutup panel cepat"
+          className={cn(iconButtonClass(), "size-10 shrink-0")}
+        >
+          <X className="size-4.5" aria-hidden="true" />
+        </button>
       </div>
 
       {/* Spotlight: ketik untuk mencari media, artikel, anggota, album, dan agenda. */}

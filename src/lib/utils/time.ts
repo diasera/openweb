@@ -129,8 +129,84 @@ export function calendarDaysBetween(
   );
 }
 
-/** Singkatan zona untuk label, mis. "WIB". */
+const MONTHS_SHORT_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+] as const;
+
+const MONTHS_LONG_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+] as const;
+
+const WEEKDAYS_SHORT_ID = [
+  "Min",
+  "Sen",
+  "Sel",
+  "Rab",
+  "Kam",
+  "Jum",
+  "Sab",
+] as const;
+
+const KNOWN_TIMEZONE_LABELS: Record<string, string> = {
+  "Asia/Jakarta": "WIB",
+  "Asia/Pontianak": "WIB",
+  "Asia/Makassar": "WITA",
+  "Asia/Ujung_Pandang": "WITA",
+  "Asia/Jayapura": "WIT",
+  UTC: "UTC",
+};
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function formatZonedPartsDate(p: ZonedParts, style: SiteDateStyle): string {
+  const monthIdx = Math.max(0, Math.min(11, p.month - 1));
+  if (style === "monthYear") return `${MONTHS_LONG_ID[monthIdx]} ${p.year}`;
+  if (style === "dayMonth") return `${p.day} ${MONTHS_SHORT_ID[monthIdx]}`;
+  return `${p.day} ${MONTHS_SHORT_ID[monthIdx]} ${p.year}`;
+}
+
+function formatZonedWeekdayDate(p: ZonedParts): string {
+  const weekday = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
+  const monthIdx = Math.max(0, Math.min(11, p.month - 1));
+  return `${WEEKDAYS_SHORT_ID[weekday]}, ${p.day} ${MONTHS_SHORT_ID[monthIdx]} ${p.year}`;
+}
+
+function formatZonedClock(p: ZonedParts): string {
+  return `${pad2(p.hour)}.${pad2(p.minute)}`;
+}
+
+/**
+ * Singkatan zona deterministik ("WIB", "WITA", "WIT", "UTC").
+ * Menghindari perbedaan tabel ICU antara Node.js server dan browser klien
+ * (mis. "GMT+7" vs "WIB") yang memicu React hydration mismatch #418.
+ */
 export function timeZoneLabel(timeZone = SITE_TIME_ZONE): string {
+  const known = KNOWN_TIMEZONE_LABELS[timeZone];
+  if (known) return known;
   return (
     new Intl.DateTimeFormat("id-ID", { timeZone, timeZoneName: "short" })
       .formatToParts(new Date())
@@ -138,77 +214,35 @@ export function timeZoneLabel(timeZone = SITE_TIME_ZONE): string {
   );
 }
 
-const dateLabel = new Intl.DateTimeFormat("id-ID", {
-  timeZone: SITE_TIME_ZONE,
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-const timeLabel = new Intl.DateTimeFormat("id-ID", {
-  timeZone: SITE_TIME_ZONE,
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-/** Label jadwal, mis. "Sab, 12 Okt 2026 · 19.00–21.00 WIB". */
+/** Label jadwal deterministik, mis. "Sab, 12 Okt 2026 · 19.00–21.00 WIB". */
 export function formatEventSchedule(startsAt: string, endsAt?: string | null): string {
   const start = new Date(startsAt);
+  const sp = zonedParts(start);
   const zone = timeZoneLabel();
-  if (!endsAt) return `${dateLabel.format(start)} · ${timeLabel.format(start)} ${zone}`;
+  if (!endsAt) return `${formatZonedWeekdayDate(sp)} · ${formatZonedClock(sp)} ${zone}`;
   const end = new Date(endsAt);
+  const ep = zonedParts(end);
   return calendarDaysBetween(start, end) === 0
-    ? `${dateLabel.format(start)} · ${timeLabel.format(start)}–${timeLabel.format(end)} ${zone}`
-    : `${dateLabel.format(start)} ${timeLabel.format(start)} – ${dateLabel.format(end)} ${timeLabel.format(end)} ${zone}`;
+    ? `${formatZonedWeekdayDate(sp)} · ${formatZonedClock(sp)}–${formatZonedClock(ep)} ${zone}`
+    : `${formatZonedWeekdayDate(sp)} ${formatZonedClock(sp)} – ${formatZonedWeekdayDate(ep)} ${formatZonedClock(ep)} ${zone}`;
 }
 
-const monthShort = new Intl.DateTimeFormat("id-ID", {
-  timeZone: SITE_TIME_ZONE,
-  month: "short",
-});
-
-/** Gaya tanggal absolut bersama: satu definisi untuk artikel, profil, dan grafik. */
-const DATE_STYLES = {
-  /** "5 Okt 2026" */
-  medium: { day: "numeric", month: "short", year: "numeric" },
-  /** "Oktober 2026" */
-  monthYear: { month: "long", year: "numeric" },
-  /** "5 Okt" */
-  dayMonth: { day: "numeric", month: "short" },
-} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
-
-export type SiteDateStyle = keyof typeof DATE_STYLES;
-
-const dateFormatters = new Map<string, Intl.DateTimeFormat>();
-
-function dateFormatter(style: SiteDateStyle, timeZone: string) {
-  const key = `${style}:${timeZone}`;
-  let formatter = dateFormatters.get(key);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("id-ID", {
-      ...DATE_STYLES[style],
-      timeZone,
-    });
-    dateFormatters.set(key, formatter);
-  }
-  return formatter;
-}
+export type SiteDateStyle = "medium" | "monthYear" | "dayMonth";
 
 /**
- * Tanggal sebuah instan di zona situs. Server (biasanya UTC) dan browser
- * pengunjung menghasilkan teks yang sama, jadi aman untuk ISR dan hidrasi.
+ * Tanggal sebuah instan di zona situs dengan format deterministik lintas ICU
+ * (Node.js server maupun browser klien menghasilkan teks identik byte-per-byte).
  */
 export function formatSiteDate(
   iso: string,
   style: SiteDateStyle = "medium",
 ): string {
-  return dateFormatter(style, SITE_TIME_ZONE).format(new Date(iso));
+  return formatZonedPartsDate(zonedParts(new Date(iso)), style);
 }
 
 /** Kunci tanggal kalender "YYYY-MM-DD" dari komponen tahun/bulan/hari. */
 export function calendarKey(year: number, month: number, day: number): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${year}-${pad(month)}-${pad(day)}`;
+  return `${year}-${pad2(month)}-${pad2(day)}`;
 }
 
 /** Kunci hari kalender "YYYY-MM-DD" di zona situs (grafik aktivitas, dsb). */
@@ -222,9 +256,10 @@ export function formatCalendarDate(
   key: string,
   style: SiteDateStyle = "medium",
 ): string {
-  const [year, month, day] = key.split("-").map(Number);
-  return dateFormatter(style, "UTC").format(
-    new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1)),
+  const [year = 1970, month = 1, day = 1] = key.split("-").map(Number);
+  return formatZonedPartsDate(
+    { year, month, day, hour: 0, minute: 0, second: 0 },
+    style,
   );
 }
 
@@ -237,10 +272,11 @@ export function formatClock(seconds: number): string {
 
 /** Isi ubin tanggal kalender (hari + bulan singkat) di zona situs. */
 export function eventDateTile(iso: string): { day: string; month: string } {
-  const date = new Date(iso);
+  const p = zonedParts(new Date(iso));
+  const monthIdx = Math.max(0, Math.min(11, p.month - 1));
   return {
-    day: String(zonedParts(date).day),
-    month: monthShort.format(date).replace(".", ""),
+    day: String(p.day),
+    month: MONTHS_SHORT_ID[monthIdx]!,
   };
 }
 

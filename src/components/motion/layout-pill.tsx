@@ -2,12 +2,12 @@
 
 import * as m from "motion/react-m";
 import { cn } from "@/lib/utils/cn";
-import { SPRING_SNAPPY } from "./springs";
+import { SPRING_LIQUID_PILL } from "./springs";
 
 /**
  * Indikator pil bersama berbasis Motion `layoutId` (Pola Sarang Laba-Laba).
- * Dipakai Segmented control, filter galeri, tab profil, Spotlight filter, dan
- * pemilih tahun Kilas Balik agar perpindahan tab terasa kontinu tanpa mengukur DOM manual.
+ * Memakai kalibrasi pegas Apple iOS 26 Presisi (`SPRING_LIQUID_PILL`) agar
+ * setiap perpindahan tab, filter galeri, Spotlight, dan Anatomy terasa seragam.
  */
 export function LayoutPill({
   layoutId,
@@ -20,9 +20,9 @@ export function LayoutPill({
     <m.span
       layoutId={layoutId}
       aria-hidden="true"
-      transition={SPRING_SNAPPY}
+      transition={SPRING_LIQUID_PILL}
       className={cn(
-        "bg-surface pointer-events-none absolute inset-0 -z-0 rounded-full shadow-xs",
+        "liquid-pill-thumb pointer-events-none absolute inset-0 -z-0 rounded-full",
         className,
       )}
     />

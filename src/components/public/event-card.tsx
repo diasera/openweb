@@ -69,7 +69,7 @@ export function EventCard({
           <div className={cn("flex gap-3.5", featured && "sm:gap-4")}>
             <span
               className={cn(
-                "border-border bg-surface shadow-soft w-14 shrink-0 self-start overflow-hidden rounded-2xl border text-center leading-none",
+                "glass-well w-14 shrink-0 self-start overflow-hidden rounded-2xl text-center leading-none",
                 featured && "sm:w-16",
               )}
               aria-hidden="true"
@@ -77,7 +77,9 @@ export function EventCard({
               <span
                 className={cn(
                   "block py-1 text-caption2 font-bold uppercase",
-                  past ? "bg-surface-2 text-muted" : "gloss bg-primary text-primary-foreground",
+                  past
+                    ? "bg-foreground/[0.06] text-muted dark:bg-white/[0.08]"
+                    : "gloss bg-primary text-primary-foreground",
                 )}
               >
                 {tile.month}
@@ -126,13 +128,13 @@ export function EventCard({
         </div>
 
         {!past && featured && (
-          <div className="bg-surface-2/55 border-border/60 shrink-0 rounded-2xl border p-3.5 @min-[46rem]:min-w-[18.5rem] @min-[46rem]:p-4">
+          <div className="liquid-pill-track shrink-0 rounded-2xl p-2.5 @min-[46rem]:min-w-[20rem] @min-[46rem]:p-3.5">
             <EventCountdown event={event} />
           </div>
         )}
       </div>
 
-      <div className="border-border/60 mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
+      <div className="border-border/60 mt-4 flex flex-wrap items-center gap-1.5 border-t pt-3.5 sm:mt-5 sm:gap-2 sm:pt-4">
         {!past && (
           <AddToCalendar
             icsHref={eventIcsPath(event.id)}
@@ -148,7 +150,7 @@ export function EventCard({
         />
         <StoryShareButton
           variant="outlineSm"
-          label="Kartu Story"
+          label="Story"
           spec={{
             kind: "event",
             siteName: new URL(siteUrl).hostname.replace(/^www\./, ""),

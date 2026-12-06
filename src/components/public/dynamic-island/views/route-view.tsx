@@ -1,13 +1,21 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
+import type { Route } from "next";
+import { usePathname, useRouter } from "next/navigation";
+import * as m from "motion/react-m";
 import { Bell, ChevronLeft, Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { ThemeToggle } from "@/components/public/theme-toggle";
 import { MusicQuickButton } from "@/components/public/music";
 import { SiteLogo } from "@/components/public/site-logo";
 import { destinationIcon } from "@/components/public/destination-icons";
-import { LayoutPill, MotionLink, useAppMotion } from "@/components/motion";
+import {
+  MotionLink,
+  SPRING_LIQUID_PILL,
+  useAppMotion,
+  useLiquidScrub,
+} from "@/components/motion";
 import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
 import { eventPhase } from "@/lib/agenda/status";
 import { useNow } from "@/lib/hooks/use-now";
@@ -63,49 +71,159 @@ function ExpandTrigger({
   );
 }
 
-/** Navigasi utama desktop menyatu di tengah Liquid Glass top bar (menggantikan Tab Bar bawah di >=1024px). */
+/**
+ * Navigasi utama desktop menyatu di tengah Liquid Glass top bar (>=1024px):
+ * memakai `useLiquidScrub` bersama sehingga klik maupun drag horizontal meluncurkan
+ * tetesan pembesar (*pop-out magnifying droplet* + clipped loupe) melintasi menu.
+ */
 function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
   const pathname = usePathname();
+  const router = useRouter();
   const activeIndex = getActiveAppTabIndex(pathname);
+  const railRef = useRef<HTMLDivElement>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const handleScrubCommit = useCallback(
+    (index: number) => {
+      const target = DESKTOP_TABS[index];
+      if (!target) return;
+      if (index === activeIndex) {
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+        return;
+      }
+      router.push(target.href as Route);
+    },
+    [activeIndex, router],
+  );
+
+  const scrub = useLiquidScrub(railRef, {
+    activeIndex,
+    itemSelector: "[data-desktop-tab]",
+    onCommit: handleScrubCommit,
+    verticalPinch: false,
+    horizontalOverdrag: true,
+    popOutScale: 1.15,
+  });
 
   return (
     <nav
       aria-label="Navigasi desktop"
       className="hidden items-center gap-0.5 lg:flex"
     >
-      {DESKTOP_TABS.map((tab, index) => {
-        const Icon = tab.icon;
-        const active = activeIndex === index;
-        const label = tab.id === "profile" ? profileLabel : tab.label;
-        return (
-          <MotionLink
-            key={tab.id}
-            href={tab.href}
-            aria-current={active ? "page" : undefined}
+      <m.div
+        ref={railRef}
+        onMouseLeave={() => setHoveredIndex(null)}
+        data-scrubbing={scrub.dragging || undefined}
+        data-lifted={scrub.lifted || undefined}
+        {...scrub.handlers}
+        style={{
+          x: scrub.containerMotion.x,
+          scaleX: scrub.containerMotion.scaleX,
+          scaleY: scrub.containerMotion.scaleY,
+          transformOrigin: scrub.containerOrigin,
+        }}
+        className="relative flex select-none items-center gap-0.5 overflow-visible"
+      >
+        {scrub.ready && (
+          <m.span
+            aria-hidden="true"
+            data-dragging={scrub.dragging ? "true" : "false"}
+            data-lifted={scrub.lifted ? "true" : "false"}
             className={cn(
-              "motion-pressable relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-              active
-                ? "text-foreground"
-                : "text-muted hover:text-foreground",
+              "liquid-pill-thumb pointer-events-none absolute left-0 top-0 rounded-full",
+              scrub.lifted ? "z-20" : "z-0",
+            )}
+            style={{
+              x: scrub.motionValues.x,
+              y: scrub.motionValues.y,
+              width: scrub.motionValues.width,
+              height: scrub.motionValues.height,
+              scaleX: scrub.motionValues.scaleX,
+              scaleY: scrub.motionValues.scaleY,
+            }}
+          />
+        )}
+
+        {DESKTOP_TABS.map((tab, index) => {
+          const Icon = tab.icon;
+          const active = activeIndex === index;
+          const highlighted = !scrub.lifted && scrub.previewIndex === index;
+          const hovered = hoveredIndex === index && !active && !scrub.dragging;
+          const label = tab.id === "profile" ? profileLabel : tab.label;
+          return (
+            <MotionLink
+              key={tab.id}
+              href={tab.href}
+              draggable={false}
+              data-desktop-tab={index}
+              aria-current={active ? "page" : undefined}
+              onMouseEnter={() => setHoveredIndex(index)}
+              onFocus={() => setHoveredIndex(index)}
+              onBlur={() => setHoveredIndex(null)}
+              className={cn(
+                "motion-pressable relative z-10 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                highlighted
+                  ? "text-foreground"
+                  : "text-muted hover:text-foreground",
+              )}
+            >
+              {hovered && (
+                <m.span
+                  layoutId="desktop-nav-hover"
+                  aria-hidden="true"
+                  transition={SPRING_LIQUID_PILL}
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-foreground/[0.06] ring-1 ring-inset ring-white/40 dark:bg-white/[0.08] dark:ring-white/15"
+                />
+              )}
+              <Icon
+                className={cn(
+                  "relative z-10 size-4 transition-transform duration-200",
+                  highlighted ? "text-primary-readable" : "opacity-80",
+                  hovered && "scale-110",
+                )}
+                aria-hidden="true"
+              />
+              <span className="relative z-10">{label}</span>
+            </MotionLink>
+          );
+        })}
+
+        {/* Lensa pembesar lintas-browser saat tetesan desktop sedang meluncur/digeser */}
+        {scrub.ready && (
+          <m.div
+            aria-hidden="true"
+            style={{ clipPath: scrub.loupeClipPath }}
+            className={cn(
+              "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 transition-opacity duration-150",
+              scrub.lifted ? "opacity-100" : "opacity-0",
             )}
           >
-            {active && (
-              <LayoutPill
-                layoutId="desktop-nav-pill"
-                className="bg-surface/95 dark:bg-surface-elevated/90 border-border/70 border shadow-2xs"
-              />
-            )}
-            <Icon
-              className={cn(
-                "relative z-10 size-4",
-                active ? "text-primary-readable" : "opacity-80",
-              )}
-              aria-hidden="true"
-            />
-            <span className="relative z-10">{label}</span>
-          </MotionLink>
-        );
-      })}
+            {DESKTOP_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const label = tab.id === "profile" ? profileLabel : tab.label;
+              return (
+                <span
+                  key={`desktop-loupe-${tab.id}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground"
+                >
+                  <span className="inline-flex origin-center scale-[1.1] items-center gap-1.5">
+                    <Icon
+                      className="size-4 text-primary-readable"
+                      strokeWidth={2.3}
+                      aria-hidden="true"
+                    />
+                    <span>{label}</span>
+                  </span>
+                </span>
+              );
+            })}
+          </m.div>
+        )}
+      </m.div>
+
       <MotionLink
         href="/buat"
         className="motion-pressable gloss bg-primary text-primary-foreground ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
@@ -175,8 +293,12 @@ export function RouteView({
           aria-haspopup="dialog"
           aria-keyshortcuts="Control+K Meta+K /"
           title="Cari (Ctrl/⌘ K)"
+          className="xl:flex xl:w-auto xl:items-center xl:gap-1.5 xl:px-3"
         >
-          <Search className="size-4.5" />
+          <Search className="size-4.5 shrink-0" />
+          <kbd className="text-muted hidden font-mono text-[11px] font-semibold leading-none tracking-[0.08em] xl:inline">
+            ⌘K
+          </kbd>
         </IconButton>
         <MotionLink
           href="/notifikasi"
@@ -212,9 +334,7 @@ export function RouteView({
 
         <DesktopNavRail profileLabel={profileLabel} />
 
-        <span className="lg:hidden">
-          {renderLiveChip(<span className={styles.lens} aria-hidden="true" />)}
-        </span>
+        <span className="lg:hidden">{renderLiveChip()}</span>
 
         {renderUtilityButtons()}
       </div>

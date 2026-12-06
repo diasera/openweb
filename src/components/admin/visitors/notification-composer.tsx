@@ -148,7 +148,7 @@ export function NotificationComposer({
                         url: target.url,
                       })
                     }
-                    className="motion-pressable border-border bg-surface hover:bg-surface-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                    className="motion-pressable glass-pill-subtle inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors"
                   >
                     <span className="text-primary-readable font-bold">
                       {KIND_BADGE[target.kind]}

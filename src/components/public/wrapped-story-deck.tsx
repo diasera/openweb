@@ -283,9 +283,9 @@ function StoryDeckViewport({
           </div>
         </header>
 
-        {/* Konten chapter aktif */}
+        {/* Konten chapter aktif (popLayout mencegah frame kosong saat berganti bab) */}
         <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-6 text-center">
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="popLayout" initial={false}>
             <m.div
               key={activeKey}
               initial={{ opacity: 0, y: 20, scale: 0.96 }}

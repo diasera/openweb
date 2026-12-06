@@ -255,8 +255,8 @@ export function UploadForm() {
                 className={cn(
                   "motion-pressable shrink-0 rounded-full px-4 py-2 text-subhead font-medium transition-colors disabled:opacity-50",
                   category === item
-                    ? "bg-foreground text-bg"
-                    : "bg-surface border-border text-muted hover:text-foreground border",
+                    ? "gloss bg-primary text-primary-foreground"
+                    : "glass-pill-subtle text-muted hover:text-foreground",
                 )}
               >
                 {item}

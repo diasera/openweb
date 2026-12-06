@@ -9,6 +9,7 @@ import { MusicBars } from "@/components/public/music/music-bars";
 import type { PublicMessage } from "@/lib/data";
 import { parseSongfessContent } from "@/lib/messages/songfess";
 import { pastelTint } from "@/lib/utils/color";
+import { cn } from "@/lib/utils/cn";
 import { formatSiteDate } from "@/lib/utils/time";
 import { MessageLike } from "./message-like";
 import { StoryShareButton } from "./story-share-button";
@@ -17,7 +18,14 @@ import { StoryShareButton } from "./story-share-button";
  * Kartu pesan anonim. Mendukung tint adaptif tema, pemutar langsung kapsul
  * Songfess ke Dynamic Island, tombol suka, dan ekspor Kartu Story 9:16.
  */
-export function MessageCard({ message }: { message: PublicMessage }) {
+export function MessageCard({
+  message,
+  compact = false,
+}: {
+  message: PublicMessage;
+  /** Mode ringkas untuk rail horizontal Beranda agar tinggi seragam & anti-spam. */
+  compact?: boolean;
+}) {
   const music = useMusic();
   const { toast } = useToast();
   const parsed = parseSongfessContent(message.content);
@@ -46,10 +54,19 @@ export function MessageCard({ message }: { message: PublicMessage }) {
   return (
     <Card
       variant="elevated"
-      className="p-4"
+      className={cn(
+        compact
+          ? "flex h-full min-h-[7.5rem] flex-col justify-between p-3.5"
+          : "p-3.5 sm:p-4",
+      )}
       style={{ backgroundColor: pastelTint(message.id) }}
     >
-      <p className="text-foreground text-subhead leading-relaxed whitespace-pre-line wrap-break-word">
+      <p
+        className={cn(
+          "text-foreground leading-relaxed whitespace-pre-line wrap-break-word",
+          compact ? "line-clamp-3 text-footnote" : "text-subhead",
+        )}
+      >
         {parsed.text}
       </p>
 
@@ -62,7 +79,7 @@ export function MessageCard({ message }: { message: PublicMessage }) {
               ? `Jeda lagu ${attachedTrack.title}`
               : `Putar lagu ${attachedTrack.title}`
           }
-          className="motion-pressable border-foreground/10 bg-surface/65 hover:bg-surface/85 mt-2.5 flex w-full items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left backdrop-blur-md transition-colors"
+          className="motion-pressable glass-well mt-2.5 flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-white/40 dark:hover:bg-white/10"
         >
           <span className="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full">
             {isThisTrackPlaying ? (
@@ -87,13 +104,18 @@ export function MessageCard({ message }: { message: PublicMessage }) {
           )}
         </button>
       ) : parsed.trackId ? (
-        <p className="border-foreground/10 bg-surface/50 text-muted mt-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium">
+        <p className="glass-pill-subtle text-muted mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium">
           <Music2 className="size-3 shrink-0" aria-hidden="true" />
           Lagu Songfess sudah tidak tersedia di playlist
         </p>
       ) : null}
 
-      <div className="text-muted mt-3 flex items-center justify-between gap-2 text-caption1">
+      <div
+        className={cn(
+          "text-muted flex items-center justify-between gap-2 text-caption1",
+          compact ? "mt-2.5 pt-1" : "mt-2.5",
+        )}
+      >
         <span className="shrink-0 whitespace-nowrap">
           <RelativeTime iso={message.created_at} />
         </span>

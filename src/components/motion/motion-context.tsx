@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -63,6 +64,23 @@ function restoreScroll(pathname: string, top: number) {
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
   useDepthPointer();
+
+  // Redam penolakan View Transitions API jinak saat tab disembunyikan/dialihkan
+  // (Chromium menambahkan akhiran ". Document hidden" yang kadang lolos dari filter React 19.3).
+  useEffect(() => {
+    function onUnhandledRejection(event: PromiseRejectionEvent) {
+      const reason = event.reason;
+      if (
+        reason instanceof DOMException &&
+        reason.name === "InvalidStateError" &&
+        /Transition was aborted because of invalid state/i.test(reason.message)
+      ) {
+        event.preventDefault();
+      }
+    }
+    window.addEventListener("unhandledrejection", onUnhandledRejection);
+    return () => window.removeEventListener("unhandledrejection", onUnhandledRejection);
+  }, []);
   const pathname = usePathname() || "/";
   const router = useRouter();
   const [motionIntent, setMotionIntent] = useState<MotionIntent>({

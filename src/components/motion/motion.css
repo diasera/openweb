@@ -130,15 +130,15 @@ html:active-view-transition .route-motion {
   .route-motion[data-motion="utility"] { --route-y: 8px; }
 }
 
-/* Tekan cepat, lepas memantul dengan spring seperti tombol iOS. */
+/* Tekan cepat dengan micro-squish penjaga volume, lepas memantul ala iOS 26 Presisi. */
 .motion-pressable {
   transition:
-    transform var(--motion-sheet) var(--motion-spring-snappy),
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
     opacity var(--motion-fast) ease-out;
 }
 
 .motion-pressable:active {
-  transform: scale(0.96);
+  transform: scale3d(1.022, 0.945, 1);
   transition-duration: var(--motion-press), var(--motion-fast);
   transition-timing-function: ease-out;
 }
@@ -197,33 +197,58 @@ html:active-view-transition .route-motion {
     box-shadow: var(--depth-shadow);
   }
 
-  /* Pantulan cahaya mengikuti kursor, seperti permukaan kaca yang dimiringkan. */
-  :is(.motion-card, [data-depth-tilt])::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(
-      circle at calc(50% + var(--depth-px, 0) * 50%) calc(50% + var(--depth-py, 0) * 50%),
-      var(--depth-glare),
-      transparent 60%
-    );
-    opacity: 0;
-    transition: opacity var(--motion-control) ease-out;
-  }
-
-  :is(.motion-card, [data-depth-tilt]):hover::after {
-    opacity: 1;
-  }
-
   .group:hover .motion-media-image {
-    transform: scale(1.025);
+    transform: scale(1.028);
   }
 
   .group:hover .motion-fab-icon {
     transform: scale(1.05);
   }
+}
+
+/* Kilau Fresnel aditif mengikuti kursor laptop DAN sentuhan jari HP (0 re-render React).
+   Memakai overlay (Terang) & plus-lighter (Gelap) agar tepi kaca memantulkan warna di baliknya. */
+:is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after,
+.glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt])::after,
+:is(.glass-button, .floating-action-button, .floating-tabbar, [data-liquid-interactive]):not(.motion-sheen):not(.grain)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    18rem circle at var(--lg-x, 50%) var(--lg-y, 50%),
+    rgb(255 255 255 / 0.44),
+    rgb(255 255 255 / 0.12) 34%,
+    transparent 64%
+  );
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity var(--motion-control) var(--motion-ease-out);
+}
+
+.dark :is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after,
+.dark .glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt])::after,
+.dark :is(.glass-button, .floating-action-button, .floating-tabbar, [data-liquid-interactive]):not(.motion-sheen):not(.grain)::after {
+  background: radial-gradient(
+    18rem circle at var(--lg-x, 50%) var(--lg-y, 50%),
+    rgb(255 255 255 / 0.2),
+    rgb(var(--primary) / 0.12) 36%,
+    transparent 66%
+  );
+  mix-blend-mode: plus-lighter;
+}
+
+:is(
+  .motion-card,
+  [data-depth-tilt],
+  .glass-card,
+  .glass-button,
+  .floating-action-button,
+  .floating-tabbar,
+  [data-liquid-interactive]
+)[data-liquid-lit]:not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after {
+  opacity: 1;
 }
 
 .motion-horizontal-scroll {
@@ -352,25 +377,8 @@ html:active-view-transition .route-motion {
   }
 }
 
-/* Jangkar navigasi kaca persisten (Dynamic Island & Tab Bar): tetap tajam di
- * lapisan teratas tanpa berkedip snapshot ganda atau menghalangi morph foto. */
-::view-transition-group(chrome-island),
-::view-transition-group(chrome-tabbar) {
-  animation: none;
-  z-index: 100;
-}
-
-::view-transition-old(chrome-island),
-::view-transition-old(chrome-tabbar) {
-  display: none;
-}
-
-::view-transition-new(chrome-island),
-::view-transition-new(chrome-tabbar),
-::view-transition-image-pair(chrome-island),
-::view-transition-image-pair(chrome-tabbar) {
-  animation: none;
-}
+/* Chrome (Dynamic Island & Tab Bar) sengaja tidak memakai view-transition-name
+ * agar tidak menciptakan CSS Backdrop Root yang mematikan backdrop-filter kaca. */
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -447,53 +455,218 @@ html[data-theme-transition]::view-transition-new(root) {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
-  border: 1px solid rgb(255 255 255 / 0.9);
+  border: 1px solid rgb(255 255 255 / 0.85);
   border-radius: 9999px;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.72));
+  background: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.64) 0%,
+    rgb(255 255 255 / 0.22) 52%,
+    rgb(255 255 255 / 0.44) 100%
+  );
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255),
-    inset 0 -1px 2px rgb(var(--primary) / 0.14),
-    0 4px 14px -6px rgb(20 20 30 / 0.22);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.98),
+    inset 0 -1.5px 2px rgb(var(--primary) / 0.16),
+    0 4px 14px -4px rgb(16 24 48 / 0.18);
   pointer-events: none;
+  will-change: transform, width, height;
   transition:
-    transform var(--motion-sheet) var(--motion-spring-bouncy),
-    width var(--motion-sheet) var(--motion-spring),
-    opacity var(--motion-fast) ease;
+    background var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out,
+    box-shadow var(--motion-fast) ease-out;
+}
+
+/* Tetesan mengembang keluar kapsul (pop-out optical lens): mahkota Fresnel +
+   dispersi prismatik tepi cyan/rose & selubung kristal agar Clipped Loupe di
+   atasnya bersih tanpa bayangan ganda, bebas artefak nested backdrop-filter. */
+.tab-active-pill[data-lifted="true"],
+.tab-active-pill[data-dragging="true"] {
+  border-color: rgb(255 255 255 / 0.98);
+  background: linear-gradient(
+    148deg,
+    rgb(255 255 255 / 0.96) 0%,
+    rgb(248 250 255 / 0.92) 52%,
+    rgb(255 255 255 / 0.95) 100%
+  );
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 1),
+    inset 0 -2px 3px rgb(var(--primary) / 0.2),
+    -2px 0 10px -2px rgb(56 189 248 / 0.28),
+    2px 0 10px -2px rgb(244 114 182 / 0.24),
+    0 12px 28px -6px rgb(16 24 48 / 0.28);
 }
 
 .dark .tab-active-pill {
-  border-color: rgb(255 255 255 / 0.18);
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.07));
+  border-color: rgb(255 255 255 / 0.3);
+  background: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.24) 0%,
+    rgb(255 255 255 / 0.08) 54%,
+    rgb(255 255 255 / 0.16) 100%
+  );
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.28),
-    inset 0 -1px 2px rgb(var(--primary) / 0.24),
-    0 4px 16px -6px rgb(0 0 0 / 0.55);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.44),
+    inset 0 -1.5px 2px rgb(var(--primary) / 0.3),
+    0 4px 16px -4px rgb(0 0 0 / 0.58);
+}
+
+.dark .tab-active-pill[data-lifted="true"],
+.dark .tab-active-pill[data-dragging="true"] {
+  border-color: rgb(255 255 255 / 0.56);
+  background: linear-gradient(
+    148deg,
+    rgb(56 60 76 / 0.95) 0%,
+    rgb(28 31 42 / 0.94) 54%,
+    rgb(46 50 66 / 0.95) 100%
+  );
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.65),
+    inset 0 -2px 4px rgb(var(--primary) / 0.42),
+    -2px 0 12px -2px rgb(56 189 248 / 0.32),
+    2px 0 12px -2px rgb(244 114 182 / 0.28),
+    0 12px 30px -4px rgb(0 0 0 / 0.76);
+}
+
+/* Lapisan optik pop-out seragam untuk Desktop Nav, Segmented, & grid toggles. */
+.liquid-pill-thumb {
+  will-change: transform, width, height;
+  transition:
+    background var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out,
+    box-shadow var(--motion-fast) ease-out;
+}
+
+.liquid-pill-thumb[data-lifted="true"],
+.liquid-pill-thumb[data-dragging="true"] {
+  border-color: rgb(255 255 255 / 0.96);
+  background: linear-gradient(
+    148deg,
+    rgb(255 255 255 / 0.96) 0%,
+    rgb(248 250 255 / 0.93) 54%,
+    rgb(255 255 255 / 0.95) 100%
+  );
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 1),
+    inset 0 -1.5px 2px rgb(var(--primary) / 0.16),
+    -1.5px 0 8px -2px rgb(56 189 248 / 0.24),
+    1.5px 0 8px -2px rgb(244 114 182 / 0.22),
+    0 10px 24px -6px rgb(16 24 48 / 0.24);
+}
+
+.dark .liquid-pill-thumb[data-lifted="true"],
+.dark .liquid-pill-thumb[data-dragging="true"] {
+  border-color: rgb(255 255 255 / 0.5);
+  background: linear-gradient(
+    148deg,
+    rgb(60 64 80 / 0.96) 0%,
+    rgb(32 35 46 / 0.94) 54%,
+    rgb(50 54 70 / 0.95) 100%
+  );
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 0.58),
+    inset 0 -1.5px 3px rgb(var(--primary) / 0.34),
+    -1.5px 0 10px -2px rgb(56 189 248 / 0.28),
+    1.5px 0 10px -2px rgb(244 114 182 / 0.24),
+    0 10px 26px -4px rgb(0 0 0 / 0.7);
+}
+
+/* Cegah nested backdrop-filter di dalam Dynamic Island yang sudah memiliki
+   filter SVG Snell agar tidak memunculkan kotak gelap di Chromium. */
+[data-dynamic-island] .liquid-pill-thumb {
+  backdrop-filter: none;
+}
+
+/* Kilau tepi Fresnel sedikit meningkat saat kapsul dicubit/ditarik. */
+.floating-tabbar[data-pinching="true"],
+[data-dynamic-island][data-pinching="true"] {
+  border-color: rgb(255 255 255 / 0.92);
+}
+
+.dark .floating-tabbar[data-pinching="true"],
+.dark [data-dynamic-island][data-pinching="true"] {
+  border-color: rgb(255 255 255 / 0.42);
+}
+
+/* Scroll-linked progressive text reveal (inspirasi referensi editorial). */
+@supports (animation-timeline: view()) {
+  .motion-text-reveal {
+    animation: motion-text-brighten linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 42%;
+  }
+
+  @keyframes motion-text-brighten {
+    from {
+      opacity: 0.42;
+      transform: translate3d(0, 8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
 }
 
 .ios-switch {
   transition:
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
     background-color var(--motion-control) var(--motion-ease-out),
     border-color var(--motion-control) var(--motion-ease-out),
     box-shadow var(--motion-control) var(--motion-ease-out);
 }
 
+.ios-switch:is(:active, [data-stretching="true"]) {
+  transform: scale3d(1.045, 0.955, 1);
+  transition-duration: var(--motion-press), var(--motion-control), var(--motion-control), var(--motion-control);
+}
+
 .ios-switch-thumb {
   transform: translate3d(0, 0, 0);
-  transition: transform var(--motion-control) var(--motion-spring);
+  transform-origin: center;
+  transition:
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
+    background var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease;
 }
 
 .ios-switch[data-checked="true"] .ios-switch-thumb {
   transform: translate3d(18px, 0, 0);
 }
 
-.ios-switch:active .ios-switch-thumb {
-  transform: translate3d(2px, 0, 0) scaleX(1.08);
+/* iOS 26 Switch Glass Bulb: knop mengembang keluar batas jalur & berubah
+   menjadi tetesan kaca bening transparan yang membiaskan warna track di baliknya. */
+.ios-switch:is(:active, [data-stretching="true"]) .ios-switch-thumb {
+  transform: translate3d(2px, 0, 0) scale3d(1.36, 1.24, 1);
 }
 
-.ios-switch[data-checked="true"]:active .ios-switch-thumb {
-  transform: translate3d(16px, 0, 0) scaleX(1.08);
+.ios-switch[data-checked="true"]:is(:active, [data-stretching="true"]) .ios-switch-thumb {
+  transform: translate3d(16px, 0, 0) scale3d(1.36, 1.24, 1);
+}
+
+.ios-switch-thumb-glass {
+  border-color: rgb(255 255 255 / 0.96);
+  background: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.56) 0%,
+    rgb(255 255 255 / 0.22) 55%,
+    rgb(255 255 255 / 0.42) 100%
+  );
+  backdrop-filter: blur(4px) saturate(210%);
+  box-shadow:
+    inset 0 1.5px 1px rgb(255 255 255 / 1),
+    inset 0 -1.5px 2px rgb(var(--primary) / 0.22),
+    -1px 0 6px rgb(56 189 248 / 0.22),
+    1px 0 6px rgb(244 114 182 / 0.2),
+    0 6px 16px -3px rgb(0 0 0 / 0.32);
+}
+
+.dark .ios-switch-thumb-glass {
+  background: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.42) 0%,
+    rgb(255 255 255 / 0.14) 55%,
+    rgb(255 255 255 / 0.28) 100%
+  );
 }
 
 .segmented-control {
@@ -1056,8 +1229,29 @@ html[data-theme-transition]::view-transition-new(root) {
     animation-duration: 1ms !important;
   }
 
-  .motion-sheen::after {
+  .motion-sheen::after,
+  [data-liquid-lit]::after {
     display: none;
+  }
+
+  .motion-text-reveal {
+    animation: none !important;
+  }
+
+  :is(.motion-pressable, .glass-button, .glass-pill-subtle, .floating-action-button):active {
+    transform: scale(0.98) !important;
+  }
+
+  .ios-switch:is(:active, [data-stretching="true"]) {
+    transform: none !important;
+  }
+
+  .ios-switch:is(:active, [data-stretching="true"]) .ios-switch-thumb {
+    transform: translate3d(0, 0, 0) !important;
+  }
+
+  .ios-switch[data-checked="true"]:is(:active, [data-stretching="true"]) .ios-switch-thumb {
+    transform: translate3d(18px, 0, 0) !important;
   }
 
   :is(.motion-card, [data-depth-tilt]):is(:hover, :active) {

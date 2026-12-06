@@ -262,7 +262,7 @@ export function WrappedShowcase({
               <button
                 type="button"
                 onClick={() => setStoryDeckOpen(true)}
-                className="motion-pressable inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0a0a0c] shadow-md hover:bg-white/92"
+                className="motion-pressable inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[#0a0a0c] shadow-md hover:bg-white/92"
               >
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
                 Putar Mode Story
@@ -270,7 +270,7 @@ export function WrappedShowcase({
               <StoryShareButton
                 variant="outlineSm"
                 label="Kartu Story 9:16"
-                className="border-white/30 bg-white/15 text-white hover:bg-white/25"
+                className="h-10 border-white/30 bg-white/15 px-4 text-white hover:bg-white/25"
                 spec={{
                   kind: "wrapped",
                   siteName,
@@ -290,7 +290,7 @@ export function WrappedShowcase({
                 type="button"
                 disabled={exportingVideo}
                 onClick={() => void handleExportVideo()}
-                className="motion-pressable inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25 disabled:opacity-60"
+                className="glass-button motion-pressable inline-flex h-10 items-center gap-1.5 rounded-full border-white/30 bg-white/15 px-4 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-60"
               >
                 {exportingVideo ? (
                   <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -329,13 +329,13 @@ export function WrappedShowcase({
                       reveal.className,
                     )}
                   >
-                    <dt className="flex items-center justify-between gap-2">
-                      <span className="text-muted text-caption1 font-semibold">
+                    <dt className="flex min-h-8 items-center justify-between gap-2">
+                      <span className="text-muted text-caption1 font-semibold leading-tight">
                         {tile.label}
                       </span>
                       <span
                         className={cn(
-                          "grid size-8 place-items-center rounded-xl",
+                          "grid size-8 shrink-0 place-items-center rounded-xl",
                           tile.tone,
                         )}
                         aria-hidden="true"
@@ -343,11 +343,13 @@ export function WrappedShowcase({
                         <Icon className="size-4" />
                       </span>
                     </dt>
-                    <dd className="mt-3">
-                      <div className="font-display text-title1 font-bold tabular-nums">
+                    <dd className="mt-3 flex flex-1 flex-col justify-between">
+                      <div className="font-display text-title1 font-bold tabular-nums leading-none">
                         <CountUp value={tile.value} />
                       </div>
-                      <p className="text-muted mt-1 text-caption2">{tile.sub}</p>
+                      <p className="text-muted mt-2 line-clamp-2 text-caption2 leading-snug">
+                        {tile.sub}
+                      </p>
                     </dd>
                   </div>
                 );
@@ -422,7 +424,7 @@ export function WrappedShowcase({
                         className={cn(
                           "w-full origin-bottom rounded-t-lg transition-all duration-500",
                           bar.total === 0
-                            ? "bg-surface-2"
+                            ? "bg-foreground/[0.06] dark:bg-white/[0.08]"
                             : isPeak || isSelected
                               ? "gloss bg-primary shadow-sm"
                               : "bg-primary/45 group-hover:bg-primary/70",
@@ -442,7 +444,7 @@ export function WrappedShowcase({
               })}
             </div>
             {selectedMonthIdx !== null && data.monthlyBars[selectedMonthIdx] && (
-              <div className="bg-surface-2/70 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs">
+              <div className="glass-well flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs">
                 <span className="font-semibold">
                   {data.monthlyBars[selectedMonthIdx]!.label} ·{" "}
                   {data.monthlyBars[selectedMonthIdx]!.total} momen
@@ -490,7 +492,7 @@ export function WrappedShowcase({
                               {cat.count} karya
                             </span>
                           </div>
-                          <div className="bg-surface-2 h-2 overflow-hidden rounded-full">
+                          <div className="glass-well h-2 overflow-hidden rounded-full border-0">
                             <div
                               className="bg-primary h-full rounded-full"
                               style={{ width: `${widthPct}%` }}

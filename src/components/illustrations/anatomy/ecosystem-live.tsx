@@ -26,7 +26,7 @@ export function EcosystemLive({
     <div className="space-y-4">
       <div
         data-active-room={activeId}
-        className="border-border/70 bg-surface-2/35 overflow-hidden rounded-2xl border"
+        className="glass-well overflow-hidden rounded-2xl"
       >
         <style>{`
           [data-active-room] [data-anatomy-part] {
@@ -48,7 +48,7 @@ export function EcosystemLive({
         <div className="p-2 sm:p-4">{art}</div>
 
         {/* Readout langsung di bawah kanvas — bebas tumpuk & bebas potong di mobile */}
-        <div className="border-border/60 bg-surface/92 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3.5">
+        <div className="glass-card flex flex-wrap items-center justify-between gap-3 border-x-0 border-b-0 border-t border-white/40 px-4 py-3.5 shadow-none dark:border-white/10">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -57,7 +57,7 @@ export function EcosystemLive({
                 aria-hidden="true"
               />
               <span className="font-display text-sm font-bold">{activeRoom.label}</span>
-              <span className="bg-surface-2 text-muted rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+              <span className="glass-pill-subtle text-muted rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums">
                 {activeRoom.metric}
               </span>
             </div>
@@ -92,18 +92,13 @@ export function EcosystemLive({
               onClick={() => setActiveId(room.id)}
               onMouseEnter={() => setActiveId(room.id)}
               className={cn(
-                "motion-pressable relative min-h-9 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                "motion-pressable relative min-h-10 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                 selected
                   ? "text-foreground"
-                  : "bg-surface-2/70 text-muted hover:text-foreground",
+                  : "glass-pill-subtle text-muted hover:text-foreground",
               )}
             >
-              {selected && (
-                <LayoutPill
-                  layoutId="anatomy-room-pill"
-                  className="bg-surface border-border/80 border shadow-2xs"
-                />
-              )}
+              {selected && <LayoutPill layoutId="anatomy-room-pill" />}
               <span className="relative z-10 inline-flex items-center gap-1.5">
                 <span
                   className="size-1.5 rounded-full"

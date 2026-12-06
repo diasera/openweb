@@ -60,12 +60,12 @@ export function CopyButton({
         "motion-pressable inline-flex shrink-0 items-center justify-center gap-1 rounded-full transition-colors",
         size === "xs"
           ? showLabel
-            ? "bg-surface-2 text-muted hover:text-foreground px-2.5 py-1 text-caption2 font-semibold"
-            : "bg-surface-2 text-muted hover:text-foreground size-7"
+            ? "glass-pill-subtle text-muted hover:text-foreground px-2.5 py-1 text-caption2 font-semibold"
+            : "glass-pill-subtle text-muted hover:text-foreground size-7"
           : showLabel
-            ? "bg-surface-2 text-foreground hover:bg-border px-3 py-1.5 text-xs font-semibold"
-            : "bg-surface-2 text-muted hover:text-foreground size-8",
-        copied && "bg-tone-green/15 text-tone-green-text",
+            ? "glass-pill-subtle text-foreground px-3 py-1.5 text-xs font-semibold"
+            : "glass-pill-subtle text-muted hover:text-foreground size-8",
+        copied && "border-tone-green/35 bg-tone-green/18 text-tone-green-text animate-control-pop",
         className,
       )}
     >

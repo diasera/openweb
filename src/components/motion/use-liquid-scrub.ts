@@ -1,0 +1,615 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
+import { useMotionValue, useSpring, useTransform } from "motion/react";
+import {
+  SPRING_LIQUID_JELLY,
+  SPRING_LIQUID_LIFT,
+  SPRING_LIQUID_TRAVEL,
+  rubberBandSigned,
+} from "./springs";
+import { computeVolumePreservingPinch } from "./use-liquid-jelly";
+
+export interface ScrubSlotRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Menentukan indeks slot terdekat terhadap pusat koordinat lokal X.
+ * Fungsi murni agar mudah diuji deterministik dan dipakai bersama lintas komponen.
+ */
+export function resolveScrubTargetIndex(
+  slots: readonly ScrubSlotRect[],
+  localX: number,
+): number {
+  if (slots.length === 0) return -1;
+  let best = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < slots.length; i += 1) {
+    const slot = slots[i]!;
+    const center = slot.x + slot.w * 0.5;
+    const dist = Math.abs(localX - center);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/**
+ * Menghitung faktor regang tetesan cairan (*squash-and-stretch* + pop-out lens)
+ * berdasarkan kecepatan geser horizontal (px/detik) dan status drag aktif
+ * sesuai kalibrasi Apple iOS 26 Presisi.
+ */
+export function computeLiquidStretch(
+  velocityPxPerSec: number,
+  dragging: boolean,
+  popOutScale = 1.15,
+): { scaleX: number; scaleY: number } {
+  const speed = Math.min(1, Math.abs(velocityPxPerSec) / 1100);
+  const swell = dragging ? popOutScale : 1;
+  const stretch = speed * (dragging ? 0.2 : 0.08);
+  const scaleX = Number((swell * (1 + stretch)).toFixed(4));
+  const scaleY = Number((swell * (1 - stretch * 0.62)).toFixed(4));
+  return { scaleX, scaleY };
+}
+
+type DragMode = "none" | "scrub" | "pinch";
+
+/**
+ * Mesin fisika tetesan Liquid Glass Apple iOS 26 Presisi (Pola Sarang Laba-Laba):
+ * - Geser jari HP (`touch`) maupun drag kursor laptop (`mouse`) pada Tab Bar,
+ *   Desktop Top Bar, Segmented Control, dan sakelar kepadatan/tampilan.
+ * - Tetesan mengembang melewati tepi kapsul (*pop-out magnifying droplet*) dengan
+ *   `loupeClipPath` 120Hz lintas-browser (Chrome, Safari iOS, Firefox) tanpa re-render.
+ * - Cubitan jeli penjaga volume (`scaleX * scaleY ≈ 1`) saat Tab Bar ditarik ke atas
+ *   (`verticalPinch: true`) maupun saat over-drag melewati ujung kiri/kanan.
+ * - Regangan perjalanan (*traveling stretch*) otomatis saat tap/klik melompati menu.
+ *
+ * Menerima `containerRef` dari pemanggil (ramah React Compiler).
+ */
+export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
+  containerRef: RefObject<T | null>,
+  {
+    activeIndex,
+    itemSelector = "[data-scrub-index]",
+    onCommit,
+    disabled = false,
+    measureKey,
+    verticalPinch = false,
+    horizontalOverdrag = true,
+    popOutScale = 1.16,
+  }: {
+    activeIndex: number;
+    itemSelector?: string;
+    onCommit: (index: number) => void;
+    disabled?: boolean;
+    measureKey?: string | number | boolean;
+    /** Izinkan cubitan elastis vertikal saat bar ditarik ke atas/bawah (cocok untuk fixed Tab Bar). */
+    verticalPinch?: boolean;
+    /** Izinkan kapsul ikut tertarik & mencubit halus saat geser melewati ujung kiri/kanan. */
+    horizontalOverdrag?: boolean;
+    /** Skala pop-out tetesan saat diangkat/digeser (mis. 1.24 untuk Tab Bar agar menonjol keluar). */
+    popOutScale?: number;
+  },
+) {
+  const [slots, setSlots] = useState<ScrubSlotRect[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const [pinching, setPinching] = useState(false);
+  const [traveling, setTraveling] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const [containerOrigin, setContainerOrigin] = useState("50% 50%");
+
+  const slotsRef = useRef<ScrubSlotRect[]>([]);
+  const commitRef = useRef(onCommit);
+  const prevActiveIndexRef = useRef<number>(activeIndex);
+
+  useEffect(() => {
+    commitRef.current = onCommit;
+  }, [onCommit]);
+
+  // MotionValues tetesan aktif
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+  const rawW = useMotionValue(0);
+  const rawH = useMotionValue(0);
+  const rawScaleX = useMotionValue(1);
+  const rawScaleY = useMotionValue(1);
+
+  // Dimensi wadah untuk kalkulasi clip-path lensa pembesar 120Hz
+  const containerW = useMotionValue(0);
+  const containerH = useMotionValue(0);
+
+  // MotionValues cubitan jeli wadah (vertical pull-up + horizontal over-drag)
+  const rawBarX = useMotionValue(0);
+  const rawBarY = useMotionValue(0);
+  const rawBarScaleX = useMotionValue(1);
+  const rawBarScaleY = useMotionValue(1);
+
+  const x = useSpring(rawX, SPRING_LIQUID_TRAVEL);
+  const y = useSpring(rawY, SPRING_LIQUID_TRAVEL);
+  const width = useSpring(rawW, SPRING_LIQUID_TRAVEL);
+  const height = useSpring(rawH, SPRING_LIQUID_TRAVEL);
+  const scaleX = useSpring(rawScaleX, SPRING_LIQUID_LIFT);
+  const scaleY = useSpring(rawScaleY, SPRING_LIQUID_LIFT);
+
+  const barX = useSpring(rawBarX, SPRING_LIQUID_JELLY);
+  const barY = useSpring(rawBarY, SPRING_LIQUID_JELLY);
+  const barScaleX = useSpring(rawBarScaleX, SPRING_LIQUID_JELLY);
+  const barScaleY = useSpring(rawBarScaleY, SPRING_LIQUID_JELLY);
+
+  /**
+   * Clip-path lensa pembesar real-time (jalan murni di GPU lintas Chrome/Safari/Firefox).
+   * Memperhitungkan ekspansi `scaleX`/`scaleY` dari pusat tetesan sehingga isi di balik
+   * tetesan tetap membesar presisi bahkan saat tetesan meluber keluar batas atas/bawah kapsul.
+   */
+  const loupeClipPath = useTransform(
+    [x, y, width, height, scaleX, scaleY, containerW, containerH],
+    (values: number[]) => {
+      const [px, py, pw, ph, sx, sy, cw, ch] = values;
+      if (!cw || !ch || !pw || !ph) return "inset(100% 100% 100% 100% round 9999px)";
+      const visualW = pw * sx;
+      const visualH = ph * sy;
+      const left = px + (pw - visualW) * 0.5;
+      const top = py + (ph - visualH) * 0.5;
+      const right = cw - (left + visualW);
+      const bottom = ch - (top + visualH);
+      return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 9999px)`;
+    },
+  );
+
+  const initializedRef = useRef(false);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    lastLocalX: number;
+    lastTime: number;
+    mode: DragMode;
+    targetIndex: number;
+    rectLeft: number;
+    containerW: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+    };
+  }, []);
+
+  const syncToSlot = useCallback(
+    (slot: ScrubSlotRect | undefined, immediate = false) => {
+      if (!slot) return;
+      if (immediate) {
+        rawX.jump(slot.x);
+        rawY.jump(slot.y);
+        rawW.jump(slot.w);
+        rawH.jump(slot.h);
+        x.jump(slot.x);
+        y.jump(slot.y);
+        width.jump(slot.w);
+        height.jump(slot.h);
+      } else {
+        rawX.set(slot.x);
+        rawY.set(slot.y);
+        rawW.set(slot.w);
+        rawH.set(slot.h);
+      }
+    },
+    [height, rawH, rawW, rawX, rawY, width, x, y],
+  );
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let frame = 0;
+    const measure = () => {
+      containerW.set(container.offsetWidth);
+      containerH.set(container.offsetHeight);
+
+      const elements = Array.from(
+        container.querySelectorAll<HTMLElement>(itemSelector),
+      );
+      const nextSlots: ScrubSlotRect[] = elements.map((el) => ({
+        x: el.offsetLeft,
+        y: el.offsetTop,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      }));
+      slotsRef.current = nextSlots;
+      setSlots(nextSlots);
+
+      if (
+        (!dragStateRef.current || dragStateRef.current.mode === "none") &&
+        activeIndex >= 0
+      ) {
+        const slot = nextSlots[activeIndex];
+        if (slot) {
+          syncToSlot(slot, !initializedRef.current);
+          initializedRef.current = true;
+        }
+      }
+    };
+
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+
+    measure();
+
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(schedule);
+    observer?.observe(container);
+    container
+      .querySelectorAll<HTMLElement>(itemSelector)
+      .forEach((el) => observer?.observe(el));
+
+    container.addEventListener("transitionend", schedule);
+    window.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      container.removeEventListener("transitionend", schedule);
+      window.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+    };
+  }, [activeIndex, containerH, containerRef, containerW, itemSelector, measureKey, syncToSlot]);
+
+  // Sinkronisasi perpindahan tap/klik normal dengan regangan cairan (traveling stretch)
+  useEffect(() => {
+    const prevIdx = prevActiveIndexRef.current;
+    prevActiveIndexRef.current = activeIndex;
+
+    if (dragStateRef.current && dragStateRef.current.mode !== "none") return;
+    const slot = slotsRef.current[activeIndex];
+    if (!slot) return;
+
+    const wasInitialized = initializedRef.current;
+    syncToSlot(slot, !wasInitialized);
+    initializedRef.current = true;
+
+    if (!wasInitialized || prevIdx === activeIndex || prevIdx < 0 || activeIndex < 0) {
+      return;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const distance = Math.abs(activeIndex - prevIdx);
+    const stretchX = Math.min(1.3, 1.13 + distance * 0.045);
+    const liftY = Math.max(0.92, popOutScale * 0.88);
+    rawScaleX.set(stretchX);
+    rawScaleY.set(liftY);
+
+    let startFrame = 0;
+    startFrame = requestAnimationFrame(() => setTraveling(true));
+
+    const settleScaleTimer = window.setTimeout(() => {
+      if (!dragStateRef.current || dragStateRef.current.mode === "none") {
+        rawScaleX.set(1);
+        rawScaleY.set(1);
+      }
+    }, 135);
+
+    const endTravelTimer = window.setTimeout(() => {
+      setTraveling(false);
+    }, 290);
+
+    return () => {
+      cancelAnimationFrame(startFrame);
+      window.clearTimeout(settleScaleTimer);
+      window.clearTimeout(endTravelTimer);
+    };
+  }, [activeIndex, popOutScale, rawScaleX, rawScaleY, syncToSlot]);
+
+  const endDrag = useCallback(
+    (commit: boolean) => {
+      const state = dragStateRef.current;
+      dragStateRef.current = null;
+
+      rawScaleX.set(1);
+      rawScaleY.set(1);
+      rawBarX.set(0);
+      rawBarY.set(0);
+      rawBarScaleX.set(1);
+      rawBarScaleY.set(1);
+
+      if (!state) return;
+
+      const mode = state.mode;
+      setDragging(false);
+      setPinching(false);
+      setPreviewIndex(null);
+
+      if (mode === "none") return;
+
+      suppressClickRef.current = true;
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+      suppressTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false;
+        suppressTimerRef.current = null;
+      }, 160);
+
+      if (mode === "pinch") {
+        // Selesai cubit vertikal: kembalikan tetesan ke slot aktif tanpa pindah rute
+        const currentSlot = slotsRef.current[activeIndex];
+        if (currentSlot) syncToSlot(currentSlot, false);
+        return;
+      }
+
+      const finalIdx =
+        commit && state.targetIndex >= 0 ? state.targetIndex : activeIndex;
+      const targetSlot = slotsRef.current[finalIdx];
+      if (targetSlot) syncToSlot(targetSlot, false);
+
+      if (commit && state.targetIndex >= 0 && state.targetIndex !== activeIndex) {
+        commitRef.current(state.targetIndex);
+      }
+    },
+    [
+      activeIndex,
+      rawBarScaleX,
+      rawBarScaleY,
+      rawBarX,
+      rawBarY,
+      rawScaleX,
+      rawScaleY,
+      syncToSlot,
+    ],
+  );
+
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<T>) => {
+      if (disabled || event.button > 0) return;
+      if (slotsRef.current.length < 2) return;
+      const container = containerRef.current;
+      if (!container) return;
+
+      const rect = container.getBoundingClientRect();
+      const localX = event.clientX - rect.left;
+      const initialIdx = resolveScrubTargetIndex(slotsRef.current, localX);
+
+      dragStateRef.current = {
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        lastLocalX: localX,
+        lastTime: performance.now(),
+        mode: "none",
+        targetIndex: initialIdx >= 0 ? initialIdx : activeIndex,
+        rectLeft: rect.left,
+        containerW: rect.width,
+      };
+    },
+    [activeIndex, containerRef, disabled],
+  );
+
+  const onPointerMove = useCallback(
+    (event: ReactPointerEvent<T>) => {
+      const state = dragStateRef.current;
+      if (!state || state.pointerId !== event.pointerId) return;
+
+      const dx = event.clientX - state.startClientX;
+      const dy = event.clientY - state.startClientY;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (state.mode === "none") {
+        if (Math.abs(dy) >= 7 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+          if (!verticalPinch) {
+            // Biarkan pengguna menggulir halaman vertikal secara alami
+            dragStateRef.current = null;
+            return;
+          }
+          state.mode = "pinch";
+          setPinching(true);
+          try {
+            containerRef.current?.setPointerCapture(event.pointerId);
+          } catch {
+            // Abaikan jika browser tidak mendukung capture pada target ini
+          }
+        } else if (Math.abs(dx) >= 6) {
+          state.mode = "scrub";
+          setDragging(true);
+          try {
+            containerRef.current?.setPointerCapture(event.pointerId);
+          } catch {
+            // Abaikan jika browser tidak mendukung capture pada target ini
+          }
+        } else {
+          return;
+        }
+      }
+
+      if (state.mode === "pinch") {
+        if (reduced) return;
+        // Tarik ke atas -> melar vertikal + cubit pinggang menyempit (scaleX < 1, scaleY > 1).
+        // Tarik ke bawah -> bantalan lembut teredam.
+        const pullingUp = dy < 0;
+        const pinch = computeVolumePreservingPinch(dx * 0.28, dy, {
+          maxShiftX: 7,
+          maxShiftY: pullingUp ? 18 : 6,
+          maxStretchX: 0.06,
+          maxStretchY: pullingUp ? 0.21 : 0.06,
+          volumeFactor: 0.84,
+        });
+        rawBarX.set(pinch.x);
+        rawBarY.set(pinch.y);
+        rawBarScaleX.set(pinch.scaleX);
+        rawBarScaleY.set(pinch.scaleY);
+
+        const nextOrigin = `${pinch.originX} ${pinch.originY}`;
+        setContainerOrigin((prev) => (prev === nextOrigin ? prev : nextOrigin));
+
+        // Tetesan aktif ikut mengembang ringan saat kapsul dicubit
+        rawScaleX.set(1 + pinch.intensity * 0.06);
+        rawScaleY.set(1 + pinch.intensity * 0.1);
+        return;
+      }
+
+      // Mode scrub horizontal
+      const now = performance.now();
+      const dt = Math.max(0.008, (now - state.lastTime) / 1000);
+      const localX = event.clientX - state.rectLeft;
+      const velocity = (localX - state.lastLocalX) / dt;
+      state.lastLocalX = localX;
+      state.lastTime = now;
+
+      const currentSlots = slotsRef.current;
+      const nextIdx = resolveScrubTargetIndex(currentSlots, localX);
+      if (nextIdx >= 0) {
+        state.targetIndex = nextIdx;
+        setPreviewIndex(nextIdx);
+      }
+
+      const targetSlot =
+        currentSlots[nextIdx >= 0 ? nextIdx : Math.max(0, activeIndex)] ??
+        currentSlots[0];
+      if (!targetSlot) return;
+
+      const minX = currentSlots[0]?.x ?? 0;
+      const lastSlot = currentSlots[currentSlots.length - 1];
+      const maxX = lastSlot
+        ? lastSlot.x + lastSlot.w - targetSlot.w
+        : Math.max(0, state.containerW - targetSlot.w);
+
+      const rawTargetX = localX - targetSlot.w * 0.5;
+      const overX =
+        rawTargetX < minX
+          ? rawTargetX - minX
+          : rawTargetX > maxX
+            ? rawTargetX - maxX
+            : 0;
+      const clampedBaseX = Math.max(minX, Math.min(maxX, rawTargetX));
+      const elasticX = clampedBaseX + rubberBandSigned(overX, 6);
+
+      rawX.set(elasticX);
+      rawY.set(targetSlot.y);
+      rawW.set(targetSlot.w);
+      rawH.set(targetSlot.h);
+
+      if (!reduced) {
+        const stretch = computeLiquidStretch(velocity, true, popOutScale);
+        // Saat membentur ujung kiri/kanan, tetesan sedikit memampat di dinding kaca
+        const wallCompression = Math.min(1, Math.abs(overX) / 56);
+        rawScaleX.set(Number((stretch.scaleX * (1 - wallCompression * 0.09)).toFixed(4)));
+        rawScaleY.set(Number((stretch.scaleY * (1 + wallCompression * 0.07)).toFixed(4)));
+
+        const liftDy = verticalPinch && dy < -8 ? dy * 0.65 : 0;
+        if ((horizontalOverdrag && overX !== 0) || liftDy !== 0) {
+          const barPinch = computeVolumePreservingPinch(
+            horizontalOverdrag ? overX : 0,
+            liftDy,
+            {
+              maxShiftX: 11,
+              maxShiftY: 12,
+              maxStretchX: 0.085,
+              maxStretchY: 0.14,
+              volumeFactor: 0.84,
+            },
+          );
+          rawBarX.set(barPinch.x);
+          rawBarY.set(barPinch.y);
+          rawBarScaleX.set(barPinch.scaleX);
+          rawBarScaleY.set(barPinch.scaleY);
+          const nextOrigin = `${barPinch.originX} ${barPinch.originY}`;
+          setContainerOrigin((prev) => (prev === nextOrigin ? prev : nextOrigin));
+        } else {
+          rawBarX.set(0);
+          rawBarY.set(0);
+          rawBarScaleX.set(1);
+          rawBarScaleY.set(1);
+        }
+      }
+    },
+    [
+      activeIndex,
+      containerRef,
+      horizontalOverdrag,
+      popOutScale,
+      rawBarScaleX,
+      rawBarScaleY,
+      rawBarX,
+      rawBarY,
+      rawH,
+      rawScaleX,
+      rawScaleY,
+      rawW,
+      rawX,
+      rawY,
+      verticalPinch,
+    ],
+  );
+
+  const onPointerUp = useCallback(
+    (event: ReactPointerEvent<T>) => {
+      const state = dragStateRef.current;
+      if (!state || state.pointerId !== event.pointerId) return;
+      try {
+        if (containerRef.current?.hasPointerCapture(event.pointerId)) {
+          containerRef.current.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        // Aman diabaikan
+      }
+      endDrag(true);
+    },
+    [containerRef, endDrag],
+  );
+
+  const onPointerCancel = useCallback(() => {
+    endDrag(false);
+  }, [endDrag]);
+
+  const onClickCapture = useCallback((event: ReactMouseEvent<T>) => {
+    if (!suppressClickRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
+  const ready = slots.length > 0 && activeIndex >= 0 && Boolean(slots[activeIndex]);
+  const lifted = dragging || traveling;
+
+  return {
+    ready,
+    dragging,
+    pinching,
+    traveling,
+    lifted,
+    previewIndex: dragging && previewIndex !== null ? previewIndex : activeIndex,
+    motionValues: { x, y, width, height, scaleX, scaleY },
+    loupeClipPath,
+    containerMotion: { x: barX, y: barY, scaleX: barScaleX, scaleY: barScaleY },
+    containerOrigin,
+    handlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel,
+      onClickCapture,
+    },
+  };
+}

@@ -231,11 +231,12 @@ function pickPastel(seed: string): string {
 }
 
 /**
- * Tint pesan yang AMAN di light & dark: campur pastel dengan token --surface
- * di ruang oklab agar rona hangat/sejuk tetap jernih di kedua mode tema.
+ * Tint pesan kaca berwarna lembut (sea-glass) yang AMAN di light & dark:
+ * mencampur pastel dengan token transparan --glass-card-bg di ruang oklab
+ * agar setiap kartu pesan tetap bening-kaca dan rona warna jernih.
  */
 export function pastelTint(seed: string): string {
-  return `color-mix(in oklab, ${pickPastel(seed)} 20%, rgb(var(--surface)))`;
+  return `color-mix(in oklab, ${pickPastel(seed)} 24%, rgb(var(--glass-card-bg)))`;
 }
 
 function pickMuted(seed: string): string {

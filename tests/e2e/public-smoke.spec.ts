@@ -95,6 +95,149 @@ test.describe("Keyboard & dialog interactions", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   });
+
+  test("Liquid Glass chrome aktif tanpa CSS Backdrop Root di desktop & mobile", async ({
+    page,
+  }) => {
+    // 1. Desktop: Dynamic Island harus memiliki backdrop-filter blur aktif + Snell SVG filter di Chromium
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+
+    const desktopGlass = await page.evaluate(() => {
+      const header = document.querySelector<HTMLElement>("header[data-dynamic-island]");
+      const wrapper = header?.parentElement;
+      const headerStyle = header ? getComputedStyle(header) : null;
+      const wrapperStyle = wrapper ? getComputedStyle(wrapper) : null;
+      return {
+        backdropFilter: headerStyle?.backdropFilter ?? "none",
+        wrapperViewTransition: wrapperStyle?.viewTransitionName ?? "none",
+        wrapperOpacity: wrapperStyle?.opacity ?? "0",
+        hasSnellAttr: document.documentElement.dataset.lgRefract === "1",
+        hasPillFilter: Boolean(document.getElementById("lg-refract-pill")),
+      };
+    });
+
+    expect(desktopGlass.backdropFilter).toMatch(/url\(["']?#lg-opt-/);
+    expect(desktopGlass.wrapperViewTransition).toBe("none");
+    expect(desktopGlass.wrapperOpacity).toBe("1");
+    expect(desktopGlass.hasSnellAttr).toBe(true);
+    expect(desktopGlass.hasPillFilter).toBe(true);
+
+    // 2. Mobile: Split Capsule Tab Bar & + Orb tanpa Backdrop Root
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+
+    const mobileGlass = await page.evaluate(() => {
+      const nav = document.querySelector<HTMLElement>('nav[aria-label="Navigasi utama"]');
+      const bar = nav?.querySelector<HTMLElement>(".floating-tabbar");
+      const fab = nav?.querySelector<HTMLElement>("[data-tab-fab]");
+      const navStyle = nav ? getComputedStyle(nav) : null;
+      const barStyle = bar ? getComputedStyle(bar) : null;
+      return {
+        navViewTransition: navStyle?.viewTransitionName ?? "none",
+        navOpacity: navStyle?.opacity ?? "0",
+        barBackdropFilter: barStyle?.backdropFilter ?? "none",
+        hasFab: Boolean(fab),
+      };
+    });
+
+    expect(mobileGlass.navViewTransition).toBe("none");
+    expect(mobileGlass.navOpacity).toBe("1");
+    expect(mobileGlass.barBackdropFilter).toMatch(/url\(["']?#lg-opt-/);
+    expect(mobileGlass.hasFab).toBe(true);
+  });
+});
+
+test.describe("Interactive Liquid Glass motion & gestures", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("interaksi Liquid Glass kursor & geser (Fresnel pointer, Tab Bar scrub, Dynamic Island pull-down)", async ({
+    page,
+  }) => {
+    // 1. Desktop: kilau Fresnel --lg-x/--lg-y aktif mengikuti kursor pada permukaan kaca
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForFunction(() => document.documentElement.dataset.lgRefract === "1");
+    await page.waitForTimeout(300);
+
+    const heroCard = page.locator("[data-site-hero] .glass-card").first();
+    const box = await heroCard.boundingBox();
+    expect(box).not.toBeNull();
+    await expect(async () => {
+      await page.mouse.move(box!.x + box!.width * 0.25, box!.y + box!.height * 0.35);
+      await page.mouse.move(box!.x + box!.width * 0.62, box!.y + box!.height * 0.45, {
+        steps: 4,
+      });
+      await expect(heroCard).toHaveAttribute("data-liquid-lit", "", { timeout: 600 });
+    }).toPass({ timeout: 6000 });
+
+    const litState = await heroCard.evaluate((el) => ({
+      lgX: el.style.getPropertyValue("--lg-x"),
+      lgY: el.style.getPropertyValue("--lg-y"),
+    }));
+    expect(litState.lgX).toMatch(/%$/);
+    expect(litState.lgY).toMatch(/%$/);
+
+    // 1b. Desktop: geser horizontal di Desktop Top Bar meluncur dari Beranda -> Blog
+    const desktopTab0 = page.locator('nav[aria-label="Navigasi desktop"] [data-desktop-tab="0"]');
+    const desktopTab2 = page.locator('nav[aria-label="Navigasi desktop"] [data-desktop-tab="2"]');
+    const db0 = await desktopTab0.boundingBox();
+    const db2 = await desktopTab2.boundingBox();
+    expect(db0 && db2).toBeTruthy();
+
+    await page.mouse.move(db0!.x + db0!.width / 2, db0!.y + db0!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(db2!.x + db2!.width / 2, db2!.y + db2!.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForURL(/\/blog/, { timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "Blog" })).toBeVisible();
+
+    // Kembali ke Beranda untuk uji gestur mobile
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForTimeout(250);
+
+    // 2. Mobile: cubit vertikal ke atas pada Tab Bar (menjaga volume, tidak pindah rute)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(250);
+
+    const tabBar = page.locator('nav[aria-label="Navigasi utama"] .floating-tabbar');
+    const tab0 = page.locator('nav[aria-label="Navigasi utama"] [data-tab-index="0"]');
+    const tab1 = page.locator('nav[aria-label="Navigasi utama"] [data-tab-index="1"]');
+    const b0 = await tab0.boundingBox();
+    const b1 = await tab1.boundingBox();
+    expect(b0 && b1).toBeTruthy();
+
+    await page.mouse.move(b0!.x + b0!.width / 2, b0!.y + b0!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b0!.x + b0!.width / 2, b0!.y - 54, { steps: 8 });
+    await expect(tabBar).toHaveAttribute("data-pinching", "true");
+    await page.mouse.up();
+    await expect(page).toHaveURL(/\/$/);
+    await page.waitForTimeout(220);
+
+    // 2b. Mobile: geser horizontal pada Tab Bar berpindah dari Beranda -> Galeri
+    await page.mouse.move(b0!.x + b0!.width / 2, b0!.y + b0!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b1!.x + b1!.width / 2, b1!.y + b1!.height / 2, { steps: 10 });
+    await expect(tabBar).toHaveAttribute("data-lifted", "true");
+    await page.mouse.up();
+    await page.waitForURL(/\/galeri/, { timeout: 8000 });
+    await expect(page.getByRole("heading", { name: "Galeri" })).toBeVisible();
+    await page.waitForTimeout(350);
+
+    // 3. Tarik ke bawah pada Dynamic Island membuka Quick Panel
+    const island = page.locator("header[data-dynamic-island]");
+    const iBox = await island.boundingBox();
+    expect(iBox).not.toBeNull();
+    const startX = iBox!.x + iBox!.width * 0.48;
+    const startY = iBox!.y + iBox!.height * 0.5;
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX, startY + 46, { steps: 8 });
+    await page.mouse.up();
+    await expect(island).toHaveAttribute("data-island-view", "expandedRoute");
+  });
 });
 
 test.describe("WCAG 2.2 AA accessibility audit (Light & Dark)", () => {

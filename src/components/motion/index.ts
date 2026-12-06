@@ -8,11 +8,28 @@ export { listReveal, staggerDelay } from "./stagger";
 export { KineticWords, blurDelay, wordsDelay } from "./kinetic-words";
 export { LayoutPill } from "./layout-pill";
 export {
+  useLiquidScrub,
+  resolveScrubTargetIndex,
+  computeLiquidStretch,
+} from "./use-liquid-scrub";
+export {
+  useLiquidJelly,
+  computeVolumePreservingPinch,
+  type LiquidPinchOptions,
+  type LiquidPinchResult,
+  type UseLiquidJellyOptions,
+} from "./use-liquid-jelly";
+export {
   SPRING_BOUNCY,
+  SPRING_LIQUID_JELLY,
+  SPRING_LIQUID_LIFT,
+  SPRING_LIQUID_PILL,
+  SPRING_LIQUID_TRAVEL,
   SPRING_SHEET,
   SPRING_SMOOTH,
   SPRING_SNAPPY,
   TWEEN_FAST,
   projectMomentum,
   rubberBand,
+  rubberBandSigned,
 } from "./springs";

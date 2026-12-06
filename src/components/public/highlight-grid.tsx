@@ -22,7 +22,7 @@ export function HighlightGrid({ media }: { media: MediaWithSlideCount[] }) {
     <Masonry itemCount={media.length}>
       {media.map((m, index) => (
         <div key={m.id} {...listReveal(index)}>
-          <MediaCard media={m} />
+          <MediaCard media={m} balancedAspect />
         </div>
       ))}
     </Masonry>

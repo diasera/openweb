@@ -44,6 +44,7 @@ uniform vec3 uPrimary;
 uniform vec3 uAccent;
 uniform float uDark;
 uniform float uPhotoMode;  // 1.0 = overlay over hero photo, 0.0 = full procedural backdrop
+uniform float uHoverOnly;  // 1.0 = 0% terlihat saat diam, mekar hanya saat kursor/sentuhan aktif
 uniform float uHasTex;     // 1.0 = hero texture loaded cleanly
 uniform float uTexAspect;
 uniform sampler2D uTex;
@@ -115,6 +116,15 @@ vec3 sampleSceneAtPx(vec2 px) {
 }
 
 void main() {
+  // Mode aman foto Hero: 100% tak terlihat saat diam (0% menghalangi wajah).
+  float presence = (uPhotoMode > 0.5 && uHoverOnly > 0.5)
+    ? ss(0.02, 0.28, uActive)
+    : 1.0;
+  if (presence < 0.002) {
+    outColor = vec4(0.0);
+    return;
+  }
+
   // Koordinat piksel top-left (y=0 di atas) agar sinkron dengan pointer DOM
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 d = (p - uCenter) / max(uRadius, 1.0);
@@ -215,14 +225,14 @@ void main() {
       // Di dalam lensa: foto terbias penuh + lapisan kaca; di luar: halo bayangan lembut
       vec3 composed = mix(refracted, glassCol, glassAlpha);
       vec3 haloColor = mix(vec3(0.02, 0.03, 0.05), vec3(0.35, 0.58, 0.95), uDark * 0.45);
-      float finalA = clamp(inside + shadowAlpha * (1.0 - inside), 0.0, 1.0);
-      vec3 finalRgb = composed * inside + haloColor * shadowAlpha * (1.0 - inside);
+      float finalA = clamp(inside + shadowAlpha * (1.0 - inside), 0.0, 1.0) * presence;
+      vec3 finalRgb = (composed * inside + haloColor * shadowAlpha * (1.0 - inside)) * presence;
       outColor = vec4(finalRgb, finalA);
     } else {
       // Fallback murni optik (bila host foto pihak ketiga menolak CORS)
       vec3 haloColor = vec3(0.02, 0.03, 0.05);
-      float finalA = clamp(glassAlpha * inside + shadowAlpha * (1.0 - inside), 0.0, 1.0);
-      vec3 finalRgb = glassCol * (glassAlpha * inside) + haloColor * shadowAlpha * (1.0 - inside);
+      float finalA = clamp(glassAlpha * inside + shadowAlpha * (1.0 - inside), 0.0, 1.0) * presence;
+      vec3 finalRgb = (glassCol * (glassAlpha * inside) + haloColor * shadowAlpha * (1.0 - inside)) * presence;
       outColor = vec4(finalRgb, finalA);
     }
   } else {
@@ -265,9 +275,12 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
  */
 export function LiquidGlassLens({
   imageUrl,
+  hoverOnly = false,
   className,
 }: {
   imageUrl?: string | null;
+  /** Khusus Hero dengan foto: 0% terlihat & 0% GPU saat diam; mekar saat kursor/sentuhan aktif. */
+  hoverOnly?: boolean;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -334,6 +347,7 @@ export function LiquidGlassLens({
       const uAccent = gl.getUniformLocation(program, "uAccent");
       const uDark = gl.getUniformLocation(program, "uDark");
       const uPhotoMode = gl.getUniformLocation(program, "uPhotoMode");
+      const uHoverOnly = gl.getUniformLocation(program, "uHoverOnly");
       const uHasTex = gl.getUniformLocation(program, "uHasTex");
       const uTexAspect = gl.getUniformLocation(program, "uTexAspect");
       const uTex = gl.getUniformLocation(program, "uTex");
@@ -456,12 +470,28 @@ export function LiquidGlassLens({
 
       const host = canvas.closest("[data-site-hero]") ?? canvas.parentElement ?? canvas;
 
+      const wakeLoop = () => {
+        if (disposed || !visible || document.hidden || reduceMotion || rafId) return;
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(loop);
+      };
+
       const updatePointer = (clientX: number, clientY: number) => {
         const rect = canvas.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
-        tx = Math.max(0, Math.min(rect.width, clientX - rect.left));
-        ty = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        const nextX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+        const nextY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+        // Saat bangun dari diam di mode hoverOnly, mulai tepat di titik kursor/jari
+        if (hoverOnly && active < 0.02) {
+          cx = nextX;
+          cy = nextY;
+          vx = 0;
+          vy = 0;
+        }
+        tx = nextX;
+        ty = nextY;
         pointerActive = true;
+        wakeLoop();
       };
 
       const onPointerMove = (e: Event) => {
@@ -473,8 +503,14 @@ export function LiquidGlassLens({
         pointerDown = true;
         updatePointer(pe.clientX, pe.clientY);
       };
-      const onPointerUp = () => {
+      const onPointerUp = (e: Event) => {
+        const pe = e as PointerEvent;
         pointerDown = false;
+        // Pada layar sentuh tidak selalu memicu pointerleave; kembalikan lensa
+        // ke posisi istirahat setelah lepas sentuh agar tidak nyangkut.
+        if (pe.pointerType === "touch") {
+          pointerActive = false;
+        }
       };
       const onPointerLeave = () => {
         pointerActive = false;
@@ -484,13 +520,17 @@ export function LiquidGlassLens({
       host.addEventListener("pointermove", onPointerMove, { passive: true });
       host.addEventListener("pointerdown", onPointerDown, { passive: true });
       window.addEventListener("pointerup", onPointerUp, { passive: true });
+      window.addEventListener("pointercancel", onPointerLeave, { passive: true });
       host.addEventListener("pointerleave", onPointerLeave, { passive: true });
+
+      const shouldRunIdle = () =>
+        !(photoMode && hoverOnly) || pointerActive || active >= 0.006;
 
       let visible = true;
       const io = new IntersectionObserver(
         (entries) => {
           visible = entries[0]?.isIntersecting ?? true;
-          if (visible && !document.hidden && !reduceMotion && !rafId) {
+          if (visible && !document.hidden && !reduceMotion && !rafId && shouldRunIdle()) {
             lastTs = performance.now();
             rafId = requestAnimationFrame(loop);
           }
@@ -500,7 +540,7 @@ export function LiquidGlassLens({
       io.observe(canvas);
 
       const onVisibility = () => {
-        if (!document.hidden && visible && !reduceMotion && !rafId) {
+        if (!document.hidden && visible && !reduceMotion && !rafId && shouldRunIdle()) {
           lastTs = performance.now();
           rafId = requestAnimationFrame(loop);
         }
@@ -585,6 +625,7 @@ export function LiquidGlassLens({
         gl.uniform3f(uAccent, accent[0], accent[1], accent[2]);
         gl.uniform1f(uDark, isDark);
         gl.uniform1f(uPhotoMode, photoMode ? 1 : 0);
+        gl.uniform1f(uHoverOnly, hoverOnly ? 1 : 0);
         gl.uniform1f(uHasTex, hasTex);
         gl.uniform1f(uTexAspect, texAspect);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -594,12 +635,20 @@ export function LiquidGlassLens({
         rafId = 0;
         if (disposed || !visible || document.hidden) return;
         renderFrame(now);
+        // Mode foto aman: hentikan loop GPU 100% saat lensa selesai meleleh ke 0
+        if (photoMode && hoverOnly && !pointerActive && active < 0.006) {
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          return;
+        }
         rafId = requestAnimationFrame(loop);
       };
 
-      renderFrame(startTs);
-      if (!reduceMotion) {
-        rafId = requestAnimationFrame(loop);
+      if (!(photoMode && hoverOnly)) {
+        renderFrame(startTs);
+        if (!reduceMotion) {
+          rafId = requestAnimationFrame(loop);
+        }
       }
 
       cleanupGl = () => {
@@ -611,6 +660,7 @@ export function LiquidGlassLens({
         host.removeEventListener("pointermove", onPointerMove);
         host.removeEventListener("pointerdown", onPointerDown);
         window.removeEventListener("pointerup", onPointerUp);
+        window.removeEventListener("pointercancel", onPointerLeave);
         host.removeEventListener("pointerleave", onPointerLeave);
         gl.deleteTexture(tex);
         gl.deleteVertexArray(vao);
@@ -636,7 +686,7 @@ export function LiquidGlassLens({
       if (timeoutId) window.clearTimeout(timeoutId);
       cleanupGl?.();
     };
-  }, [imageUrl]);
+  }, [hoverOnly, imageUrl]);
 
   return (
     <canvas

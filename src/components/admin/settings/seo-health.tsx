@@ -76,7 +76,7 @@ const ICONS = {
 
 export function EndpointRow({ label, url }: { label: string; url: string }) {
   return (
-    <div className="bg-surface flex items-center gap-2 rounded-xl border border-border/70 py-1 pl-3 pr-1">
+    <div className="glass-well flex items-center gap-2 rounded-xl py-1 pl-3 pr-1">
       <div className="min-w-0 flex-1">
         <p className="text-muted text-caption2 font-semibold uppercase tracking-wide">{label}</p>
         <p className="truncate font-mono text-caption1">{url}</p>
@@ -85,7 +85,7 @@ export function EndpointRow({ label, url }: { label: string; url: string }) {
         value={url}
         label={`Salin ${label}`}
         successMessage={`${label} disalin`}
-        className="size-9 rounded-lg bg-transparent hover:bg-surface-2"
+        className="size-9 rounded-lg border-0 bg-transparent shadow-none hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
       />
       <a
         href={url}
@@ -93,7 +93,7 @@ export function EndpointRow({ label, url }: { label: string; url: string }) {
         rel="noopener noreferrer"
         aria-label={`Buka ${label}`}
         title="Buka"
-        className="text-muted hover:bg-surface-2 hover:text-foreground grid size-9 shrink-0 place-items-center rounded-lg transition-colors"
+        className="text-muted hover:text-foreground grid size-9 shrink-0 place-items-center rounded-lg transition-colors hover:bg-foreground/[0.06] dark:hover:bg-white/[0.08]"
       >
         <ExternalLink className="size-4" aria-hidden="true" />
       </a>
@@ -137,7 +137,7 @@ export function SeoHealth({
             {passed}/{checks.length} baik
           </span>
         </div>
-        <div className="bg-surface-2 mt-2 h-1.5 overflow-hidden rounded-full" aria-hidden="true">
+        <div className="glass-well mt-2 h-1.5 overflow-hidden rounded-full border-0" aria-hidden="true">
           <div
             className={cn(
               "h-full rounded-full transition-[width] duration-700",
@@ -166,7 +166,7 @@ export function SeoHealth({
         <EndpointRow label="Feed RSS" url={`${siteUrl}/feed.xml`} />
       </div>
 
-      <details className="bg-surface-2/60 group rounded-2xl px-4 py-3">
+      <details className="glass-well group rounded-2xl px-4 py-3">
         <summary className="cursor-pointer list-none text-sm font-semibold marker:hidden">
           <span className="flex items-center justify-between gap-2">
             Langkah agar halaman cepat terindeks Google

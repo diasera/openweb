@@ -225,7 +225,7 @@ export default async function Home() {
                 <h2 className="font-display mt-3 text-title2 font-bold leading-snug tracking-tight text-balance sm:text-title1">
                   Rangkuman perjalanan {settings.site_name}
                 </h2>
-                <p className="mt-1.5 max-w-xl text-footnote leading-relaxed text-white/82 sm:text-subhead">
+                <p className="motion-text-reveal mt-1.5 max-w-xl text-footnote leading-relaxed text-white/84 sm:text-subhead">
                   Statistik karya, bulan teramai, sorotan {labels.memberPlural}, hingga Songfess favorit dalam tampilan Story interaktif.
                 </p>
               </div>
@@ -240,12 +240,14 @@ export default async function Home() {
           </MotionLink>
         </section>
 
-        <MessageBoard
-          messages={messages}
-          actionHref="/pesan"
-          emptyDescription="Belum ada pesan anonim yang dipin. Jadilah yang pertama mengirim."
-          composerSuccessNote="Terkirim! Pesan akan tampil di papan setelah disetujui admin."
-        />
+        <div className="cv-auto">
+          <MessageBoard
+            messages={messages}
+            actionHref="/pesan"
+            emptyDescription="Belum ada pesan anonim yang dipin. Jadilah yang pertama mengirim."
+            composerSuccessNote="Terkirim! Pesan akan tampil di papan setelah disetujui admin."
+          />
+        </div>
 
         <SiteColophon
           siteName={settings.site_name}

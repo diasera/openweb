@@ -53,7 +53,7 @@ export function ReadingProgressBar() {
     <div
       ref={barRef}
       aria-hidden="true"
-      className="motion-reading-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] bg-primary"
+      className="motion-reading-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] bg-linear-to-r from-primary via-accent to-primary shadow-[0_0_10px_rgb(var(--primary)/0.55)]"
     />
   );
 }
@@ -97,20 +97,20 @@ export function ArticleToc({ headings }: { headings: readonly ArticleHeading[] }
   return (
     <nav
       aria-label="Daftar isi artikel"
-      className="border-border bg-surface shadow-soft mt-5 overflow-hidden rounded-2xl border"
+      className="glass-card relative mt-5 overflow-hidden rounded-2xl"
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="hover:bg-surface-2/60 flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors"
+        className="flex min-h-13 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.04] dark:hover:bg-white/[0.05]"
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span className="bg-primary/12 text-primary-readable grid size-7 shrink-0 place-items-center rounded-xl">
+          <span className="glass-well text-primary-readable grid size-8 shrink-0 place-items-center rounded-xl">
             <ListTree className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0">
-            <span className="block text-xs font-bold uppercase tracking-wider">
+            <span className="block text-xs font-bold uppercase tracking-wider tabular-nums">
               Daftar Isi · {headings.length} bagian
             </span>
             {!open && (
@@ -130,7 +130,7 @@ export function ArticleToc({ headings }: { headings: readonly ArticleHeading[] }
       </button>
 
       {open && (
-        <ol className="border-border/70 animate-fade-in space-y-0.5 border-t px-3 py-2.5">
+        <ol className="animate-fade-in space-y-0.5 border-t border-white/40 px-3 py-2.5 dark:border-white/10">
           {headings.map((item, idx) => {
             const isCurrent = item.id === activeId;
             return (
@@ -145,7 +145,7 @@ export function ArticleToc({ headings }: { headings: readonly ArticleHeading[] }
                     item.depth === 1 && "pl-6 text-xs",
                     isCurrent
                       ? "bg-primary/10 text-primary-readable font-semibold"
-                      : "text-muted hover:bg-surface-2 hover:text-foreground",
+                      : "text-muted hover:bg-foreground/[0.05] hover:text-foreground dark:hover:bg-white/[0.06]",
                   )}
                 >
                   <span className="text-caption2 font-mono opacity-65 tabular-nums">

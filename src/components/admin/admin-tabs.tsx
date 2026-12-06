@@ -36,7 +36,7 @@ export function AdminTabs({
 }) {
   return (
     <nav aria-label={label} className="no-scrollbar -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-      <div className="bg-surface-2/80 border-border/60 inline-flex min-w-max gap-1 rounded-full border p-1">
+      <div className="liquid-pill-track inline-flex min-w-max gap-1 rounded-full p-1">
         {items.map((item) => {
           const isActive = item.value === active;
           const href = `${basePath}?${param}=${encodeURIComponent(item.value)}`;
@@ -48,14 +48,14 @@ export function AdminTabs({
               onClick={onSelect ? (event) => onSelect(item.value, href, event) : undefined}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "motion-pressable relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                isActive ? "text-foreground" : "text-muted hover:text-foreground",
+                "motion-pressable relative min-h-9 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                isActive ? "text-foreground" : "text-foreground/78 hover:text-foreground",
               )}
             >
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="bg-surface shadow-soft absolute inset-0 rounded-full dark:bg-[rgb(var(--surface-elevated))]"
+                  className="liquid-pill-thumb absolute inset-0 rounded-full"
                   style={{ viewTransitionName: "admin-tab-indicator" }}
                 />
               )}
@@ -68,8 +68,8 @@ export function AdminTabs({
                       item.alert
                         ? "bg-tone-orange text-white"
                         : isActive
-                          ? "bg-primary/12 text-primary-readable"
-                          : "bg-surface/80",
+                          ? "bg-primary/14 text-primary-readable"
+                          : "glass-pill-subtle border-0 shadow-none",
                     )}
                   >
                     {item.count}

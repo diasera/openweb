@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Header halaman (h1) bersama publik & admin. `large` = Large Title iOS
- * (34/41 tebal) untuk halaman daftar publik; `default` untuk halaman
- * pengelolaan Profil Admin.
+ * Header halaman (h1) bersama publik & admin. Skala responsif dipadatkan di
+ * mobile agar foto/konten utama langsung terlihat tanpa dorongan 40% layar,
+ * sambil tetap tampil editorial di desktop.
  */
 export function PageHeader({
   title,
@@ -23,23 +23,29 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-end justify-between gap-3",
-        large ? "mb-6" : "mb-5",
+        "flex items-center justify-between gap-3",
+        large ? "mb-3.5 sm:mb-6 sm:items-end" : "mb-4 sm:mb-5",
         className,
       )}
     >
       <div className="min-w-0">
         <h1
           className={cn(
-            "font-display font-bold text-balance",
-            // Large Title iOS di ponsel, skala editorial di layar lebar.
-            large ? "text-large-title lg:text-display" : "text-2xl",
+            "font-display font-bold tracking-tight text-balance",
+            large
+              ? "text-title2 sm:text-large-title lg:text-display"
+              : "text-title3 sm:text-2xl",
           )}
         >
           {title}
         </h1>
         {description && (
-          <p className={cn("text-muted mt-1", large ? "text-subhead" : "text-sm")}>
+          <p
+            className={cn(
+              "text-muted mt-0.5 line-clamp-2",
+              large ? "text-footnote sm:mt-1 sm:text-subhead" : "text-xs sm:text-sm",
+            )}
+          >
             {description}
           </p>
         )}

@@ -179,7 +179,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
           </div>
           {uploading && (
             <div
-              className="bg-surface-2 h-1.5 overflow-hidden rounded-full"
+              className="glass-well h-1.5 overflow-hidden rounded-full border-0"
               role="progressbar"
               aria-label="Progres unggah audio"
               aria-valuemin={0}

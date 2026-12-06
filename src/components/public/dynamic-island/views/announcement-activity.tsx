@@ -80,7 +80,8 @@ export function IslandAnnouncementChip({
       <span className={styles.eventChipDot} aria-hidden="true" />
       <Megaphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span className="max-w-[7.5rem] truncate sm:max-w-[11rem]">
-        Info baru
+        <span className="sm:hidden">Info</span>
+        <span className="hidden sm:inline">Info baru</span>
       </span>
     </button>
   );

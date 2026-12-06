@@ -19,7 +19,7 @@ export function StatusCard({
   return (
     <Card
       variant="elevated"
-      className="rounded-ios-lg shadow-elevated w-full max-w-sm p-7 text-center"
+      className="rounded-ios-lg w-full max-w-sm p-7 text-center"
     >
       {prismatic ? (
         <PrismaticDisplay

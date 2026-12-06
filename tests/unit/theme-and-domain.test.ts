@@ -18,6 +18,24 @@ import {
   THEME_PRESET_IDS,
   themeCss,
 } from "@/lib/theme";
+import {
+  eventDateTile,
+  formatCalendarDate,
+  formatEventSchedule,
+  formatSiteDate,
+  timeZoneLabel,
+} from "@/lib/utils/time";
+import {
+  computeSnellBezelProfile,
+  convexSquircleHeight,
+  generateLiquidGlassBuffers,
+} from "@/lib/liquid-glass/optics";
+import {
+  computeLiquidStretch,
+  resolveScrubTargetIndex,
+} from "@/components/motion/use-liquid-scrub";
+import { computeVolumePreservingPinch } from "@/components/motion/use-liquid-jelly";
+import { rubberBandSigned } from "@/components/motion/springs";
 
 describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
   const edgeColors = ["#E60023", "#FFEE00", "#00F0FF", "#0A1133", "#7C3AED"];
@@ -107,5 +125,140 @@ describe("Member slug contract", () => {
       "/profil/raka",
       "/profil/raka-2",
     ]);
+  });
+});
+
+describe("Deterministic site time formatting (hydration-safe)", () => {
+  it("menghasilkan label tanggal, jadwal, ubin, dan zona waktu yang bebas drift ICU", () => {
+    // 17 Agustus 2026 12:00 UTC = 17 Agu 2026 19:00 WIB (Senin)
+    const isoStart = "2026-08-17T12:00:00.000Z";
+    const isoEnd = "2026-08-17T14:30:00.000Z";
+    expect(formatSiteDate(isoStart)).toBe("17 Agu 2026");
+    expect(formatSiteDate(isoStart, "monthYear")).toBe("Agustus 2026");
+    expect(formatSiteDate(isoStart, "dayMonth")).toBe("17 Agu");
+    expect(formatCalendarDate("2026-08-17")).toBe("17 Agu 2026");
+    expect(eventDateTile(isoStart)).toEqual({ day: "17", month: "Agu" });
+    expect(timeZoneLabel("Asia/Jakarta")).toBe("WIB");
+    expect(timeZoneLabel("Asia/Makassar")).toBe("WITA");
+    expect(timeZoneLabel("Asia/Jayapura")).toBe("WIT");
+    expect(formatEventSchedule(isoStart, isoEnd)).toBe(
+      "Sen, 17 Agu 2026 · 19.00–21.30 WIB",
+    );
+  });
+});
+
+describe("Liquid Glass Snell & convex squircle optical profile", () => {
+  it("menghasilkan kurva permukaan monoton dengan pembiasan tertinggi di bibir dan nol di tengah", () => {
+    expect(convexSquircleHeight(0)).toBe(0);
+    expect(convexSquircleHeight(1)).toBe(1);
+    expect(convexSquircleHeight(0.25)).toBeGreaterThan(0.8);
+
+    const { profile, maxDisplacement } = computeSnellBezelProfile(18, 26, 1.5, 64);
+    expect(maxDisplacement).toBeGreaterThan(15);
+    expect(profile[0]).toBeGreaterThan(profile[profile.length - 1]!);
+    expect(profile[profile.length - 1]).toBeLessThan(0.05);
+  });
+
+  it("membangkitkan buffer RGBA Uint32Array simetris dengan pusat netral dan bibir Fresnel terang", () => {
+    const buf = generateLiquidGlassBuffers({
+      width: 320,
+      height: 56,
+      radius: 28,
+      variant: "clear",
+    });
+    expect(buf.displacement.length).toBe(buf.width * buf.height * 4);
+    expect(buf.specular.length).toBe(buf.width * buf.height * 4);
+
+    // Pusat kaca datar: pembiasan netral (128, 128) & specular alpha = 0
+    const cx = Math.floor(buf.width / 2);
+    const cy = Math.floor(buf.height / 2);
+    const centerOff = (cy * buf.width + cx) * 4;
+    expect(buf.displacement[centerOff]).toBe(128);
+    expect(buf.displacement[centerOff + 1]).toBe(128);
+    expect(buf.displacement[centerOff + 3]).toBe(255);
+    expect(buf.specular[centerOff + 3]).toBe(0);
+
+    // Bibir atas dekat tepi: pembiasan Y positif (menarik piksel ke bawah/dalam) & Fresnel > 0
+    const topLipOff = (2 * buf.width + cx) * 4;
+    expect(buf.displacement[topLipOff + 1]).toBeGreaterThan(140);
+    expect(buf.specular[topLipOff + 3]).toBeGreaterThan(40);
+  });
+
+  it("menghitung target indeks dan peregangan squash-and-stretch untuk geser Liquid Glass", () => {
+    const slots = [
+      { x: 4, y: 4, w: 60, h: 44 },
+      { x: 68, y: 4, w: 60, h: 44 },
+      { x: 132, y: 4, w: 60, h: 44 },
+    ];
+    expect(resolveScrubTargetIndex(slots, 10)).toBe(0);
+    expect(resolveScrubTargetIndex(slots, 95)).toBe(1);
+    expect(resolveScrubTargetIndex(slots, 200)).toBe(2);
+
+    const idle = computeLiquidStretch(0, false);
+    expect(idle.scaleX).toBe(1);
+    expect(idle.scaleY).toBe(1);
+
+    const fastDrag = computeLiquidStretch(950, true);
+    expect(fastDrag.scaleX).toBeGreaterThan(1.18);
+    expect(fastDrag.scaleY).toBeLessThan(1.06);
+
+    // Pop-out hold saat jari menahan tetesan: membesar menonjol di atas batas kapsul
+    const tabHold = computeLiquidStretch(0, true, 1.24);
+    expect(tabHold.scaleX).toBeCloseTo(1.24, 2);
+    expect(tabHold.scaleY).toBeCloseTo(1.24, 2);
+  });
+
+  it("menjaga volume kaca (scaleX * scaleY ≈ 1) pada cubitan jeli vertikal & over-drag horizontal", () => {
+    expect(rubberBandSigned(0, 20)).toBe(0);
+    expect(rubberBandSigned(200, 20)).toBeGreaterThan(15);
+    expect(rubberBandSigned(200, 20)).toBeLessThan(20);
+    expect(rubberBandSigned(-200, 20)).toBeCloseTo(-rubberBandSigned(200, 20), 6);
+
+    const rest = computeVolumePreservingPinch(0, 0);
+    expect(rest.scaleX).toBe(1);
+    expect(rest.scaleY).toBe(1);
+    expect(rest.intensity).toBe(0);
+
+    // Tarik ke atas (Tab Bar): melar vertikal & mencubit pinggang menyempit, jangkar bawah
+    const pullUp = computeVolumePreservingPinch(0, -100, {
+      maxShiftX: 8,
+      maxShiftY: 18,
+      maxStretchX: 0.08,
+      maxStretchY: 0.21,
+      volumeFactor: 0.84,
+    });
+    expect(pullUp.y).toBeLessThan(-12);
+    expect(pullUp.scaleY).toBeGreaterThan(1.12);
+    expect(pullUp.scaleX).toBeLessThan(0.92);
+    expect(pullUp.originY).toBe("100%");
+    const upArea = pullUp.scaleX * pullUp.scaleY;
+    expect(upArea).toBeGreaterThan(0.95);
+    expect(upArea).toBeLessThan(1.06);
+
+    // Tarik ke bawah (Dynamic Island): tetesan air mata menjuntai dari jangkar atas
+    const pullDown = computeVolumePreservingPinch(0, 80, {
+      maxShiftX: 0,
+      maxShiftY: 22,
+      maxStretchX: 0,
+      maxStretchY: 0.16,
+      volumeFactor: 0.84,
+    });
+    expect(pullDown.y).toBeGreaterThan(12);
+    expect(pullDown.scaleY).toBeGreaterThan(1.08);
+    expect(pullDown.scaleX).toBeLessThan(0.94);
+    expect(pullDown.originY).toBe("0%");
+
+    // Over-drag ke kanan: melebar horizontal & menyempit vertikal, jangkar kiri
+    const overRight = computeVolumePreservingPinch(80, 0, {
+      maxShiftX: 11,
+      maxShiftY: 0,
+      maxStretchX: 0.09,
+      maxStretchY: 0,
+      volumeFactor: 0.84,
+    });
+    expect(overRight.x).toBeGreaterThan(7);
+    expect(overRight.scaleX).toBeGreaterThan(1.05);
+    expect(overRight.scaleY).toBeLessThan(0.96);
+    expect(overRight.originX).toBe("0%");
   });
 });

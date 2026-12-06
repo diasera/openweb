@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Route } from "next";
+import { usePathname, useRouter } from "next/navigation";
+import * as m from "motion/react-m";
 import type { LucideIcon } from "lucide-react";
-import { MotionLink } from "@/components/motion";
+import { MotionLink, useLiquidJelly, useLiquidScrub } from "@/components/motion";
+import {
+  LiquidGlassFilterSvg,
+  useLiquidGlassFilter,
+} from "@/components/ui/liquid-glass-surface";
 import {
   DESTINATION_ICONS,
   destinationIcon,
@@ -34,9 +40,9 @@ function useCompactOnScroll(pathname: string) {
       ticking.current = true;
       scrollFrame = requestAnimationFrame(() => {
         const y = window.scrollY;
-        const goingDown = y > lastY.current + 4;
-        const goingUp = y < lastY.current - 4;
-        if (y < 48) setCompact(false);
+        const goingDown = y > lastY.current + 6;
+        const goingUp = y < lastY.current - 6;
+        if (y < 56) setCompact(false);
         else if (goingDown) setCompact(true);
         else if (goingUp) setCompact(false);
         lastY.current = y;
@@ -55,157 +61,209 @@ function useCompactOnScroll(pathname: string) {
   return compact;
 }
 
-/** Ukur posisi tab di bar persisten agar pill benar-benar meluncur antar-route. */
-function useActivePill(activeIndex: number) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const [pill, setPill] = useState<{
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list || activeIndex < 0) {
-      setPill(null);
-      return;
-    }
-
-    let frame = 0;
-    const measure = () => {
-      const element = list.querySelector<HTMLElement>(
-        `[data-tab-index="${activeIndex}"]`,
-      );
-      if (!element) return;
-
-      const next = {
-        x: element.offsetLeft,
-        y: element.offsetTop,
-        w: element.offsetWidth,
-        h: element.offsetHeight,
-      };
-      setPill((current) =>
-        current &&
-        current.x === next.x &&
-        current.y === next.y &&
-        current.w === next.w &&
-        current.h === next.h
-          ? current
-          : next,
-      );
-    };
-    const scheduleMeasure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    };
-
-    // Ukur sebelum paint pertama agar pill tidak berkedip di posisi (0, 0).
-    measure();
-
-    // Mode compact mengubah ukuran elemen, bukan ukuran window. Observer
-    // menjaga pill tepat selama padding bar bertransisi.
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(scheduleMeasure);
-    observer?.observe(list);
-    list
-      .querySelectorAll<HTMLElement>("[data-tab-index], [data-tab-fab]")
-      .forEach((element) => observer?.observe(element));
-
-    list.addEventListener("transitionend", scheduleMeasure);
-    window.addEventListener("resize", scheduleMeasure);
-    window.visualViewport?.addEventListener("resize", scheduleMeasure);
-
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      list.removeEventListener("transitionend", scheduleMeasure);
-      window.removeEventListener("resize", scheduleMeasure);
-      window.visualViewport?.removeEventListener("resize", scheduleMeasure);
-    };
-  }, [activeIndex]);
-
-  return { listRef, pill };
-}
-
-/** Satu Tab Bar persisten untuk halaman publik dan child view admin. */
+/**
+ * Tab Bar Mobile/Tablet bergaya Apple iOS 26 Split Capsule Liquid Glass:
+ * - Kapsul Liquid Glass 4 tab utama di kiri (Beranda, Galeri, Blog, Profil)
+ * - Lingkaran kaca `+` terpisah di kanan dengan cubitan jeli segala arah (`useLiquidJelly`)
+ * - Geser jari HP maupun drag kursor (`useLiquidScrub`):
+ *   - Tetesan aktif mengembang melewati tepi kapsul (*pop-out magnifying droplet*)
+ *     dan meregang elastis baik saat digeser maupun saat tap melompati menu.
+ *   - Lensa pembesar lintas-browser (*clipped magnifying loupe* `1.18×`) mengikuti
+ *     tetesan kaca 120Hz langsung di GPU (jalan di Chrome, Safari iOS, & Firefox).
+ *   - Tarik ke atas mencubit kapsul secara proporsional (`scaleX * scaleY ≈ 1`)
+ *     dan memantul balik tajam ala Apple iOS 26 Presisi saat dilepas.
+ * - Sengaja TANPA view-transition-name atau opacity < 1 pada <nav> agar tidak
+ *   menciptakan CSS Backdrop Root sehingga blur + refraksi optik hidup 100%.
+ */
 export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
   const pathname = usePathname();
+  const router = useRouter();
   const compact = useCompactOnScroll(pathname);
   const activeIndex = getActiveAppTabIndex(pathname);
-  const { listRef, pill } = useActivePill(activeIndex);
+  const listRef = useRef<HTMLDivElement>(null);
+  const fabWrapRef = useRef<HTMLDivElement>(null);
+
+  const handleScrubCommit = useCallback(
+    (index: number) => {
+      const target = TABS[index];
+      if (!target) return;
+      if (index === activeIndex) {
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+        return;
+      }
+      router.push(target.href as Route);
+    },
+    [activeIndex, router],
+  );
+
+  const scrub = useLiquidScrub(listRef, {
+    activeIndex,
+    itemSelector: "[data-tab-index]",
+    onCommit: handleScrubCommit,
+    measureKey: compact,
+    verticalPinch: true,
+    horizontalOverdrag: true,
+    popOutScale: 1.24,
+  });
+
+  const fabJelly = useLiquidJelly(fabWrapRef, {
+    axis: "both",
+    maxShiftX: 14,
+    maxShiftY: 16,
+    maxStretchX: 0.15,
+    maxStretchY: 0.17,
+  });
+
+  const barGlass = useLiquidGlassFilter(listRef, {
+    variant: "clear",
+    fallbackRadius: 30,
+  });
 
   return (
-    <nav
-      style={{ viewTransitionName: "chrome-tabbar" }}
-      className={cn(
-        "motion-tabbar-shell safe-bottom safe-inline fixed inset-x-0 bottom-0 z-40 flex justify-center lg:hidden",
-        compact && "translate-y-1.5 scale-[0.97] opacity-[0.96]",
-      )}
-      aria-label="Navigasi utama"
-    >
-      <div
-        ref={listRef}
-        className="motion-tabbar-body floating-tabbar relative flex items-center gap-0.5 px-2.5 py-2"
+    <>
+      <LiquidGlassFilterSvg
+        filterId={barGlass.filterId}
+        maps={barGlass.maps}
+        variant={barGlass.variant}
+      />
+      <nav
+        className={cn(
+          "motion-tabbar-shell safe-bottom safe-inline pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 lg:hidden",
+          compact && "translate-y-1",
+        )}
+        aria-label="Navigasi utama"
       >
-        <span
-          aria-hidden="true"
-          className="tab-active-pill"
-          style={
-            pill
-              ? {
-                  transform: `translate(${pill.x}px, ${pill.y}px)`,
-                  width: pill.w,
-                  height: pill.h,
-                  opacity: 1,
-                }
-              : { opacity: 0, width: 0, height: 0 }
-          }
-        />
-
-        {TABS.slice(0, 2).map((tab, index) => (
-          <TabLink
-            key={tab.id}
-            {...tab}
-            label={tab.id === "profile" ? profileLabel : tab.label}
-            index={index}
-            active={activeIndex === index}
-            compact={compact}
-          />
-        ))}
-
-        <MotionLink
-          href="/buat"
-          aria-label="Buat pin"
-          data-tab-fab
+        <m.div
+          ref={listRef}
+          style={{
+            ...barGlass.filterStyle,
+            x: scrub.containerMotion.x,
+            y: scrub.containerMotion.y,
+            scaleX: scrub.containerMotion.scaleX,
+            scaleY: scrub.containerMotion.scaleY,
+            transformOrigin: scrub.containerOrigin,
+          }}
+          data-scrubbing={scrub.dragging || undefined}
+          data-pinching={scrub.pinching || undefined}
+          data-lifted={scrub.lifted || undefined}
+          {...scrub.handlers}
           className={cn(
-            "floating-action-button group mx-1 grid h-12 w-12 shrink-0 place-items-center rounded-full text-primary-foreground",
+            "motion-tabbar-body floating-tabbar pointer-events-auto relative flex touch-none select-none items-center gap-0.5 overflow-visible transition-[padding] duration-300",
+            compact ? "px-1.5 py-1" : "px-2 py-1.5",
           )}
         >
-          <CreateIcon
-            className="motion-fab-icon relative z-10 size-5.5"
-            strokeWidth={2.5}
-            aria-hidden="true"
-          />
-        </MotionLink>
+          {scrub.ready && (
+            <m.span
+              aria-hidden="true"
+              data-dragging={scrub.dragging ? "true" : "false"}
+              data-lifted={scrub.lifted ? "true" : "false"}
+              className={cn("tab-active-pill", scrub.lifted ? "z-20" : "z-0")}
+              style={{
+                x: scrub.motionValues.x,
+                y: scrub.motionValues.y,
+                width: scrub.motionValues.width,
+                height: scrub.motionValues.height,
+                scaleX: scrub.motionValues.scaleX,
+                scaleY: scrub.motionValues.scaleY,
+              }}
+            />
+          )}
 
-        {TABS.slice(2).map((tab, offset) => {
-          const index = offset + 2;
-          return (
+          {TABS.map((tab, index) => (
             <TabLink
               key={tab.id}
               {...tab}
               label={tab.id === "profile" ? profileLabel : tab.label}
               index={index}
               active={activeIndex === index}
+              highlighted={!scrub.lifted && scrub.previewIndex === index}
+              dragging={scrub.dragging}
               compact={compact}
             />
-          );
-        })}
-      </div>
-    </nav>
+          ))}
+
+          {/* Lapisan lensa pembesar (Clipped Loupe 1.12×) lintas-browser:
+              saat tetesan terangkat, lapisan dasar tetap netral 1.0× sementara
+              isi di dalam batas tetesan menyala warna aksen dan membesar 1.12×
+              pixel-by-pixel tanpa bayangan ganda. */}
+          {scrub.ready && (
+            <m.div
+              aria-hidden="true"
+              style={{ clipPath: scrub.loupeClipPath }}
+              className={cn(
+                "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 transition-opacity duration-150",
+                compact ? "px-1.5 py-1" : "px-2 py-1.5",
+                scrub.lifted ? "opacity-100" : "opacity-0",
+              )}
+            >
+              {TABS.map((tab) => {
+                const Icon = tab.icon;
+                const label = tab.id === "profile" ? profileLabel : tab.label;
+                return (
+                  <span
+                    key={`loupe-${tab.id}`}
+                    className={cn(
+                      "flex flex-col items-center justify-center rounded-full text-primary-readable",
+                      compact ? "h-9.5 w-13 gap-0" : "h-11.5 w-15.5 gap-0.5",
+                    )}
+                  >
+                    <span className="flex origin-center scale-[1.12] flex-col items-center justify-center gap-0.5">
+                      <Icon
+                        className="size-5 fill-current/20"
+                        strokeWidth={2.3}
+                        aria-hidden="true"
+                      />
+                      {!compact && (
+                        <span className="text-caption2 font-semibold leading-normal">
+                          {label}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                );
+              })}
+            </m.div>
+          )}
+        </m.div>
+
+        <m.div
+          ref={fabWrapRef}
+          {...fabJelly.handlers}
+          data-pinching={fabJelly.pinching || undefined}
+          style={{
+            x: fabJelly.motionValues.x,
+            y: fabJelly.motionValues.y,
+            scaleX: fabJelly.motionValues.scaleX,
+            scaleY: fabJelly.motionValues.scaleY,
+            transformOrigin: fabJelly.transformOrigin,
+          }}
+          className="pointer-events-auto shrink-0 touch-none select-none"
+        >
+          <MotionLink
+            href="/buat"
+            aria-label="Buat pin"
+            draggable={false}
+            data-tab-fab
+            className={cn(
+              "floating-action-button group grid shrink-0 place-items-center rounded-full text-primary-foreground transition-[width,height] duration-300",
+              compact ? "size-11.5" : "size-13.5",
+            )}
+          >
+            <CreateIcon
+              className={cn(
+                "motion-fab-icon relative z-10",
+                compact ? "size-5" : "size-5.5",
+              )}
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+          </MotionLink>
+        </m.div>
+      </nav>
+    </>
   );
 }
 
@@ -214,6 +272,8 @@ function TabLink({
   label,
   icon: Icon,
   active,
+  highlighted,
+  dragging,
   index,
   compact,
 }: {
@@ -221,6 +281,8 @@ function TabLink({
   label: string;
   icon: LucideIcon;
   active: boolean;
+  highlighted: boolean;
+  dragging: boolean;
   index: number;
   compact: boolean;
 }) {
@@ -228,6 +290,7 @@ function TabLink({
     <MotionLink
       href={href}
       prefetch={active ? false : undefined}
+      draggable={false}
       onClick={(event) => {
         if (!active) return;
         event.preventDefault();
@@ -239,20 +302,19 @@ function TabLink({
       data-tab-index={index}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "motion-tab-item relative z-10 flex h-12 w-15 flex-col items-center justify-center rounded-full",
-        compact ? "gap-0" : "gap-1",
-        active ? "text-primary-readable" : "text-muted hover:text-foreground",
+        "motion-tab-item relative z-10 flex flex-col items-center justify-center rounded-full transition-[width,height,gap,color] duration-200",
+        compact ? "h-9.5 w-13 gap-0" : "h-11.5 w-15.5 gap-0.5",
+        highlighted ? "text-primary-readable" : "text-muted hover:text-foreground",
       )}
     >
       <Icon
         className={cn(
-          "motion-tab-icon size-5.25",
-          !active && "opacity-75",
-          // Tab aktif = simbol terisi ala SF Symbols (duotone tipis), bukan
-          // sekadar garis lebih tebal.
-          active && "animate-tab-pop fill-current/18",
+          "motion-tab-icon transition-transform duration-200",
+          "size-5",
+          !highlighted && "opacity-80",
+          active && !dragging && "animate-tab-pop fill-current/18",
         )}
-        strokeWidth={active ? 2.25 : 2}
+        strokeWidth={highlighted ? 2.3 : 2}
         aria-hidden="true"
       />
       <span

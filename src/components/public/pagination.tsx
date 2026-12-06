@@ -51,57 +51,59 @@ export function Pagination({
   return (
     <nav
       aria-label="Navigasi halaman"
-      className="mt-6 flex items-center justify-center gap-1.5"
+      className="mt-7 flex items-center justify-center"
     >
-      {current > 1 ? (
-        <MotionLink
-          href={pageHref(basePath, current - 1, query)}
-          aria-label="Halaman sebelumnya"
-          className="motion-pressable text-muted hover:text-foreground grid h-10 w-10 place-items-center rounded-full transition-colors"
-        >
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-        </MotionLink>
-      ) : (
-        <span className="text-muted/40 grid h-10 w-10 place-items-center">
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-        </span>
-      )}
-
-      {pageWindow(current, total).map((entry, index) =>
-        entry === "gap" ? (
-          <span key={`gap-${index}`} className="text-muted px-1 text-sm">
-            …
-          </span>
-        ) : (
+      <div className="liquid-pill-track inline-flex items-center gap-1 rounded-full p-1.5">
+        {current > 1 ? (
           <MotionLink
-            key={entry}
-            href={pageHref(basePath, entry, query)}
-            aria-current={entry === current ? "page" : undefined}
-            className={cn(
-              "motion-pressable grid h-10 min-w-10 place-items-center rounded-full px-2 text-sm font-semibold transition-colors",
-              entry === current
-                ? "bg-primary text-primary-foreground"
-                : "text-muted hover:bg-surface-2 hover:text-foreground",
-            )}
+            href={pageHref(basePath, current - 1, query)}
+            aria-label="Halaman sebelumnya"
+            className="motion-pressable glass-pill-subtle text-muted hover:text-foreground grid size-10 place-items-center rounded-full transition-colors"
           >
-            {entry}
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </MotionLink>
-        ),
-      )}
+        ) : (
+          <span className="text-muted/35 grid size-10 place-items-center">
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </span>
+        )}
 
-      {current < total ? (
-        <MotionLink
-          href={pageHref(basePath, current + 1, query)}
-          aria-label="Halaman berikutnya"
-          className="motion-pressable text-muted hover:text-foreground grid h-10 w-10 place-items-center rounded-full transition-colors"
-        >
-          <ChevronRight className="h-5 w-5" aria-hidden="true" />
-        </MotionLink>
-      ) : (
-        <span className="text-muted/40 grid h-10 w-10 place-items-center">
-          <ChevronRight className="h-5 w-5" aria-hidden="true" />
-        </span>
-      )}
+        {pageWindow(current, total).map((entry, index) =>
+          entry === "gap" ? (
+            <span key={`gap-${index}`} className="text-muted px-1.5 text-sm">
+              …
+            </span>
+          ) : (
+            <MotionLink
+              key={entry}
+              href={pageHref(basePath, entry, query)}
+              aria-current={entry === current ? "page" : undefined}
+              className={cn(
+                "motion-pressable grid size-10 min-w-10 place-items-center rounded-full px-2 text-sm font-semibold tabular-nums transition-colors",
+                entry === current
+                  ? "gloss bg-primary text-primary-foreground"
+                  : "text-muted hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.08]",
+              )}
+            >
+              {entry}
+            </MotionLink>
+          ),
+        )}
+
+        {current < total ? (
+          <MotionLink
+            href={pageHref(basePath, current + 1, query)}
+            aria-label="Halaman berikutnya"
+            className="motion-pressable glass-pill-subtle text-muted hover:text-foreground grid size-10 place-items-center rounded-full transition-colors"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </MotionLink>
+        ) : (
+          <span className="text-muted/35 grid size-10 place-items-center">
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </span>
+        )}
+      </div>
     </nav>
   );
 }
