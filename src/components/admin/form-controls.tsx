@@ -12,6 +12,7 @@ import {
 import { Check } from "lucide-react";
 import { Field } from "@/components/ui/field";
 import { fieldClass, Input } from "@/components/ui/input";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,6 +106,50 @@ export function SelectField({
           </option>
         ))}
       </select>
+    </Field>
+  );
+}
+
+/**
+ * Pemilih kategori Liquid Glass (`LiquidPillScrubber`) untuk form admin
+ * (Edit Media & Editor Blog) agar 100% seragam dengan pemilih Kategori di `/buat`
+ * sekaligus mengirim nilai lewat `<input type="hidden">` & memicu pelacak dirty.
+ */
+export function CategoryField({
+  label,
+  hint,
+  error,
+  id,
+  name,
+  defaultValue = "",
+  options,
+}: FieldMeta & {
+  id?: string;
+  name: string;
+  defaultValue?: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+}) {
+  const [value, setValue] = useState(defaultValue);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <Field label={label} htmlFor={id} hint={hint} error={error}>
+      <input ref={inputRef} id={id} type="hidden" name={name} value={value} />
+      <LiquidPillScrubber
+        scrollable
+        role="radiogroup"
+        size="sm"
+        ariaLabel={label}
+        value={value}
+        onChange={(next) => {
+          setValue(next);
+          notifyFormChange(inputRef.current);
+        }}
+        options={options.map((opt) => ({
+          value: opt.value,
+          label: opt.label,
+        }))}
+      />
     </Field>
   );
 }

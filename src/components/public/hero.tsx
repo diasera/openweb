@@ -4,7 +4,7 @@ import { normalizeMediaDimensions } from "@/lib/media/display";
 import { cn } from "@/lib/utils/cn";
 import { KineticWords, blurDelay, wordsDelay } from "@/components/motion";
 import { LazyLiquidGlassLens } from "@/components/ui/lazy-liquid-glass-lens";
-import { HeroGlassActions, HeroPhotoGlassDeck } from "./hero-glass-dock";
+import { HeroGlassActions } from "./hero-glass-dock";
 import styles from "./hero.module.css";
 
 export interface HeroAction {
@@ -23,7 +23,7 @@ export interface HeroProps {
   imageWidth?: number | null;
   imageHeight?: number | null;
   badge?: string | null;
-  /** Aksi cepat Hero (di mobile dengan foto duduk di dock kaca DI BAWAH foto agar 0% menutup wajah). */
+  /** Aksi cepat Hero (pil putih jernih & kaca bening ramping di tepi bawah foto). */
   actions?: readonly HeroAction[];
   /** Gambar LCP halaman depan; pratinjau admin mematikannya. */
   priority?: boolean;
@@ -34,12 +34,11 @@ export interface HeroProps {
 }
 
 /**
- * Hero editorial multi-fungsi bebas halangan subjek:
- * - Dengan foto: di mobile (<640px) foto tampil 100% utuh tanpa teks/tombol
- *   menutupi wajah — caption & aksi duduk di Liquid Glass Dock tepat di bawah
- *   foto dalam bingkai yang sama. Di desktop (>=640px) komposisi cinema frame
- *   ramping dengan bar aksi kaca tipis di tepi bawah.
- * - Tanpa foto: panggung kaca optik interaktif WebGL2 adaptif warna tema admin.
+ * Hero editorial bersih & ringan (120fps di ponsel maupun desktop):
+ * - Dengan foto: merender `<Image>` murni tanpa overlay WebGL2 maupun kotak
+ *   kaca abu-abu tambahan di bawah foto; scrim gradasi tipis di tepi bawah
+ *   memegang teks putih & pil kaca ramping tanpa menutupi wajah.
+ * - Tanpa foto: panggung cahaya adaptif warna tema + lensa WebGL2 khusus desktop.
  */
 export function Hero({
   title,
@@ -135,47 +134,43 @@ export function Hero({
                 className="liquid-gradient absolute inset-0 overflow-hidden"
                 aria-hidden="true"
               >
-                {!scrollMotion && (
-                  <>
-                    <span className={styles.blob} />
-                    <span className={styles.blob} />
-                  </>
-                )}
+                <span className={styles.blob} />
+                <span className={styles.blob} />
+                <span className={styles.blob} />
+                <div className={cn(styles.orbs, "pointer-events-none absolute inset-0")}>
+                  <span className={styles.orb} />
+                  <span className={styles.orb} />
+                  <span className={styles.orb} />
+                </div>
               </div>
             )}
           </div>
 
-          {/* Panggung kaca optik WebGL2: penuh saat tanpa foto, dan hover/sentuh-only (0% tutup wajah saat diam) saat memakai foto */}
-          {scrollMotion && (
-            <LazyLiquidGlassLens
-              imageUrl={hasPhoto ? imageUrl : null}
-              hoverOnly={hasPhoto}
-              className="z-[1]"
-            />
+          {/* Lensa WebGL2 HANYA untuk Hero tanpa foto di desktop; Hero berfoto tetap 100% native 120fps */}
+          {!hasPhoto && scrollMotion && (
+            <LazyLiquidGlassLens imageUrl={null} className="z-[1]" />
           )}
 
-          {/* Scrim bawah: di mode dengan foto HANYA tampil pada layar >=640px (mobile bersih total 100%) */}
+          {/* Scrim gradasi tipis di tepi bawah agar teks & pil kaca terbaca >= AA tanpa menutupi wajah */}
           {hasCopy && (
             <div
               className={cn(
                 "pointer-events-none absolute inset-0 z-[2] bg-linear-to-t to-transparent",
-                hasPhoto && "hidden sm:block",
                 title
-                  ? "from-black/74 via-black/20 via-44%"
-                  : "from-black/62 via-black/8 via-32%",
+                  ? "from-black/72 via-black/20 via-42%"
+                  : "from-black/62 via-black/10 via-32%",
               )}
             />
           )}
 
-          {/* Overlay copy & aksi: selalu di atas backdrop saat tanpa foto, dan khusus >=640px saat pakai foto */}
+          {/* Overlay copy & pil kaca ramping menyatu elegan di tepi bawah Hero */}
           <div
             data-hero-copy
             className={cn(
               styles.copy,
-              "text-shadow-sm absolute inset-x-4 bottom-4 z-[3] flex flex-col gap-3 text-white @min-[42rem]:flex-row @min-[42rem]:items-end @min-[42rem]:justify-between",
-              hasPhoto && "hidden sm:flex",
-              !compactPanorama && "@min-[38rem]:inset-x-7 @min-[38rem]:bottom-6",
-              extremePanorama && "inset-x-3 bottom-3",
+              "text-shadow-sm absolute inset-x-3.5 bottom-3 z-[3] flex flex-col gap-2.5 text-white @min-[42rem]:flex-row @min-[42rem]:items-end @min-[42rem]:justify-between",
+              !compactPanorama && "@min-[38rem]:inset-x-7 @min-[38rem]:bottom-6 @min-[38rem]:gap-3",
+              extremePanorama && "inset-x-3 bottom-2.5",
             )}
           >
             <div className="min-w-0 max-w-2xl">
@@ -184,7 +179,7 @@ export function Hero({
                   title={compactPanorama ? badge : undefined}
                   className={cn(
                     styles.badge,
-                    "motion-blur-in mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pl-2 pr-3 text-caption1 font-semibold tracking-wide text-white/95",
+                    "motion-blur-in mb-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full py-0.5 pl-2 pr-2.5 text-caption2 font-semibold tracking-wide text-white/95 @min-[38rem]:mb-2 @min-[38rem]:py-1 @min-[38rem]:pr-3 @min-[38rem]:text-caption1",
                     compactPanorama && "@max-[40rem]:hidden",
                     ultraWidePanorama && "text-caption2",
                   )}
@@ -198,7 +193,7 @@ export function Hero({
                 style={wordsDelay(titleDelay)}
                 className={cn(
                   title
-                    ? "font-display max-w-2xl text-title1 font-bold tracking-tight text-balance wrap-break-word @min-[38rem]:text-large-title @min-[56rem]:text-display"
+                    ? "font-display max-w-2xl text-title2 font-bold tracking-tight text-balance wrap-break-word @min-[38rem]:text-large-title @min-[56rem]:text-display"
                     : "sr-only",
                   title && compactPanorama && "truncate text-title3 @min-[38rem]:text-title2",
                   title && ultraWidePanorama && "text-headline @min-[38rem]:text-title3",
@@ -211,8 +206,8 @@ export function Hero({
                 <p
                   style={blurDelay(subtitleDelay)}
                   className={cn(
-                    "motion-blur-in max-w-xl text-subhead leading-snug text-white/92 wrap-anywhere @min-[56rem]:text-callout",
-                    title ? "mt-2" : "mt-0 font-medium",
+                    "motion-blur-in max-w-xl text-footnote leading-snug text-white/92 wrap-anywhere @min-[38rem]:text-subhead @min-[56rem]:text-callout",
+                    title ? "mt-1.5 @min-[38rem]:mt-2" : "mt-0 font-medium",
                     compactPanorama && "mt-1 line-clamp-1",
                     ultraWidePanorama && "text-footnote",
                     extremePanorama && "mt-0.5 text-caption1",
@@ -229,16 +224,6 @@ export function Hero({
             )}
           </div>
         </div>
-
-        {/* Mobile Liquid Glass Action Deck DI BAWAH foto: 0% menutup wajah di 375px & 390px */}
-        {hasPhoto && hasCopy && (
-          <HeroPhotoGlassDeck
-            badge={badge}
-            title={title}
-            subtitle={subtitle}
-            actions={hasActions ? actions : undefined}
-          />
-        )}
 
         {/* Tepi spekular tipis: bingkai kaca kokoh di sekeliling Hero */}
         <span className={styles.rim} aria-hidden="true" />

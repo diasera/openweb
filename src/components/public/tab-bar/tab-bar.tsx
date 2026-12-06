@@ -82,6 +82,7 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
   const activeIndex = getActiveAppTabIndex(pathname);
   const listRef = useRef<HTMLDivElement>(null);
   const fabWrapRef = useRef<HTMLDivElement>(null);
+  const fabGlassRef = useRef<HTMLAnchorElement>(null);
 
   const handleScrubCommit = useCallback(
     (index: number) => {
@@ -122,12 +123,22 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
     fallbackRadius: 30,
   });
 
+  const fabGlass = useLiquidGlassFilter(fabGlassRef, {
+    variant: "orb",
+    fallbackRadius: 28,
+  });
+
   return (
     <>
       <LiquidGlassFilterSvg
         filterId={barGlass.filterId}
         maps={barGlass.maps}
         variant={barGlass.variant}
+      />
+      <LiquidGlassFilterSvg
+        filterId={fabGlass.filterId}
+        maps={fabGlass.maps}
+        variant={fabGlass.variant}
       />
       <nav
         className={cn(
@@ -243,21 +254,23 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
           className="pointer-events-auto shrink-0 touch-none select-none"
         >
           <MotionLink
+            ref={fabGlassRef}
             href="/buat"
             aria-label="Buat pin"
             draggable={false}
             data-tab-fab
+            style={fabGlass.filterStyle}
             className={cn(
-              "floating-action-button group grid shrink-0 place-items-center rounded-full text-primary-foreground transition-[width,height] duration-300",
+              "floating-action-button group grid shrink-0 touch-none select-none place-items-center rounded-full text-foreground transition-[width,height,color] duration-300",
               compact ? "size-11.5" : "size-13.5",
             )}
           >
             <CreateIcon
               className={cn(
-                "motion-fab-icon relative z-10",
+                "motion-fab-icon relative z-10 transition-colors group-hover:text-primary-readable",
                 compact ? "size-5" : "size-5.5",
               )}
-              strokeWidth={2.5}
+              strokeWidth={2.4}
               aria-hidden="true"
             />
           </MotionLink>
@@ -302,7 +315,7 @@ function TabLink({
       data-tab-index={index}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "motion-tab-item relative z-10 flex flex-col items-center justify-center rounded-full transition-[width,height,gap,color] duration-200",
+        "motion-tab-item relative z-10 flex touch-none select-none flex-col items-center justify-center rounded-full transition-[width,height,gap,color] duration-200",
         compact ? "h-9.5 w-13 gap-0" : "h-11.5 w-15.5 gap-0.5",
         highlighted ? "text-primary-readable" : "text-muted hover:text-foreground",
       )}

@@ -145,19 +145,22 @@ function ThemePreview({
                 <div
                   className="flex flex-wrap items-center gap-2 border p-3"
                   style={{
-                    backgroundColor:
-                      mode.id === "light"
-                        ? `rgb(${mode.tokens.surface.join(" ")} / 0.72)`
-                        : `rgb(${mode.tokens.surface.join(" ")} / 0.68)`,
-                    borderColor:
-                      mode.id === "light"
-                        ? "rgb(255 255 255 / 0.75)"
-                        : "rgb(255 255 255 / 0.16)",
+                    backgroundColor: `rgb(${mode.tokens.glassCardBg})`,
+                    borderColor: `rgb(${mode.tokens.glassCardBorder})`,
                     borderRadius: preset.radius.card,
                     boxShadow: mode.tokens.elevationSoft,
-                    backdropFilter: "blur(12px) saturate(180%)",
                   }}
                 >
+                  <span
+                    className="rounded-full border px-3 py-1 text-caption1 font-semibold"
+                    style={{
+                      backgroundColor: `rgb(${mode.tokens.glassBg})`,
+                      borderColor: `rgb(${mode.tokens.glassBorder})`,
+                      backdropFilter: "blur(10px) saturate(190%)",
+                    }}
+                  >
+                    Liquid Glass
+                  </span>
                   <span
                     className="gloss rounded-full px-3 py-1 text-caption1 font-semibold text-white"
                     style={{ backgroundColor: primary }}

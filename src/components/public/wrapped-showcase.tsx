@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import * as m from "motion/react-m";
 import {
   ArrowUpRight,
   BookImage,
@@ -20,10 +23,10 @@ import {
 } from "lucide-react";
 import {
   KineticWords,
-  LayoutPill,
   MotionLink,
   blurDelay,
   listReveal,
+  useLiquidScrub,
 } from "@/components/motion";
 import { useMusic } from "@/components/public/music";
 import { StoryShareButton } from "@/components/public/story-share-button";
@@ -55,14 +58,50 @@ export function WrappedShowcase({
   siteName: string;
   memberPlural: string;
 }) {
+  const router = useRouter();
   const music = useMusic();
   const { toast } = useToast();
+  const yearTrackRef = useRef<HTMLDivElement>(null);
   const [storyDeckOpen, setStoryDeckOpen] = useState(false);
   const [exportingVideo, setExportingVideo] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number | null>(null);
   const maxMonth = Math.max(1, ...data.monthlyBars.map((m) => m.total));
   const maxCat = Math.max(1, ...data.topCategories.map((c) => c.count));
+
+  const yearOptions = useMemo(
+    () => [
+      { key: "all", label: "Sepanjang Masa", href: "/kilas-balik", active: data.year === null },
+      ...data.availableYears.map((yr) => ({
+        key: String(yr),
+        label: String(yr),
+        href: `/kilas-balik?tahun=${yr}`,
+        active: data.year === yr,
+      })),
+    ],
+    [data.availableYears, data.year],
+  );
+  const activeYearIndex = Math.max(
+    0,
+    yearOptions.findIndex((opt) => opt.active),
+  );
+  const handleYearCommit = useCallback(
+    (index: number) => {
+      const target = yearOptions[index];
+      if (target) router.push(target.href as Route);
+    },
+    [router, yearOptions],
+  );
+  const yearScrub = useLiquidScrub(yearTrackRef, {
+    activeIndex: activeYearIndex,
+    itemSelector: "[data-year-index]",
+    onCommit: handleYearCommit,
+    disabled: data.availableYears.length === 0,
+    measureKey: `${yearOptions.length}:${data.year ?? "all"}`,
+    verticalPinch: false,
+    horizontalOverdrag: true,
+    popOutScale: 1.15,
+  });
 
   async function handleExportVideo() {
     if (exportingVideo) return;
@@ -205,52 +244,89 @@ export function WrappedShowcase({
             </p>
           )}
 
-          {/* Filter Periode */}
+          {/* Filter Periode berbasis Liquid Glass Scrubber iOS 26 */}
           {data.availableYears.length > 0 && (
             <nav
               aria-label="Pilih periode kilas balik"
-              className="motion-blur-in mt-5 flex flex-wrap items-center justify-center gap-1.5"
+              className="motion-blur-in no-scrollbar mt-5 flex justify-center overflow-x-auto py-1"
               style={blurDelay(260)}
             >
-              <MotionLink
-                href="/kilas-balik"
-                aria-current={data.year === null ? "page" : undefined}
-                className={cn(
-                  "relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                  data.year === null
-                    ? "text-[#0a0a0c]"
-                    : "border border-white/25 bg-white/10 text-white/90 hover:bg-white/20",
-                )}
+              <m.div
+                ref={yearTrackRef}
+                data-liquid-interactive
+                data-scrubbing={yearScrub.dragging || undefined}
+                data-lifted={yearScrub.lifted || undefined}
+                {...yearScrub.handlers}
+                style={{
+                  x: yearScrub.containerMotion.x,
+                  y: yearScrub.containerMotion.y,
+                  scaleX: yearScrub.containerMotion.scaleX,
+                  scaleY: yearScrub.containerMotion.scaleY,
+                  transformOrigin: yearScrub.containerOrigin,
+                }}
+                className="relative inline-flex w-max touch-pan-y select-none items-center gap-0.5 overflow-visible rounded-full border border-white/25 bg-black/22 p-1 backdrop-blur-md"
               >
-                {data.year === null && (
-                  <LayoutPill
-                    layoutId="wrapped-year-pill"
-                    className="bg-white shadow-sm"
+                {yearScrub.ready && (
+                  <m.span
+                    aria-hidden="true"
+                    data-dragging={yearScrub.dragging ? "true" : "false"}
+                    data-lifted={yearScrub.lifted ? "true" : "false"}
+                    className={cn(
+                      "pointer-events-none absolute left-0 top-0 rounded-full bg-white shadow-[0_6px_18px_-4px_rgb(0_0_0/0.35),inset_0_1px_0_#fff]",
+                      yearScrub.lifted ? "z-20" : "z-0",
+                    )}
+                    style={{
+                      x: yearScrub.motionValues.x,
+                      y: yearScrub.motionValues.y,
+                      width: yearScrub.motionValues.width,
+                      height: yearScrub.motionValues.height,
+                      scaleX: yearScrub.motionValues.scaleX,
+                      scaleY: yearScrub.motionValues.scaleY,
+                    }}
                   />
                 )}
-                <span className="relative z-10">Sepanjang Masa</span>
-              </MotionLink>
-              {data.availableYears.map((yr) => (
-                <MotionLink
-                  key={yr}
-                  href={`/kilas-balik?tahun=${yr}`}
-                  aria-current={data.year === yr ? "page" : undefined}
-                  className={cn(
-                    "relative rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors",
-                    data.year === yr
-                      ? "text-[#0a0a0c]"
-                      : "border border-white/25 bg-white/10 text-white/90 hover:bg-white/20",
-                  )}
-                >
-                  {data.year === yr && (
-                    <LayoutPill
-                      layoutId="wrapped-year-pill"
-                      className="bg-white shadow-sm"
-                    />
-                  )}
-                  <span className="relative z-10">{yr}</span>
-                </MotionLink>
-              ))}
+
+                {yearOptions.map((opt, idx) => {
+                  const highlighted = !yearScrub.lifted && yearScrub.previewIndex === idx;
+                  return (
+                    <MotionLink
+                      key={opt.key}
+                      href={opt.href}
+                      draggable={false}
+                      data-year-index={idx}
+                      aria-current={opt.active ? "page" : undefined}
+                      className={cn(
+                        "motion-pressable relative z-10 inline-flex min-h-8 touch-pan-y select-none items-center rounded-full px-3.5 py-1 text-xs font-semibold tabular-nums transition-colors",
+                        highlighted ? "text-[#0a0a0c]" : "text-white/90 hover:text-white",
+                      )}
+                    >
+                      <span className="relative z-10">{opt.label}</span>
+                    </MotionLink>
+                  );
+                })}
+
+                {yearScrub.ready && (
+                  <m.div
+                    aria-hidden="true"
+                    style={{ clipPath: yearScrub.loupeClipPath }}
+                    className={cn(
+                      "pointer-events-none absolute inset-0 z-30 inline-flex items-center gap-0.5 p-1 transition-opacity duration-150",
+                      yearScrub.lifted ? "opacity-100" : "opacity-0",
+                    )}
+                  >
+                    {yearOptions.map((opt) => (
+                      <span
+                        key={`year-loupe-${opt.key}`}
+                        className="inline-flex min-h-8 items-center rounded-full px-3.5 py-1 text-xs font-semibold tabular-nums text-[#0a0a0c]"
+                      >
+                        <span className="inline-block origin-center scale-[1.08]">
+                          {opt.label}
+                        </span>
+                      </span>
+                    ))}
+                  </m.div>
+                )}
+              </m.div>
             </nav>
           )}
 

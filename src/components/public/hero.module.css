@@ -235,38 +235,35 @@
   }
 }
 
-/* Scroll-driven: dipasang lewat kelas terpisah agar pratinjau admin diam. */
-@supports (animation-timeline: view()) {
-  .scrollDepth {
-    transform-origin: 50% 100%;
-    animation: hero-recede linear both;
-    animation-timeline: --hero;
-    animation-range: exit 0% exit 100%;
-  }
+/* Scroll-driven ringan khusus desktop pointer halus agar scroll foto Hero di HP
+   100% bebas distorsi 3D/layer-clipping dan tetap terkunci 60-120fps. */
+@media (hover: hover) and (pointer: fine) {
+  @supports (animation-timeline: view()) {
+    .scrollDepth {
+      transform-origin: 50% 100%;
+      animation: hero-recede linear both;
+      animation-timeline: --hero;
+      animation-range: exit 15% exit 100%;
+    }
 
-  .scrollDepth .media {
-    animation: hero-media-drift linear both;
-    animation-timeline: --hero;
-    animation-range: exit 0% exit 100%;
-  }
+    .scrollDepth .copy {
+      animation: hero-copy-rise linear both;
+      animation-timeline: --hero;
+      animation-range: exit 10% exit 75%;
+    }
 
-  .scrollDepth .copy {
-    animation: hero-copy-rise linear both;
-    animation-timeline: --hero;
-    animation-range: exit 0% exit 70%;
-  }
-
-  .scrollDepth .orbs {
-    animation: hero-orbs-rise linear both;
-    animation-timeline: --hero;
-    animation-range: exit 0% exit 100%;
+    .scrollDepth .orbs {
+      animation: hero-orbs-rise linear both;
+      animation-timeline: --hero;
+      animation-range: exit 0% exit 100%;
+    }
   }
 }
 
 @keyframes hero-recede {
   to {
-    opacity: 0.25;
-    transform: perspective(1200px) translate3d(0, 8%, -140px) rotateX(12deg);
+    opacity: 0.45;
+    transform: translate3d(0, 3%, 0) scale(0.985);
   }
 }
 

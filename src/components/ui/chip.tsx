@@ -16,11 +16,11 @@ type ChipVariant =
 
 const CHIP: Record<ChipVariant, string> = {
   solid: "bg-foreground text-bg",
-  soft: "border border-white/55 bg-white/36 text-muted backdrop-blur-md shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] dark:border-white/12 dark:bg-white/8 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
+  soft: "border border-white/70 bg-white/66 text-muted shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:border-white/12 dark:bg-white/9 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
   primary: "gloss bg-primary text-primary-foreground",
   softPrimary:
-    "border border-primary/25 bg-primary/12 text-primary-readable backdrop-blur-md shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:border-primary/30 dark:bg-primary/18 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
-  role: "bg-role/15 text-role border border-role/28 backdrop-blur-md",
+    "border border-primary/25 bg-primary/12 text-primary-readable shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:border-primary/30 dark:bg-primary/18 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
+  role: "bg-role/15 text-role border border-role/28",
   // Border kaca adaptif tema disediakan oleh .glass (jangan hardcode putih).
   glass: "glass text-foreground",
   outline: "glass-button text-foreground",

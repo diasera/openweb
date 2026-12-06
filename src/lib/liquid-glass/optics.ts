@@ -127,10 +127,18 @@ function quantize(value: number, step: number): number {
   return Math.max(step, Math.round(value / step) * step);
 }
 
-/** Deteksi mesin Blink/Chromium murni yang mendukung `backdrop-filter: url(#svg)`. */
+/**
+ * Deteksi mesin Blink/Chromium desktop (`pointer: fine`) yang menjalankan
+ * `backdrop-filter: url(#svg)` dengan mulus. Perangkat sentuh mobile
+ * (`hover: none` & `pointer: coarse`) sengaja memakai `backdrop-filter: blur()`
+ * native compositor agar scroll foto/halaman tetap terkunci 60–120fps tanpa lag GPU.
+ */
 export function supportsChromiumBackdropSvg(): boolean {
   if (typeof window === "undefined" || typeof CSS === "undefined") return false;
   if (!CSS.supports("backdrop-filter", "blur(1px)")) return false;
+  if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) {
+    return false;
+  }
   const win = window as Window & { chrome?: unknown };
   const nav = navigator as Navigator & { userAgentData?: unknown };
   if (Boolean(win.chrome) || Boolean(nav.userAgentData)) return true;

@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import * as m from "motion/react-m";
 import { Bell, Search, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/public/theme-toggle";
 import { MusicQuickButton } from "@/components/public/music";
@@ -10,7 +11,7 @@ import {
   DESTINATION_ICONS,
   destinationIcon,
 } from "@/components/public/destination-icons";
-import { LayoutPill, MotionLink, useAppMotion } from "@/components/motion";
+import { MotionLink, useAppMotion, useLiquidScrub } from "@/components/motion";
 import { iconButtonClass } from "@/components/ui/icon-button";
 import { Skeleton, SkeletonScreen, skeletonWave } from "@/components/ui/skeleton";
 import { ApiError, requestJson } from "@/lib/api/client";
@@ -89,6 +90,7 @@ export function ExpandedRouteView({
   const { unread: hasUnreadAnnouncement } = useUnreadAnnouncement(announcement);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsListRef = useRef<HTMLDivElement>(null);
+  const kindTrackRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SiteSearchResult[]>([]);
   // Kata kunci yang hasilnya sedang ditampilkan. Selama berbeda dengan input
@@ -126,6 +128,41 @@ export function ExpandedRouteView({
     kindFilter !== "all" && availableKinds.some((entry) => entry.kind === kindFilter)
       ? kindFilter
       : "all";
+
+  const spotlightFilterOptions = useMemo(
+    () => [
+      { kind: "all" as KindFilter, label: `Semua (${rawResults.length})` },
+      ...availableKinds.map(({ kind, count }) => ({
+        kind: kind as KindFilter,
+        label: `${KIND_LABEL[kind]} (${count})`,
+      })),
+    ],
+    [availableKinds, rawResults.length],
+  );
+
+  const activeKindIdx = Math.max(
+    0,
+    spotlightFilterOptions.findIndex((entry) => entry.kind === effectiveKind),
+  );
+
+  const handleKindCommit = useCallback(
+    (index: number) => {
+      const target = spotlightFilterOptions[index];
+      if (target) setKindFilter(target.kind);
+    },
+    [spotlightFilterOptions],
+  );
+
+  const kindScrub = useLiquidScrub(kindTrackRef, {
+    activeIndex: activeKindIdx,
+    itemSelector: "[data-spotlight-tab]",
+    onCommit: handleKindCommit,
+    disabled: !(spotlightActive && availableKinds.length > 1),
+    measureKey: `${spotlightFilterOptions.length}:${effectiveKind}`,
+    verticalPinch: false,
+    horizontalOverdrag: true,
+    popOutScale: 1.14,
+  });
 
   const visibleResults = useMemo(
     () =>
@@ -293,54 +330,87 @@ export function ExpandedRouteView({
       </form>
 
       {spotlightActive && availableKinds.length > 1 && (
-        <div
-          role="tablist"
-          aria-label="Filter jenis hasil pencarian"
-          className="no-scrollbar mb-2 flex shrink-0 items-center gap-1 overflow-x-auto px-0.5"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={effectiveKind === "all"}
-            onClick={() => setKindFilter("all")}
-            className={cn(
-              styles.spotlightFilterChip,
-              "relative",
-              effectiveKind === "all" && styles.spotlightFilterChipActive,
-            )}
+        <div className="no-scrollbar mb-2 shrink-0 overflow-x-auto px-0.5 py-0.5">
+          <m.div
+            ref={kindTrackRef}
+            role="tablist"
+            aria-label="Filter jenis hasil pencarian"
+            data-liquid-interactive
+            data-scrubbing={kindScrub.dragging || undefined}
+            data-lifted={kindScrub.lifted || undefined}
+            {...kindScrub.handlers}
+            style={{
+              x: kindScrub.containerMotion.x,
+              y: kindScrub.containerMotion.y,
+              scaleX: kindScrub.containerMotion.scaleX,
+              scaleY: kindScrub.containerMotion.scaleY,
+              transformOrigin: kindScrub.containerOrigin,
+            }}
+            className="liquid-pill-track relative inline-flex w-max touch-pan-y select-none items-center gap-0.5 overflow-visible rounded-full p-0.5"
           >
-            {effectiveKind === "all" && (
-              <LayoutPill
-                layoutId="spotlight-filter-pill"
-                className="bg-foreground/10 shadow-none"
+            {kindScrub.ready && (
+              <m.span
+                aria-hidden="true"
+                data-dragging={kindScrub.dragging ? "true" : "false"}
+                data-lifted={kindScrub.lifted ? "true" : "false"}
+                className={cn(
+                  "liquid-pill-thumb pointer-events-none absolute left-0 top-0 rounded-full",
+                  kindScrub.lifted ? "z-20" : "z-0",
+                )}
+                style={{
+                  x: kindScrub.motionValues.x,
+                  y: kindScrub.motionValues.y,
+                  width: kindScrub.motionValues.width,
+                  height: kindScrub.motionValues.height,
+                  scaleX: kindScrub.motionValues.scaleX,
+                  scaleY: kindScrub.motionValues.scaleY,
+                }}
               />
             )}
-            <span className="relative z-10">Semua ({rawResults.length})</span>
-          </button>
-          {availableKinds.map(({ kind, count }) => (
-            <button
-              key={kind}
-              type="button"
-              role="tab"
-              aria-selected={effectiveKind === kind}
-              onClick={() => setKindFilter(kind)}
-              className={cn(
-                styles.spotlightFilterChip,
-                "relative",
-                effectiveKind === kind && styles.spotlightFilterChipActive,
-              )}
-            >
-              {effectiveKind === kind && (
-                <LayoutPill
-                  layoutId="spotlight-filter-pill"
-                  className="bg-foreground/10 shadow-none"
-                />
-              )}
-              <span className="relative z-10">
-                {KIND_LABEL[kind]} ({count})
-              </span>
-            </button>
-          ))}
+
+            {spotlightFilterOptions.map((opt, idx) => {
+              const selected = effectiveKind === opt.kind;
+              const highlighted = !kindScrub.lifted && kindScrub.previewIndex === idx;
+              return (
+                <button
+                  key={opt.kind}
+                  type="button"
+                  role="tab"
+                  data-spotlight-tab={idx}
+                  aria-selected={selected}
+                  onClick={() => setKindFilter(opt.kind)}
+                  className={cn(
+                    "motion-pressable relative z-10 shrink-0 touch-pan-y select-none rounded-full px-3 py-1 text-[11px] font-bold transition-colors",
+                    highlighted ? "text-foreground" : "text-muted hover:text-foreground",
+                  )}
+                >
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
+
+            {kindScrub.ready && (
+              <m.div
+                aria-hidden="true"
+                style={{ clipPath: kindScrub.loupeClipPath }}
+                className={cn(
+                  "pointer-events-none absolute inset-0 z-30 inline-flex items-center gap-0.5 p-0.5 transition-opacity duration-150",
+                  kindScrub.lifted ? "opacity-100" : "opacity-0",
+                )}
+              >
+                {spotlightFilterOptions.map((opt) => (
+                  <span
+                    key={`spot-loupe-${opt.kind}`}
+                    className="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[11px] font-bold text-foreground"
+                  >
+                    <span className="inline-block origin-center scale-[1.08]">
+                      {opt.label}
+                    </span>
+                  </span>
+                ))}
+              </m.div>
+            )}
+          </m.div>
         </div>
       )}
 
@@ -428,6 +498,7 @@ export function ExpandedRouteView({
                 onClick={onNavigate}
                 aria-current={link.active ? "page" : undefined}
                 className={cn(
+                  "motion-pressable",
                   styles.panelLink,
                   link.active && styles.panelLinkActive,
                 )}

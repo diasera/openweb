@@ -21,8 +21,15 @@ export interface ModeSurfaceTokens {
   border: Rgb;
   foreground: Rgb;
   muted: Rgb;
+  /** Kaca cair bening untuk chrome mengambang (Dynamic Island, Tab Bar, Orb +). */
   glassBg: string;
+  /** Kaca tebal jernih untuk Modal, Sheet, dan Expanded Dynamic Island. */
   glassBgStrong: string;
+  /** Permukaan kartu kaca arsitektural (`.glass-card`). */
+  glassCardBg: string;
+  /** Tepi spekular Fresnel pada `.glass-card`. */
+  glassCardBorder: string;
+  /** Tepi spekular Fresnel pada chrome kaca bening. */
   glassBorder: string;
   elevationSoft: string;
   elevationRaised: string;
@@ -46,12 +53,17 @@ export interface ThemePresetDefinition {
   dark: ModeSurfaceTokens;
 }
 
+/**
+ * Seluruh 5 preset tema dibangun 100% di atas material Liquid Glass jernih
+ * (bukan kaca susu pekat atau kotak datar lama), masing-masing membawa rona
+ * atmosfer, pantulan tepi Fresnel, dan sudut konsentris khasnya sendiri.
+ */
 export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
   {
     id: "liquid-spatial",
     label: "Liquid Spatial",
     badge: "Bawaan",
-    description: "Kaca spekular berlapis, sudut konsentris lembut, dan kontras bersih ala iOS 26.",
+    description: "Kaca kristal bening netral dengan tepi Fresnel tajam dan sudut konsentris khas iOS 26.",
     recommendedPrimary: "#e60023",
     recommendedAccent: "#ff3b5c",
     radius: {
@@ -69,9 +81,11 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       border: [232, 232, 237],
       foreground: [28, 28, 30],
       muted: [104, 104, 110],
-      glassBg: "255 255 255 / 0.72",
-      glassBgStrong: "255 255 255 / 0.86",
-      glassBorder: "255 255 255 / 0.7",
+      glassBg: "255 255 255 / 0.16",
+      glassBgStrong: "255 255 255 / 0.44",
+      glassCardBg: "255 255 255 / 0.84",
+      glassCardBorder: "255 255 255 / 0.88",
+      glassBorder: "255 255 255 / 0.68",
       elevationSoft:
         "0 1px 2px rgb(16 16 20 / 0.03), 0 8px 24px -10px rgb(16 16 20 / 0.06)",
       elevationRaised:
@@ -85,44 +99,48 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       border: [56, 56, 60],
       foreground: [245, 245, 247],
       muted: [174, 174, 178],
-      glassBg: "24 24 27 / 0.66",
-      glassBgStrong: "24 24 27 / 0.86",
-      glassBorder: "255 255 255 / 0.12",
+      glassBg: "18 20 28 / 0.3",
+      glassBgStrong: "18 20 28 / 0.52",
+      glassCardBg: "26 28 36 / 0.84",
+      glassCardBorder: "255 255 255 / 0.14",
+      glassBorder: "255 255 255 / 0.22",
       elevationSoft:
-        "inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.5)",
+        "inset 0 1px 0 rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.32), 0 8px 24px -10px rgb(0 0 0 / 0.52)",
       elevationRaised:
-        "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 5px rgb(0 0 0 / 0.35), 0 16px 36px -10px rgb(0 0 0 / 0.6)",
+        "inset 0 1px 0 rgb(255 255 255 / 0.08), 0 2px 5px rgb(0 0 0 / 0.38), 0 16px 36px -10px rgb(0 0 0 / 0.62)",
     },
   },
   {
     id: "editorial-paper",
-    label: "Editorial Paper",
+    label: "Editorial Glass",
     badge: "Majalah",
-    description: "Kertas gading hangat, garis tepi cetak tipis, dan nuansa jurnal yang tenang di mata.",
+    description: "Liquid Glass bernuansa sampanye hangat dengan kartu gading jernih yang tenang di mata.",
     recommendedPrimary: "#9a4e24",
     recommendedAccent: "#c26d38",
     radius: {
-      ios: "0.9375rem",
-      iosLg: "1.375rem",
-      card: "1.0625rem",
-      pin: "0.8125rem",
+      ios: "1.125rem",
+      iosLg: "1.5rem",
+      card: "1.25rem",
+      pin: "0.9375rem",
     },
-    grainOpacity: "0.18",
+    grainOpacity: "0.16",
     light: {
       bg: [247, 244, 237],
       surface: [255, 253, 249],
       surface2: [238, 233, 223],
       surfaceElevated: [255, 254, 251],
-      border: [219, 212, 199],
+      border: [224, 217, 204],
       foreground: [28, 25, 22],
       muted: [101, 94, 86],
-      glassBg: "252 249 243 / 0.78",
-      glassBgStrong: "252 249 243 / 0.9",
-      glassBorder: "255 255 255 / 0.72",
+      glassBg: "255 250 242 / 0.22",
+      glassBgStrong: "255 251 244 / 0.48",
+      glassCardBg: "255 253 248 / 0.84",
+      glassCardBorder: "255 252 246 / 0.88",
+      glassBorder: "255 252 246 / 0.74",
       elevationSoft:
-        "0 1px 2px rgb(36 28 18 / 0.04), 0 6px 18px -10px rgb(36 28 18 / 0.06)",
+        "0 1px 2px rgb(36 28 18 / 0.04), 0 8px 22px -10px rgb(36 28 18 / 0.07)",
       elevationRaised:
-        "0 2px 6px rgb(36 28 18 / 0.06), 0 14px 28px -12px rgb(36 28 18 / 0.1)",
+        "0 2px 6px rgb(36 28 18 / 0.06), 0 14px 32px -12px rgb(36 28 18 / 0.11)",
     },
     dark: {
       bg: [18, 16, 14],
@@ -132,20 +150,22 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       border: [64, 58, 51],
       foreground: [244, 239, 231],
       muted: [179, 171, 160],
-      glassBg: "28 25 22 / 0.72",
-      glassBgStrong: "28 25 22 / 0.88",
-      glassBorder: "255 248 236 / 0.12",
+      glassBg: "28 24 20 / 0.34",
+      glassBgStrong: "28 24 20 / 0.56",
+      glassCardBg: "32 28 24 / 0.84",
+      glassCardBorder: "255 246 232 / 0.14",
+      glassBorder: "255 246 232 / 0.22",
       elevationSoft:
-        "inset 0 1px 0 rgb(255 248 236 / 0.05), 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 22px -10px rgb(0 0 0 / 0.52)",
+        "inset 0 1px 0 rgb(255 248 236 / 0.06), 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -10px rgb(0 0 0 / 0.54)",
       elevationRaised:
-        "inset 0 1px 0 rgb(255 248 236 / 0.07), 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 34px -10px rgb(0 0 0 / 0.62)",
+        "inset 0 1px 0 rgb(255 248 236 / 0.08), 0 2px 6px rgb(0 0 0 / 0.42), 0 16px 36px -10px rgb(0 0 0 / 0.64)",
     },
   },
   {
     id: "midnight-botanical",
     label: "Midnight Botanical",
     badge: "OLED",
-    description: "Embun sejuk di mode terang dan hitam pekat AMOLED hemat baterai dengan aksen organik.",
+    description: "Liquid Glass embun sejuk di mode terang dan kaca gelap AMOLED pekat beraksen organik.",
     recommendedPrimary: "#0f766e",
     recommendedAccent: "#10b981",
     radius: {
@@ -154,17 +174,19 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       card: "1.5rem",
       pin: "1.125rem",
     },
-    grainOpacity: "0.16",
+    grainOpacity: "0.15",
     light: {
       bg: [240, 245, 242],
       surface: [255, 255, 255],
       surface2: [226, 235, 229],
       surfaceElevated: [255, 255, 255],
-      border: [211, 223, 215],
+      border: [215, 227, 219],
       foreground: [18, 27, 22],
       muted: [84, 99, 90],
-      glassBg: "248 252 249 / 0.74",
-      glassBgStrong: "248 252 249 / 0.88",
+      glassBg: "244 252 247 / 0.2",
+      glassBgStrong: "246 253 249 / 0.46",
+      glassCardBg: "250 255 252 / 0.84",
+      glassCardBorder: "255 255 255 / 0.88",
       glassBorder: "255 255 255 / 0.72",
       elevationSoft:
         "0 1px 2px rgb(12 28 20 / 0.03), 0 8px 24px -10px rgb(12 28 20 / 0.07)",
@@ -179,27 +201,29 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       border: [42, 56, 48],
       foreground: [238, 245, 240],
       muted: [162, 178, 168],
-      glassBg: "12 17 14 / 0.72",
-      glassBgStrong: "12 17 14 / 0.9",
-      glassBorder: "220 255 235 / 0.13",
+      glassBg: "10 18 14 / 0.34",
+      glassBgStrong: "10 18 14 / 0.56",
+      glassCardBg: "14 22 18 / 0.84",
+      glassCardBorder: "205 255 228 / 0.14",
+      glassBorder: "205 255 228 / 0.21",
       elevationSoft:
-        "inset 0 1px 0 rgb(220 255 235 / 0.06), 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px -10px rgb(0 0 0 / 0.72)",
+        "inset 0 1px 0 rgb(220 255 235 / 0.07), 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 26px -10px rgb(0 0 0 / 0.72)",
       elevationRaised:
-        "inset 0 1px 0 rgb(220 255 235 / 0.08), 0 2px 6px rgb(0 0 0 / 0.55), 0 18px 40px -10px rgb(0 0 0 / 0.8)",
+        "inset 0 1px 0 rgb(220 255 235 / 0.09), 0 2px 6px rgb(0 0 0 / 0.55), 0 18px 40px -10px rgb(0 0 0 / 0.8)",
     },
   },
   {
     id: "studio-bento",
     label: "Studio Neo-Bento",
     badge: "Modern Tech",
-    description: "Slate kosmik presisi tinggi dengan kartu modular rapi ala studio produk digital.",
+    description: "Liquid Glass slate kosmik presisi tinggi dengan bingkai kaca modular bergaya studio produk.",
     recommendedPrimary: "#4f46e5",
     recommendedAccent: "#06b6d4",
     radius: {
-      ios: "1rem",
-      iosLg: "1.375rem",
-      card: "1.125rem",
-      pin: "0.875rem",
+      ios: "1.125rem",
+      iosLg: "1.5rem",
+      card: "1.25rem",
+      pin: "0.9375rem",
     },
     grainOpacity: "0.12",
     light: {
@@ -207,11 +231,13 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       surface: [255, 255, 255],
       surface2: [233, 238, 246],
       surfaceElevated: [255, 255, 255],
-      border: [220, 227, 238],
+      border: [222, 229, 240],
       foreground: [15, 23, 42],
       muted: [88, 100, 119],
-      glassBg: "255 255 255 / 0.75",
-      glassBgStrong: "255 255 255 / 0.89",
+      glassBg: "248 251 255 / 0.2",
+      glassBgStrong: "250 252 255 / 0.46",
+      glassCardBg: "252 254 255 / 0.84",
+      glassCardBorder: "255 255 255 / 0.9",
       glassBorder: "255 255 255 / 0.74",
       elevationSoft:
         "0 1px 2px rgb(15 23 42 / 0.04), 0 8px 22px -10px rgb(15 23 42 / 0.07)",
@@ -226,60 +252,66 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       border: [48, 62, 86],
       foreground: [241, 245, 249],
       muted: [160, 173, 192],
-      glassBg: "15 22 36 / 0.72",
-      glassBgStrong: "15 22 36 / 0.89",
-      glassBorder: "226 232 240 / 0.13",
+      glassBg: "12 20 34 / 0.34",
+      glassBgStrong: "12 20 34 / 0.56",
+      glassCardBg: "18 26 42 / 0.84",
+      glassCardBorder: "216 232 255 / 0.14",
+      glassBorder: "216 232 255 / 0.22",
       elevationSoft:
-        "inset 0 1px 0 rgb(226 232 240 / 0.06), 0 1px 3px rgb(0 0 0 / 0.4), 0 10px 26px -10px rgb(0 0 0 / 0.6)",
+        "inset 0 1px 0 rgb(226 232 240 / 0.07), 0 1px 3px rgb(0 0 0 / 0.4), 0 10px 26px -10px rgb(0 0 0 / 0.6)",
       elevationRaised:
         "inset 0 1px 0 rgb(226 232 240 / 0.09), 0 2px 6px rgb(0 0 0 / 0.45), 0 18px 38px -10px rgb(0 0 0 / 0.7)",
     },
   },
   {
     id: "tactile-zine",
-    label: "Tactile Zine",
+    label: "Tactile Glass",
     badge: "Kreatif",
-    description: "Garis struktur tegas, sudut ringkas, dan bayangan geser taktil berkarakter studio seni.",
+    description: "Liquid Glass galeri kreatif dengan tepi spekular tegas, rona studio hangat, dan kedalaman taktil.",
     recommendedPrimary: "#dc2626",
     recommendedAccent: "#f59e0b",
     radius: {
-      ios: "0.75rem",
-      iosLg: "1.125rem",
-      card: "0.875rem",
-      pin: "0.625rem",
+      ios: "1rem",
+      iosLg: "1.375rem",
+      card: "1.125rem",
+      pin: "0.875rem",
     },
-    grainOpacity: "0.18",
+    grainOpacity: "0.16",
     light: {
       bg: [251, 249, 242],
       surface: [255, 255, 255],
       surface2: [240, 236, 225],
       surfaceElevated: [255, 255, 255],
-      border: [194, 189, 176],
+      border: [218, 212, 198],
       foreground: [20, 20, 22],
       muted: [88, 88, 94],
-      glassBg: "255 253 248 / 0.84",
-      glassBgStrong: "255 253 248 / 0.94",
-      glassBorder: "20 20 22 / 0.14",
+      glassBg: "255 252 244 / 0.24",
+      glassBgStrong: "255 253 247 / 0.5",
+      glassCardBg: "255 254 250 / 0.86",
+      glassCardBorder: "255 255 255 / 0.9",
+      glassBorder: "255 255 255 / 0.76",
       elevationSoft:
-        "0 2px 0 rgb(20 20 22 / 0.09), 0 6px 16px -10px rgb(20 20 22 / 0.08)",
+        "0 1px 2px rgb(20 20 22 / 0.05), 0 10px 24px -10px rgb(20 20 22 / 0.1)",
       elevationRaised:
-        "0 3px 0 rgb(20 20 22 / 0.14), 0 12px 24px -12px rgb(20 20 22 / 0.12)",
+        "0 2px 6px rgb(20 20 22 / 0.07), 0 16px 34px -12px rgb(20 20 22 / 0.15)",
     },
     dark: {
       bg: [14, 14, 16],
       surface: [25, 25, 29],
       surface2: [39, 39, 45],
       surfaceElevated: [48, 48, 56],
-      border: [74, 74, 84],
+      border: [68, 68, 78],
       foreground: [250, 250, 250],
       muted: [176, 176, 184],
-      glassBg: "24 24 28 / 0.8",
-      glassBgStrong: "24 24 28 / 0.92",
-      glassBorder: "255 255 255 / 0.16",
+      glassBg: "22 22 28 / 0.34",
+      glassBgStrong: "22 22 28 / 0.56",
+      glassCardBg: "28 28 34 / 0.86",
+      glassCardBorder: "255 255 255 / 0.16",
+      glassBorder: "255 255 255 / 0.24",
       elevationSoft:
-        "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 0 rgb(0 0 0 / 0.55), 0 8px 20px -10px rgb(0 0 0 / 0.55)",
+        "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 2px 4px rgb(0 0 0 / 0.45), 0 10px 26px -10px rgb(0 0 0 / 0.6)",
       elevationRaised:
-        "inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 0 rgb(0 0 0 / 0.65), 0 16px 32px -10px rgb(0 0 0 / 0.65)",
+        "inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 8px rgb(0 0 0 / 0.55), 0 18px 38px -10px rgb(0 0 0 / 0.7)",
     },
   },
 ] as const;

@@ -26,7 +26,7 @@ import { MEDIA_METADATA_LIMITS } from "@/lib/media/metadata";
 import type { MediaDetailsInput } from "@/lib/media/metadata-schema";
 import { cn } from "@/lib/utils/cn";
 import { timeZoneLabel, toZonedInputValue } from "@/lib/utils/time";
-import { FormSection, SelectField, SwitchField, TextAreaField, TextField } from "../form-controls";
+import { CategoryField, FormSection, SelectField, SwitchField, TextAreaField, TextField } from "../form-controls";
 import { IslandSaveButton } from "../island-save";
 import { MEDIA_STATUS } from "./media-status";
 
@@ -278,7 +278,7 @@ export function MediaPostEditor({
             }
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-            <SelectField
+            <CategoryField
               label="Kategori"
               id="post-category"
               name="category"

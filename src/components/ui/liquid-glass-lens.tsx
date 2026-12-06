@@ -290,6 +290,9 @@ export function LiquidGlassLens({
     if (!canvas) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarseTouch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    // Pada ponsel sentuh, hindari kompilasi & render shader WebGL2 berat agar scroll 120Hz mulus.
+    if (isCoarseTouch) return;
     const photoMode = Boolean(imageUrl);
     let disposed = false;
     let rafId = 0;
@@ -304,6 +307,7 @@ export function LiquidGlassLens({
         stencil: false,
         premultipliedAlpha: true,
         powerPreference: "low-power",
+        failIfMajorPerformanceCaveat: true,
       });
       if (!gl) return;
 
@@ -408,14 +412,14 @@ export function LiquidGlassLens({
 
       const themeObserver = new MutationObserver(() => {
         syncTheme();
-        if (reduceMotion) renderFrame(performance.now());
+        if (!rafId) renderFrame(performance.now());
       });
       themeObserver.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ["class", "style", "data-theme-preset"],
       });
 
-      const dprCap = Math.min(window.devicePixelRatio || 1, 1.75);
+      const dprCap = Math.min(window.devicePixelRatio || 1, 1);
       let cssW = 1;
       let cssH = 1;
 
@@ -435,7 +439,7 @@ export function LiquidGlassLens({
 
       const resizeObserver = new ResizeObserver(() => {
         resize();
-        if (reduceMotion) renderFrame(performance.now());
+        if (!rafId) renderFrame(performance.now());
       });
       resizeObserver.observe(canvas);
 
@@ -524,7 +528,7 @@ export function LiquidGlassLens({
       host.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
       const shouldRunIdle = () =>
-        !(photoMode && hoverOnly) || pointerActive || active >= 0.006;
+        pointerActive || active >= 0.01 || Math.hypot(vx, vy) > 1.5 || Math.abs(vRad) > 0.5;
 
       let visible = true;
       const io = new IntersectionObserver(
@@ -557,8 +561,8 @@ export function LiquidGlassLens({
 
         if (!pointerActive) {
           const rest = restPos();
-          tx = rest.x + Math.sin(elapsed * 0.75) * (photoMode ? 8 : 16);
-          ty = rest.y + Math.cos(elapsed * 0.6) * (photoMode ? 6 : 12);
+          tx = rest.x;
+          ty = rest.y;
         }
 
         // Pegas harmonik teredam untuk gerak cair alami
@@ -635,20 +639,26 @@ export function LiquidGlassLens({
         rafId = 0;
         if (disposed || !visible || document.hidden) return;
         renderFrame(now);
-        // Mode foto aman: hentikan loop GPU 100% saat lensa selesai meleleh ke 0
-        if (photoMode && hoverOnly && !pointerActive && active < 0.006) {
-          gl.clearColor(0, 0, 0, 0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
+        // Hentikan loop GPU 100% saat pointer diam & pegas sudah kembali ke titik istirahat
+        const settled =
+          !pointerActive &&
+          active < 0.01 &&
+          Math.hypot(vx, vy) < 1.5 &&
+          Math.hypot(tx - cx, ty - cy) < 1.0 &&
+          Math.abs(vRad) < 0.5;
+        if (settled) {
+          if (photoMode && hoverOnly) {
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+          }
           return;
         }
         rafId = requestAnimationFrame(loop);
       };
 
       if (!(photoMode && hoverOnly)) {
+        // Render 1 frame kristal statis (0% GPU saat diam); rAF aktif hanya saat pointer berinteraksi.
         renderFrame(startTs);
-        if (!reduceMotion) {
-          rafId = requestAnimationFrame(loop);
-        }
       }
 
       cleanupGl = () => {

@@ -64,7 +64,7 @@ function ExpandTrigger({
       aria-haspopup="dialog"
       aria-label={label}
       title={label}
-      className={cn(styles.expandTrigger, className)}
+      className={cn(styles.expandTrigger, "touch-none select-none", className)}
     >
       {children}
     </button>
@@ -121,6 +121,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
         {...scrub.handlers}
         style={{
           x: scrub.containerMotion.x,
+          y: scrub.containerMotion.y,
           scaleX: scrub.containerMotion.scaleX,
           scaleY: scrub.containerMotion.scaleY,
           transformOrigin: scrub.containerOrigin,
@@ -164,7 +165,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
               onFocus={() => setHoveredIndex(index)}
               onBlur={() => setHoveredIndex(null)}
               className={cn(
-                "motion-pressable relative z-10 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                "motion-pressable relative z-10 inline-flex h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
                 highlighted
                   ? "text-foreground"
                   : "text-muted hover:text-foreground",
@@ -226,9 +227,9 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
 
       <MotionLink
         href="/buat"
-        className="motion-pressable gloss bg-primary text-primary-foreground ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
+        className="motion-pressable glass-button ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground"
       >
-        <Plus className="size-4" strokeWidth={2.5} aria-hidden="true" />
+        <Plus className="text-primary-readable size-4" strokeWidth={2.5} aria-hidden="true" />
         <span>Buat</span>
       </MotionLink>
     </nav>

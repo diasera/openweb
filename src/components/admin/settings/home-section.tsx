@@ -14,6 +14,7 @@ import {
 import { Hero } from "@/components/public/hero";
 import { PhonePreviewFrame } from "@/components/ui/phone-preview-frame";
 import { fieldClass } from "@/components/ui/input";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { notifyFormChange } from "@/lib/hooks/use-form-dirty";
 import { useNow } from "@/lib/hooks/use-now";
 import {
@@ -21,7 +22,6 @@ import {
   resolveHeroContent,
   SITE_CONFIG_LIMITS,
 } from "@/lib/site-config/client";
-import { cn } from "@/lib/utils/cn";
 import { zonedParts } from "@/lib/utils/time";
 import type { SiteSettingsRow } from "@/lib/types/database";
 import { saveHomeSettings } from "@/app/profil/(admin)/setting/actions";
@@ -165,40 +165,25 @@ export function HomeSection({
             <span className="text-muted text-caption1 font-semibold uppercase tracking-wide">
               Pratinjau Langsung
             </span>
-            <div
+            <LiquidPillScrubber
               role="group"
-              aria-label="Ukuran layar pratinjau hero"
-              className="liquid-pill-track inline-flex items-center rounded-full p-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={previewViewport === "desktop"}
-                onClick={() => setPreviewViewport("desktop")}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption2 font-semibold transition-colors",
-                  previewViewport === "desktop"
-                    ? "liquid-pill-thumb text-foreground"
-                    : "text-muted hover:text-foreground",
-                )}
-              >
-                <Monitor className="size-3.5" aria-hidden="true" />
-                Desktop
-              </button>
-              <button
-                type="button"
-                aria-pressed={previewViewport === "mobile"}
-                onClick={() => setPreviewViewport("mobile")}
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-caption2 font-semibold transition-colors",
-                  previewViewport === "mobile"
-                    ? "liquid-pill-thumb text-foreground"
-                    : "text-muted hover:text-foreground",
-                )}
-              >
-                <Smartphone className="size-3.5" aria-hidden="true" />
-                Ponsel
-              </button>
-            </div>
+              size="xs"
+              ariaLabel="Ukuran layar pratinjau hero"
+              value={previewViewport}
+              onChange={setPreviewViewport}
+              options={[
+                {
+                  value: "desktop",
+                  label: "Desktop",
+                  icon: <Monitor className="size-3.5" aria-hidden="true" />,
+                },
+                {
+                  value: "mobile",
+                  label: "Ponsel",
+                  icon: <Smartphone className="size-3.5" aria-hidden="true" />,
+                },
+              ]}
+            />
           </div>
 
           {previewViewport === "mobile" ? (
@@ -417,7 +402,7 @@ export function HomeSection({
             hint="Tidak perlu menulis © atau tahun — keduanya ditambahkan otomatis."
             onChange={(event) => setFooter(event.target.value)}
           />
-          <p className="bg-surface-2/70 text-muted rounded-2xl px-4 py-3 text-center text-caption1">
+          <p className="glass-well text-muted rounded-2xl px-4 py-3 text-center text-caption1">
             © {year ?? "—"} {settings.site_name}
             {footer.trim() ? ` · ${footer.trim()}` : ""}
           </p>

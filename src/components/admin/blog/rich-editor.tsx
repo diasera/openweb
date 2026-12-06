@@ -40,6 +40,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PhotoEditor } from "@/components/media-editor";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { SkeletonEditor, SkeletonScreen } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { requestJson } from "@/lib/api/client";
@@ -420,26 +421,24 @@ export function RichEditor({
           )}
 
           {active.callout && (
-            <div className="border-border/70 animate-fade-in flex flex-wrap items-center gap-1.5 border-t px-3 py-1.5">
-              <span className="text-muted mr-1 text-caption2 font-semibold uppercase tracking-wide">
+            <div
+              onMouseDown={(event) => event.preventDefault()}
+              className="border-border/70 animate-fade-in flex flex-wrap items-center gap-2 border-t px-3 py-1.5"
+            >
+              <span className="text-muted text-caption2 font-semibold uppercase tracking-wide">
                 Gaya sorotan:
               </span>
-              {CALLOUT_TONES.map((tone) => (
-                <button
-                  key={tone}
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => chain().setCalloutTone(tone).run()}
-                  className={cn(
-                    "motion-pressable rounded-full px-2.5 py-1 text-caption1 font-semibold transition-colors",
-                    active.calloutTone === tone
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-surface-2 text-muted hover:text-foreground",
-                  )}
-                >
-                  {CALLOUT_LABELS[tone]}
-                </button>
-              ))}
+              <LiquidPillScrubber
+                size="xs"
+                role="radiogroup"
+                ariaLabel="Gaya kotak sorotan"
+                value={active.calloutTone}
+                onChange={(tone) => chain().setCalloutTone(tone).run()}
+                options={CALLOUT_TONES.map((tone) => ({
+                  value: tone,
+                  label: CALLOUT_LABELS[tone],
+                }))}
+              />
               <button
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
@@ -528,7 +527,9 @@ function Tool({
       onClick={onClick}
       className={cn(
         "motion-pressable grid size-9 shrink-0 place-items-center rounded-xl transition-colors disabled:opacity-35",
-        active ? "bg-primary/12 text-primary-readable" : "text-muted hover:bg-surface-2 hover:text-foreground",
+        active
+          ? "bg-primary/14 text-primary-readable"
+          : "text-muted hover:bg-foreground/6 hover:text-foreground",
       )}
     >
       <Icon aria-hidden="true" className={cn("size-[17px]", busy && "animate-spin")} />

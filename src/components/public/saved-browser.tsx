@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowUpDown,
   Bookmark,
   Download,
   Play,
@@ -10,6 +9,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { Masonry } from "@/components/ui/masonry";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
@@ -349,16 +349,17 @@ export function SavedBrowser() {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                setSort((prev) => (prev === "newest" ? "oldest" : "newest"))
-              }
-              className="motion-pressable glass-pill-subtle text-muted hover:text-foreground inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
-            >
-              <ArrowUpDown className="size-3.5" aria-hidden="true" />
-              {sort === "newest" ? "Terbaru disimpan" : "Terlama disimpan"}
-            </button>
+            <LiquidPillScrubber
+              role="group"
+              size="xs"
+              ariaLabel="Urutan koleksi tersimpan"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "newest", label: "Terbaru" },
+                { value: "oldest", label: "Terlama" },
+              ]}
+            />
 
             {pinSlides.length > 0 && (tab === "all" || tab === "pin") && (
               <button

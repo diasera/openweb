@@ -15,6 +15,7 @@ import {
   evaluateBrandContrast,
   hexToRgbChannels,
   rgbChannelsToHex,
+  THEME_PRESETS,
   THEME_PRESET_IDS,
   themeCss,
 } from "@/lib/theme";
@@ -59,7 +60,34 @@ describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
     expect(css).toContain(".dark{");
     expect(css).toContain("--primary-readable:");
     expect(css).toContain("--primary-oklch:oklch(");
+    expect(css).toContain("--glass-card-bg:");
+    expect(css).toContain("--glass-card-border:");
     expect(rgbChannelsToHex("230 0 35")).toBe("#e60023");
+  });
+
+  it("memastikan 100% dari 5 preset tema memakai material Liquid Glass bening (bukan kaca susu lama)", () => {
+    const parseAlpha = (token: string) => {
+      const match = token.match(/\/\s*([0-9.]+)\s*$/);
+      return match ? Number(match[1]) : 1;
+    };
+
+    for (const preset of THEME_PRESETS) {
+      // Chrome kaca cair harus jernih (alpha <= 0.28 di Light, <= 0.36 di Dark)
+      expect(parseAlpha(preset.light.glassBg)).toBeLessThanOrEqual(0.28);
+      expect(parseAlpha(preset.dark.glassBg)).toBeLessThanOrEqual(0.36);
+      // Tepi Fresnel terang di Light (bukan border hitam pekat tema lama)
+      expect(preset.light.glassBorder).toMatch(/^255\s/);
+      expect(preset.light.glassCardBorder).toMatch(/^255\s/);
+
+      if (preset.id !== "liquid-spatial") {
+        const css = themeCss({ preset: preset.id });
+        expect(css).toContain(`--glass-bg:${preset.light.glassBg};`);
+        expect(css).toContain(`--glass-card-bg:${preset.light.glassCardBg};`);
+        expect(css).toContain(`--glass-card-border:${preset.light.glassCardBorder};`);
+        expect(css).toContain(`--glass-bg:${preset.dark.glassBg};`);
+        expect(css).toContain(`--glass-card-bg:${preset.dark.glassCardBg};`);
+      }
+    }
   });
 });
 

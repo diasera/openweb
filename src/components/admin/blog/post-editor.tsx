@@ -31,7 +31,7 @@ import { prepareFormManagedImageTickets } from "@/lib/uploads/form-images";
 import type { BlogPostRow, PostStatus } from "@/lib/types/database";
 import { plainText } from "@/lib/utils/reading-time";
 import { slugify } from "@/lib/utils/slug";
-import { ChoiceChip, FormSection, SelectField, TextAreaField, TextField } from "../form-controls";
+import { CategoryField, ChoiceChip, FormSection, TextAreaField, TextField } from "../form-controls";
 import { ImageField } from "../image-field";
 import { IslandSaveButton } from "../island-save";
 import { SerpPreview } from "../serp-preview";
@@ -315,7 +315,7 @@ export function PostEditor({
               removable
               hint="Tampil di daftar blog dan kartu sosial artikel."
             />
-            <SelectField
+            <CategoryField
               label="Kategori"
               id="category"
               name="category"

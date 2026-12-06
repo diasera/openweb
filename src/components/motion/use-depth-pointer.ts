@@ -10,8 +10,12 @@ import { useEffect } from "react";
  *   laptop MAUPUN sentuhan jari HP (100% pasif, tidak pernah memblokir scroll).
  */
 const DEPTH_TILT_SELECTOR = ".motion-card, [data-depth-tilt], [data-spotlight]";
-const LIQUID_LIGHT_SELECTOR =
+const DESKTOP_LIGHT_SELECTOR =
   ".motion-card, [data-depth-tilt], [data-spotlight], .glass-card, .glass-button, .floating-tabbar, .floating-action-button, .sheet-panel, [data-liquid-interactive]";
+/** Pada layar sentuh (HP), hanya kontrol kaca kecil yang ikut menyala agar scroll
+ *  pada foto Hero & daftar kartu besar tetap 0ms overhead. */
+const TOUCH_LIGHT_SELECTOR =
+  ".glass-button, .floating-tabbar, .floating-action-button, [data-liquid-interactive]";
 
 const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
@@ -76,9 +80,10 @@ export function useDepthPointer() {
       const isTouch = event.pointerType === "touch";
       if (!isTouch && !finePointer.matches) return;
 
+      const selector = isTouch ? TOUCH_LIGHT_SELECTOR : DESKTOP_LIGHT_SELECTOR;
       const el =
         event.target instanceof Element
-          ? event.target.closest<HTMLElement>(LIQUID_LIGHT_SELECTOR)
+          ? event.target.closest<HTMLElement>(selector)
           : null;
       if (el !== target) {
         release();
@@ -100,8 +105,12 @@ export function useDepthPointer() {
       if (event.pointerType === "touch") release();
     };
 
-    const invalidateRect = () => {
-      rect = null;
+    const onScroll = () => {
+      if (pointerIsTouch) {
+        release();
+      } else {
+        rect = null;
+      }
     };
 
     document.addEventListener("pointermove", track, { passive: true });
@@ -109,7 +118,7 @@ export function useDepthPointer() {
     document.addEventListener("pointerup", onUp, { passive: true });
     document.addEventListener("pointercancel", release, { passive: true });
     document.documentElement.addEventListener("pointerleave", release);
-    window.addEventListener("scroll", invalidateRect, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("blur", release);
     return () => {
       release();
@@ -118,7 +127,7 @@ export function useDepthPointer() {
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", release);
       document.documentElement.removeEventListener("pointerleave", release);
-      window.removeEventListener("scroll", invalidateRect);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("blur", release);
     };
   }, []);

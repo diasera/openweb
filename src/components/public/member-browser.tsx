@@ -5,6 +5,7 @@ import { BookOpen, LayoutGrid } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { cardClass } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
 import { MemberCard } from "@/components/public/member-card";
@@ -74,41 +75,31 @@ export function MemberBrowser({
           />
         </div>
 
-        <div
+        <LiquidPillScrubber
           role="group"
-          aria-label="Mode tampilan anggota"
-          className="liquid-pill-track inline-flex shrink-0 items-center rounded-full p-1"
-        >
-          <button
-            type="button"
-            aria-pressed={viewMode === "directory"}
-            onClick={() => setViewMode("directory")}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-caption1 font-semibold transition-colors",
-              viewMode === "directory"
-                ? "liquid-pill-thumb text-foreground"
-                : "text-muted hover:text-foreground",
-            )}
-          >
-            <LayoutGrid className="size-3.5" aria-hidden="true" />
-            <span>Direktori</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={viewMode === "yearbook"}
-            onClick={() => setViewMode("yearbook")}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-caption1 font-semibold transition-colors",
-              viewMode === "yearbook"
-                ? "liquid-pill-thumb text-foreground"
-                : "text-muted hover:text-foreground",
-            )}
-          >
-            <BookOpen className="size-3.5" aria-hidden="true" />
-            <span className="sm:hidden">Buku</span>
-            <span className="hidden sm:inline">Buku Angkatan</span>
-          </button>
-        </div>
+          size="sm"
+          ariaLabel="Mode tampilan anggota"
+          value={viewMode}
+          onChange={setViewMode}
+          options={[
+            {
+              value: "directory",
+              label: "Direktori",
+              icon: <LayoutGrid className="size-3.5" aria-hidden="true" />,
+            },
+            {
+              value: "yearbook",
+              label: (
+                <>
+                  <span className="sm:hidden">Buku</span>
+                  <span className="hidden sm:inline">Buku Angkatan</span>
+                </>
+              ),
+              ariaLabel: "Buku Angkatan",
+              icon: <BookOpen className="size-3.5" aria-hidden="true" />,
+            },
+          ]}
+        />
       </div>
 
       {filtered.length === 0 ? (

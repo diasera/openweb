@@ -88,6 +88,7 @@ export function Segmented<T extends string>({
       {...scrub.handlers}
       style={{
         x: scrub.containerMotion.x,
+        y: scrub.containerMotion.y,
         scaleX: scrub.containerMotion.scaleX,
         scaleY: scrub.containerMotion.scaleY,
         transformOrigin: scrub.containerOrigin,
@@ -137,7 +138,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => handleKeyDown(index, event)}
             className={cn(
-              "motion-pressable relative z-10 min-h-9 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200",
+              "motion-pressable relative z-10 min-h-9 touch-pan-y select-none rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200",
               highlighted
                 ? "text-foreground"
                 : "text-foreground/78 hover:text-foreground",

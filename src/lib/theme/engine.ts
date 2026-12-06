@@ -172,6 +172,8 @@ function modeSurfaceDeclarations(tokens: ModeSurfaceTokens): string[] {
     `--muted:${rgbChannels(tokens.muted)};`,
     `--glass-bg:${tokens.glassBg};`,
     `--glass-bg-strong:${tokens.glassBgStrong};`,
+    `--glass-card-bg:${tokens.glassCardBg};`,
+    `--glass-card-border:${tokens.glassCardBorder};`,
     `--glass-border:${tokens.glassBorder};`,
     `--elevation-soft:${tokens.elevationSoft};`,
     `--elevation-raised:${tokens.elevationRaised};`,

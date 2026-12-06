@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpDown, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { Masonry } from "@/components/ui/masonry";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
@@ -88,16 +89,17 @@ export function MessageFeedBrowser({
                 label="Cari pesan anonim"
               />
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                setSort((prev) => (prev === "latest" ? "popular" : "latest"))
-              }
-              className="motion-pressable glass-pill-subtle text-foreground inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors"
-            >
-              <ArrowUpDown className="size-3.5" aria-hidden="true" />
-              {sort === "popular" ? "Terpopuler" : "Terbaru"}
-            </button>
+            <LiquidPillScrubber
+              role="group"
+              size="sm"
+              ariaLabel="Urutan pesan"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: "latest", label: "Terbaru" },
+                { value: "popular", label: "Terpopuler" },
+              ]}
+            />
           </div>
 
           {hasSongfess && (

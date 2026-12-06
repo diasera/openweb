@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowUpDown, CornerDownRight, Send, UserRound } from "lucide-react";
+import { CornerDownRight, Send, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { fieldClass } from "@/components/ui/input";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { InlineTextComposer } from "./inline-text-composer";
 import { usePublicTextMutation } from "./use-public-text-mutation";
@@ -115,16 +116,17 @@ export function PinComments({
           Komentar <span className="text-muted font-normal">{total}</span>
         </h2>
         {initialComments.length >= 2 && (
-          <button
-            type="button"
-            onClick={() =>
-              setSort((prev) => (prev === "oldest" ? "newest" : "oldest"))
-            }
-            className="text-muted hover:text-foreground inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors"
-          >
-            <ArrowUpDown className="size-3.5" aria-hidden="true" />
-            {sort === "newest" ? "Terbaru" : "Terlama"}
-          </button>
+          <LiquidPillScrubber
+            role="group"
+            size="xs"
+            ariaLabel="Urutan komentar"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "oldest", label: "Terlama" },
+              { value: "newest", label: "Terbaru" },
+            ]}
+          />
         )}
       </div>
 

@@ -182,6 +182,8 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
     targetIndex: number;
     rectLeft: number;
     containerW: number;
+    scrollParent: HTMLElement | null;
+    startScrollLeft: number;
   } | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
@@ -392,6 +394,9 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       const rect = container.getBoundingClientRect();
       const localX = event.clientX - rect.left;
       const initialIdx = resolveScrubTargetIndex(slotsRef.current, localX);
+      const parent = container.parentElement;
+      const scrollParent =
+        parent && parent.scrollWidth > parent.clientWidth + 2 ? parent : null;
 
       dragStateRef.current = {
         pointerId: event.pointerId,
@@ -403,9 +408,17 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
         targetIndex: initialIdx >= 0 ? initialIdx : activeIndex,
         rectLeft: rect.left,
         containerW: rect.width,
+        scrollParent,
+        startScrollLeft: scrollParent ? scrollParent.scrollLeft : 0,
       };
+
+      // Respons sentuh instan saat jari menempel: tetesan sedikit mekar di bawah ibu jari
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        rawScaleX.set(1.06);
+        rawScaleY.set(1.06);
+      }
     },
-    [activeIndex, containerRef, disabled],
+    [activeIndex, containerRef, disabled, rawScaleX, rawScaleY],
   );
 
   const onPointerMove = useCallback(
@@ -418,10 +431,12 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       if (state.mode === "none") {
-        if (Math.abs(dy) >= 7 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+        if (Math.abs(dy) >= 5 && Math.abs(dy) > Math.abs(dx) * 1.1) {
           if (!verticalPinch) {
             // Biarkan pengguna menggulir halaman vertikal secara alami
             dragStateRef.current = null;
+            rawScaleX.set(1);
+            rawScaleY.set(1);
             return;
           }
           state.mode = "pinch";
@@ -431,7 +446,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
           } catch {
             // Abaikan jika browser tidak mendukung capture pada target ini
           }
-        } else if (Math.abs(dx) >= 6) {
+        } else if (Math.abs(dx) >= 5) {
           state.mode = "scrub";
           setDragging(true);
           try {
@@ -450,10 +465,10 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
         // Tarik ke bawah -> bantalan lembut teredam.
         const pullingUp = dy < 0;
         const pinch = computeVolumePreservingPinch(dx * 0.28, dy, {
-          maxShiftX: 7,
-          maxShiftY: pullingUp ? 18 : 6,
+          maxShiftX: 8,
+          maxShiftY: pullingUp ? 22 : 7,
           maxStretchX: 0.06,
-          maxStretchY: pullingUp ? 0.21 : 0.06,
+          maxStretchY: pullingUp ? 0.24 : 0.07,
           volumeFactor: 0.84,
         });
         rawBarX.set(pinch.x);
@@ -470,10 +485,29 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
         return;
       }
 
-      // Mode scrub horizontal
+      // Mode scrub horizontal (dengan auto-scroll halus bila di dalam wadah overflow-x)
+      const sp = state.scrollParent;
+      if (sp) {
+        const pRect = sp.getBoundingClientRect();
+        const edgeZone = 44;
+        const maxScroll = sp.scrollWidth - sp.clientWidth;
+        if (event.clientX > pRect.right - edgeZone && sp.scrollLeft < maxScroll) {
+          sp.scrollLeft = Math.min(
+            maxScroll,
+            sp.scrollLeft + Math.min(18, Math.max(4, (event.clientX - (pRect.right - edgeZone)) * 0.35)),
+          );
+        } else if (event.clientX < pRect.left + edgeZone && sp.scrollLeft > 0) {
+          sp.scrollLeft = Math.max(
+            0,
+            sp.scrollLeft - Math.min(18, Math.max(4, (pRect.left + edgeZone - event.clientX) * 0.35)),
+          );
+        }
+      }
+      const scrollDelta = sp ? sp.scrollLeft - state.startScrollLeft : 0;
+
       const now = performance.now();
       const dt = Math.max(0.008, (now - state.lastTime) / 1000);
-      const localX = event.clientX - state.rectLeft;
+      const localX = event.clientX - state.rectLeft + scrollDelta;
       const velocity = (localX - state.lastLocalX) / dt;
       state.lastLocalX = localX;
       state.lastTime = now;
@@ -518,16 +552,27 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
         rawScaleX.set(Number((stretch.scaleX * (1 - wallCompression * 0.09)).toFixed(4)));
         rawScaleY.set(Number((stretch.scaleY * (1 + wallCompression * 0.07)).toFixed(4)));
 
-        const liftDy = verticalPinch && dy < -8 ? dy * 0.65 : 0;
+        // Saat jari sudah aktif menggeser tetesan horizontal, izinkan cubitan
+        // vertikal lembut di SEMUA track (termasuk Kategori, Segmented, FilterChips)
+        // tanpa pernah mengganggu guliran vertikal halaman saat diam.
+        const liftDy = verticalPinch
+          ? dy < -6
+            ? dy * 0.7
+            : dy > 10
+              ? dy * 0.25
+              : 0
+          : Math.abs(dy) > 6
+            ? dy * 0.52
+            : 0;
         if ((horizontalOverdrag && overX !== 0) || liftDy !== 0) {
           const barPinch = computeVolumePreservingPinch(
             horizontalOverdrag ? overX : 0,
             liftDy,
             {
               maxShiftX: 11,
-              maxShiftY: 12,
+              maxShiftY: verticalPinch ? 14 : 9,
               maxStretchX: 0.085,
-              maxStretchY: 0.14,
+              maxStretchY: verticalPinch ? 0.16 : 0.11,
               volumeFactor: 0.84,
             },
           );

@@ -193,15 +193,14 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
     await page.waitForURL(/\/blog/, { timeout: 8000 });
     await expect(page.getByRole("heading", { name: "Blog" })).toBeVisible();
 
-    // Kembali ke Beranda untuk uji gestur mobile
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForTimeout(250);
+    // Kembali ke Beranda dalam viewport mobile agar Tab Bar terukur sejak awal render
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("#main-content")).toBeVisible();
 
     // 2. Mobile: cubit vertikal ke atas pada Tab Bar (menjaga volume, tidak pindah rute)
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(250);
-
     const tabBar = page.locator('nav[aria-label="Navigasi utama"] .floating-tabbar');
+    await expect(tabBar.locator("span[data-lifted]")).toBeAttached();
     const tab0 = page.locator('nav[aria-label="Navigasi utama"] [data-tab-index="0"]');
     const tab1 = page.locator('nav[aria-label="Navigasi utama"] [data-tab-index="1"]');
     const b0 = await tab0.boundingBox();
@@ -228,15 +227,37 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
 
     // 3. Tarik ke bawah pada Dynamic Island membuka Quick Panel
     const island = page.locator("header[data-dynamic-island]");
-    const iBox = await island.boundingBox();
+    const expandBtn = island.locator('button[aria-haspopup="dialog"]').first();
+    await expect(expandBtn).toBeVisible();
+    const iBox = await expandBtn.boundingBox();
     expect(iBox).not.toBeNull();
-    const startX = iBox!.x + iBox!.width * 0.48;
-    const startY = iBox!.y + iBox!.height * 0.5;
+    const startX = iBox!.x + iBox!.width / 2;
+    const startY = iBox!.y + iBox!.height / 2;
     await page.mouse.move(startX, startY);
     await page.mouse.down();
-    await page.mouse.move(startX, startY + 46, { steps: 8 });
+    await page.mouse.move(startX, startY + 56, { steps: 10 });
     await page.mouse.up();
     await expect(island).toHaveAttribute("data-island-view", "expandedRoute");
+
+    // 4. Mobile /buat: geser horizontal melintasi kategori (Kegiatan -> Prestasi)
+    await page.goto("/buat", { waitUntil: "load" });
+    await expect(page.locator("#category-label")).toBeVisible();
+    const catTrack = page.locator('[role="radiogroup"][aria-labelledby="category-label"]');
+    await expect(catTrack.locator("span[data-lifted]")).toBeAttached();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(250);
+    const cat0 = catTrack.locator('[data-liquid-pill-index="0"]');
+    const cat2 = catTrack.locator('[data-liquid-pill-index="2"]');
+    const c0 = await cat0.boundingBox();
+    const c2 = await cat2.boundingBox();
+    expect(c0 && c2).toBeTruthy();
+
+    await page.mouse.move(c0!.x + c0!.width / 2, c0!.y + c0!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(c2!.x + c2!.width / 2, c2!.y + c2!.height / 2, { steps: 10 });
+    await expect(catTrack).toHaveAttribute("data-lifted", "true");
+    await page.mouse.up();
+    await expect(cat2).toHaveAttribute("aria-checked", "true");
   });
 });
 

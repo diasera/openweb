@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils/cn";
 type Variant = "flat" | "elevated" | "interactive";
 
 const VARIANTS: Record<Variant, string> = {
-  flat: "border border-white/55 bg-white/42 backdrop-blur-sm dark:border-white/10 dark:bg-white/5",
+  flat: "border border-white/75 bg-white/74 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:border-white/12 dark:bg-white/6 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
   elevated: "glass-card",
   // relative: wadah pantulan cahaya (::after) tilt 3D di motion.css.
   interactive: "motion-card glass-card relative active:shadow-soft",

@@ -9,6 +9,7 @@ import {
   GroupLabel,
   groupedInputClass,
 } from "@/components/ui/grouped-field";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { MenuGroup } from "@/components/ui/menu-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { useToast } from "@/components/ui/toast";
@@ -192,7 +193,7 @@ export function UploadForm() {
 
         <section aria-label="Detail pin" className="space-y-2">
           <GroupLabel>Detail</GroupLabel>
-          <MenuGroup>
+          <MenuGroup className="scroll-mb-28">
             <GroupedField label="Judul" htmlFor="title">
               <input
                 id="title"
@@ -241,31 +242,25 @@ export function UploadForm() {
           </MenuGroup>
         </section>
 
-        <section aria-labelledby="category-label" className="space-y-2">
+        <section aria-labelledby="category-label" className="scroll-mb-28 space-y-2">
           <GroupLabel id="category-label">Kategori</GroupLabel>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="radiogroup" aria-labelledby="category-label">
-            {MEDIA_CATEGORIES.map((item) => (
-              <button
-                key={item}
-                type="button"
-                role="radio"
-                aria-checked={category === item}
-                disabled={busy}
-                onClick={() => setCategory(item)}
-                className={cn(
-                  "motion-pressable shrink-0 rounded-full px-4 py-2 text-subhead font-medium transition-colors disabled:opacity-50",
-                  category === item
-                    ? "gloss bg-primary text-primary-foreground"
-                    : "glass-pill-subtle text-muted hover:text-foreground",
-                )}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
+          <LiquidPillScrubber
+            scrollable
+            size="sm"
+            role="radiogroup"
+            ariaLabelledBy="category-label"
+            value={category}
+            onChange={setCategory}
+            disabled={busy}
+            options={MEDIA_CATEGORIES.map((item) => ({
+              value: item,
+              label: item,
+            }))}
+            className="-mx-4 px-4"
+          />
         </section>
 
-        <MenuGroup>
+        <MenuGroup className="scroll-mb-28">
           <ToggleRow
             icon={<MessageCircle className="size-5" aria-hidden="true" />}
             label="Izinkan komentar"
@@ -285,15 +280,17 @@ export function UploadForm() {
           </p>
         )}
 
-        <div className="safe-bottom sticky bottom-0 z-20 -mx-4 bg-linear-to-t from-bg via-bg/95 to-transparent px-4 pt-6">
+        <div className="safe-bottom sticky bottom-0 z-20 -mx-4 mt-4 bg-linear-to-t from-bg via-bg/92 to-transparent px-4 pt-5">
           <Button
             type="submit"
             size="lg"
+            variant={!drafts.ready && !busy && state !== "sent" ? "glass" : "primary"}
             disabled={busy || state === "sent" || !drafts.ready}
             className={cn(
               "relative w-full overflow-hidden",
               // Progres dan status terkirim tetap pekat meski tombol terkunci.
               (busy || state === "sent") && "disabled:opacity-100",
+              !drafts.ready && !busy && state !== "sent" && "text-muted disabled:opacity-90",
               state === "sent" && "bg-success",
             )}
           >

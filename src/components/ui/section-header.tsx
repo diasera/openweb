@@ -61,7 +61,7 @@ export function SectionHeader({
           <MotionLink
             href={actionHref}
             prefetch={false}
-            className="group/action motion-pressable motion-sheen border-primary/25 bg-primary/10 text-primary-readable hover:bg-primary/18 relative inline-flex shrink-0 items-center gap-1 overflow-hidden rounded-full border py-1.5 pl-3.5 pr-2.5 text-footnote font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] backdrop-blur-md transition-colors dark:border-primary/30 dark:bg-primary/16 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]"
+            className="group/action motion-pressable motion-sheen border-primary/25 bg-primary/10 text-primary-readable hover:bg-primary/18 relative inline-flex shrink-0 items-center gap-1 overflow-hidden rounded-full border py-1.5 pl-3.5 pr-2.5 text-footnote font-semibold shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] transition-colors dark:border-primary/30 dark:bg-primary/16 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]"
           >
             {actionLabel}
             <ArrowRight

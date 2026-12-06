@@ -16,6 +16,7 @@ import {
   ThermometerSun,
 } from "lucide-react";
 import { buildPhotoFilter } from "@/lib/media-editor";
+import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import type {
   PhotoAdjustments,
   PhotoAspectId,
@@ -132,8 +133,10 @@ function RoundTool({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid h-11 w-11 shrink-0 place-items-center rounded-full transition active:scale-95 disabled:opacity-30",
-        active ? "bg-white text-black" : "bg-white/10 text-white",
+        "motion-pressable grid h-11 w-11 shrink-0 place-items-center rounded-full border transition disabled:opacity-30",
+        active
+          ? "border-white bg-white text-black shadow-[0_6px_16px_-4px_rgb(0_0_0/0.4)]"
+          : "border-white/22 bg-white/12 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)] hover:bg-white/20",
       )}
     >
       <Icon className="h-5 w-5" aria-hidden="true" />
@@ -148,36 +151,35 @@ function ToolTabs({
   active: PhotoEditorTool;
   onChange: (tool: PhotoEditorTool) => void;
 }) {
-  const tools: ReadonlyArray<{ id: PhotoEditorTool; label: string; icon: Icon }> = [
-    { id: "crop", label: "Pangkas", icon: Crop },
-    { id: "adjust", label: "Sesuaikan", icon: SlidersHorizontal },
-    { id: "filter", label: "Filter", icon: Sparkles },
-  ];
   return (
-    <div
-      className="grid grid-cols-3 border-t border-white/10"
-      role="tablist"
-      aria-label="Alat edit foto"
-    >
-      {tools.map(({ id, label, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={active === id}
-          onClick={() => onChange(id)}
-          className={cn(
-            "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-caption2 transition active:scale-[.97]",
-            active === id ? "text-white" : "text-white/45 hover:text-white/75",
-          )}
-        >
-          <Icon className="h-5 w-5" aria-hidden="true" />
-          {label}
-          {active === id && (
-            <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-white" />
-          )}
-        </button>
-      ))}
+    <div className="border-t border-white/12 px-4 py-2.5">
+      <LiquidPillScrubber
+        tone="dark"
+        role="tablist"
+        layout="equal"
+        size="sm"
+        ariaLabel="Alat edit foto"
+        value={active}
+        onChange={onChange}
+        className="w-full"
+        options={[
+          {
+            value: "crop",
+            label: "Pangkas",
+            icon: <Crop className="size-4" aria-hidden="true" />,
+          },
+          {
+            value: "adjust",
+            label: "Sesuaikan",
+            icon: <SlidersHorizontal className="size-4" aria-hidden="true" />,
+          },
+          {
+            value: "filter",
+            label: "Filter",
+            icon: <Sparkles className="size-4" aria-hidden="true" />,
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -257,30 +259,25 @@ export function PhotoEditorControls({
                 }
               />
               <span className="mx-1 h-7 w-px shrink-0 bg-white/10" />
-              <div className="flex gap-1 rounded-full bg-white/10 p-1">
-                {profile.aspects.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={aspect === item.id}
-                    disabled={disabled}
-                    onClick={() => onAspectChange(item.id)}
-                    className={cn(
-                      "flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition disabled:opacity-40",
-                      aspect === item.id
-                        ? "bg-white text-black"
-                        : "text-white/70 hover:text-white",
-                    )}
-                  >
-                    {item.ratio === null ? (
+              <LiquidPillScrubber
+                tone="dark"
+                size="sm"
+                role="group"
+                ariaLabel="Rasio pangkas foto"
+                value={aspect}
+                onChange={onAspectChange}
+                disabled={disabled}
+                options={profile.aspects.map((item) => ({
+                  value: item.id,
+                  label: item.label,
+                  icon:
+                    item.ratio === null ? (
                       <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
                       <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+                    ),
+                }))}
+              />
             </div>
             <RangeControl
               label="Luruskan"

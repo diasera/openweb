@@ -117,6 +117,7 @@ export function MemberActivityExplorer({
               {...viewScrub.handlers}
               style={{
                 x: viewScrub.containerMotion.x,
+                y: viewScrub.containerMotion.y,
                 scaleX: viewScrub.containerMotion.scaleX,
                 scaleY: viewScrub.containerMotion.scaleY,
                 transformOrigin: viewScrub.containerOrigin,
@@ -149,7 +150,7 @@ export function MemberActivityExplorer({
                 aria-pressed={viewMode === "timeline"}
                 onClick={() => setViewMode("timeline")}
                 className={cn(
-                  "motion-pressable relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+                  "motion-pressable relative z-10 inline-flex min-h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
                   viewScrub.previewIndex === 0
                     ? "text-foreground"
                     : "text-muted hover:text-foreground",
@@ -164,7 +165,7 @@ export function MemberActivityExplorer({
                 aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
                 className={cn(
-                  "motion-pressable relative z-10 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+                  "motion-pressable relative z-10 inline-flex min-h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
                   viewScrub.previewIndex === 1
                     ? "text-foreground"
                     : "text-muted hover:text-foreground",

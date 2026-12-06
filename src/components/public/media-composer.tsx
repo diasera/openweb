@@ -207,7 +207,7 @@ export function MediaComposer({
         data-dragging={dragOver}
         className={cn(
           styles.picker,
-          "rounded-ios-lg border-border flex w-full flex-col items-center justify-center gap-5 border border-dashed px-6 py-10 text-center",
+          "rounded-ios-lg flex w-full flex-col items-center justify-center gap-5 border border-dashed px-6 py-10 text-center",
         )}
       >
         {pickers}
@@ -518,7 +518,7 @@ function Filmstrip({
             aria-label="Tambah foto atau video"
             className={cn(
               styles.thumb,
-              "border-border text-muted hover:text-primary-readable hover:border-primary grid size-16 shrink-0 place-items-center rounded-xl border border-dashed transition-colors disabled:opacity-50",
+              "glass-well text-muted hover:text-primary-readable hover:border-primary grid size-16 shrink-0 place-items-center rounded-xl border-dashed transition-colors disabled:opacity-50",
             )}
           >
             <Plus className="size-6" aria-hidden="true" />
