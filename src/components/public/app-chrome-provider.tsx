@@ -19,7 +19,7 @@ import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
 import { ToastProvider } from "@/components/ui/toast";
-import { LiquidGlassDefs } from "@/components/ui/liquid-glass-defs";
+import { LiquidBackdrop } from "./liquid-backdrop";
 import type {
   IslandAnnouncement,
   IslandEvent,
@@ -218,24 +218,30 @@ export function AppChromeProvider({
 
   return (
     <DynamicIslandContext value={context}>
-      <LiquidGlassDefs />
+      <LiquidBackdrop />
       <ToastProvider showNotice={showNotice} dismissNotice={dismissNotice}>
         {visible && (
-          <DynamicIslandViewport
-            route={withPageActions(
-              page.island,
-              pageActions?.pathname === pathname ? pageActions.actions : null,
-            )}
-            notice={notice}
-            brand={{ siteName, logoUrl, tagline }}
-            profileLabel={page.profileTabLabel}
-            event={nextEvent}
-            announcement={latestAnnouncement}
-          />
+          <>
+            <div className="scroll-edge-top" aria-hidden="true" />
+            <DynamicIslandViewport
+              route={withPageActions(
+                page.island,
+                pageActions?.pathname === pathname ? pageActions.actions : null,
+              )}
+              notice={notice}
+              brand={{ siteName, logoUrl, tagline }}
+              profileLabel={page.profileTabLabel}
+              event={nextEvent}
+              announcement={latestAnnouncement}
+            />
+          </>
         )}
         {children}
         {visible && page.tabBarVisible && (
-          <TabBar profileLabel={page.profileTabLabel} />
+          <>
+            <div className="scroll-edge-bottom lg:hidden" aria-hidden="true" />
+            <TabBar profileLabel={page.profileTabLabel} />
+          </>
         )}
         {visible && page.notificationPromptVisible && (
           <NotifPrompt siteName={siteName} canSubscribe={canSubscribePush} />

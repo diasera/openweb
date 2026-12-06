@@ -4,10 +4,12 @@
 .picker {
   background:
     radial-gradient(120% 80% at 50% 0%, rgb(var(--primary) / 0.08), transparent 60%),
-    linear-gradient(148deg, rgb(255 255 255 / 0.56) 0%, rgb(255 255 255 / 0.14) 55%, rgb(255 255 255 / 0.24) 100%),
+    linear-gradient(155deg, rgb(255 255 255 / 0.14) 0%, transparent 45%, rgb(255 255 255 / 0.06) 100%),
     rgb(var(--glass-card-bg));
-  border-color: rgb(var(--foreground) / 0.14);
+  border-color: rgb(var(--glass-card-border));
   box-shadow: var(--shadow-glass-card);
+  backdrop-filter: blur(8px) contrast(0.93) brightness(1.06) saturate(1.55);
+  -webkit-backdrop-filter: blur(8px) contrast(0.93) brightness(1.06) saturate(1.55);
   transition:
     border-color var(--motion-fast) ease-out,
     transform var(--motion-control) var(--motion-spring-snappy),
@@ -16,10 +18,10 @@
 
 :global(.dark) .picker {
   background:
-    radial-gradient(120% 80% at 50% 0%, rgb(var(--primary) / 0.14), transparent 60%),
-    linear-gradient(148deg, rgb(255 255 255 / 0.08) 0%, transparent 60%, rgb(255 255 255 / 0.04) 100%),
+    radial-gradient(120% 80% at 50% 0%, rgb(var(--primary) / 0.13), transparent 60%),
+    linear-gradient(155deg, rgb(255 255 255 / 0.08) 0%, transparent 48%, rgb(255 255 255 / 0.03) 100%),
     rgb(var(--glass-card-bg));
-  border-color: rgb(255 255 255 / 0.18);
+  border-color: rgb(var(--glass-card-border));
 }
 
 .picker[data-dragging="true"] {

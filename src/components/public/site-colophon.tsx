@@ -97,7 +97,7 @@ export function SiteColophon({
           </nav>
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/45 pt-4 dark:border-white/10">
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-foreground/10 pt-4 dark:border-white/10">
           <p className="text-muted text-caption2 font-medium tabular-nums">
             {year} · {siteName}
           </p>

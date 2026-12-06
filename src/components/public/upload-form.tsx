@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CircleCheck, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CrystalGlass } from "@/components/ui/crystal-glass";
 import {
   GroupedField,
   GroupLabel,
@@ -284,7 +285,7 @@ export function UploadForm() {
         )}
 
         <div className="sticky bottom-[calc(0.75rem+var(--safe-bottom))] z-20 mt-4">
-          <div className="glass rounded-full p-1.5 shadow-elevated">
+          <CrystalGlass clarity="chrome" bezel={18} thickness={11} className="rounded-full p-1.5">
             <Button
               type="submit"
               size="lg"
@@ -312,7 +313,7 @@ export function UploadForm() {
                 {submitLabel}
               </span>
             </Button>
-          </div>
+          </CrystalGlass>
         </div>
       </form>
 

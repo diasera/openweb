@@ -25,7 +25,7 @@ const VARIANTS: Record<Variant, string> = {
   dark: "gloss border border-white/15 bg-foreground text-bg shadow-soft hover:opacity-92",
   outline: "glass-button text-foreground",
   ghost:
-    "text-foreground hover:bg-white/50 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] dark:hover:bg-white/10 dark:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]",
+    "text-foreground hover:bg-white/14 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.62)] dark:hover:bg-white/10 dark:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]",
   // Kaca adaptif tema (bukan putih hardcoded) supaya bagus di light & dark.
   glass: "glass-button text-foreground",
   // Aksi destruktif ala iOS: teks merah di atas kaca tint merah bertepi spekular.

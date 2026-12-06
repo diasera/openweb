@@ -20,10 +20,7 @@ import {
   rubberBand,
 } from "@/components/motion";
 import { IconButton } from "@/components/ui/icon-button";
-import {
-  LiquidGlassFilterSvg,
-  useLiquidGlassFilter,
-} from "@/components/ui/liquid-glass-surface";
+import { CrystalGlass } from "@/components/ui/crystal-glass";
 
 const DISMISS_DISTANCE_PX = 110;
 const DISMISS_PROJECTED_PX = 135;
@@ -106,10 +103,6 @@ function NativeModalDialog({
   // Cubitan jeli penjaga volume halus saat sheet ditarik melampaui batas atasnya
   const sheetScaleY = useTransform(dragY, [-28, 0, 180], [1.038, 1, 0.976]);
   const sheetScaleX = useTransform(dragY, [-28, 0, 180], [0.97, 1, 1.015]);
-  const sheetGlass = useLiquidGlassFilter(sheetRef, {
-    variant: "panel",
-    fallbackRadius: 28,
-  });
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -212,13 +205,7 @@ function NativeModalDialog({
   }
 
   return (
-    <>
-      <LiquidGlassFilterSvg
-        filterId={sheetGlass.filterId}
-        maps={sheetGlass.maps}
-        variant={sheetGlass.variant}
-      />
-      <dialog
+    <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
       onCancel={(event) => {
@@ -236,48 +223,53 @@ function NativeModalDialog({
         exit={{ opacity: 0 }}
         transition={TWEEN_FAST}
         style={{ opacity: backdropDragOpacity }}
-        className="pointer-events-none fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="pointer-events-none fixed inset-0 bg-black/45 backdrop-blur-[2px]"
       />
       <m.div
         ref={sheetRef}
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 42 }}
+        initial={{ y: 30 }}
+        animate={{ y: 0 }}
+        exit={{ y: 42, opacity: 0 }}
         transition={SPRING_SHEET}
         style={{
           y: dragY,
           scaleX: sheetScaleX,
           scaleY: sheetScaleY,
           transformOrigin: "50% 100%",
-          ...sheetGlass.filterStyle,
         }}
-        className="sheet-panel rounded-t-ios-lg sm:rounded-ios-lg relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-lg"
       >
-        <header
-          onPointerDown={onHeaderPointerDown}
-          onPointerMove={onHeaderPointerMove}
-          onPointerUp={onHeaderPointerEnd}
-          onPointerCancel={onHeaderPointerEnd}
-          className="shrink-0 touch-none select-none border-b border-white/40 px-5 pb-3.5 pt-2 dark:border-white/10 sm:py-3.5"
+        <CrystalGlass
+          clarity="sheet"
+          bezel={26}
+          thickness={14}
+          className="animate-fade-in rounded-t-ios-lg sm:rounded-ios-lg flex max-h-[92dvh] w-full flex-col overflow-hidden"
         >
-          <div
-            aria-hidden="true"
-            className="mx-auto mb-2.5 h-1.25 w-10 rounded-full bg-foreground/22 shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:bg-white/28 sm:hidden"
-          />
-          <div className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="font-display text-lg font-bold">
-              {title}
-            </h2>
-            <IconButton onClick={onClose} aria-label="Tutup">
-              <X className="h-5 w-5" aria-hidden="true" />
-            </IconButton>
+          <header
+            onPointerDown={onHeaderPointerDown}
+            onPointerMove={onHeaderPointerMove}
+            onPointerUp={onHeaderPointerEnd}
+            onPointerCancel={onHeaderPointerEnd}
+            className="shrink-0 touch-none select-none border-b border-foreground/10 px-5 pb-3.5 pt-2 dark:border-white/10 sm:py-3.5"
+          >
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-2.5 h-1.25 w-10 rounded-full bg-foreground/22 shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] dark:bg-white/28 sm:hidden"
+            />
+            <div className="flex items-center justify-between gap-3">
+              <h2 id={titleId} className="font-display text-lg font-bold">
+                {title}
+              </h2>
+              <IconButton onClick={onClose} aria-label="Tutup">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </IconButton>
+            </div>
+          </header>
+          <div className="motion-scroll-region overflow-y-auto p-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:pb-5">
+            {children}
           </div>
-        </header>
-        <div className="motion-scroll-region overflow-y-auto p-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:pb-5">
-          {children}
-        </div>
+        </CrystalGlass>
       </m.div>
     </dialog>
-    </>
   );
 }

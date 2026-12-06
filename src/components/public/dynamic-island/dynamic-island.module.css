@@ -1,12 +1,8 @@
 .slot {
-  /* Jarak island ke tepi layar; fixed overlay agar ekspansi panel TIDAK mendorong
-     konten halaman ke bawah (0px CLS). Clearance atas diatur di pageMainClass. */
   --island-gap: 0.6875rem;
   position: fixed;
   inset-inline: 0;
   top: 0;
-  /* Di atas tab bar & prompt notifikasi (z-40) agar panel tidak tertutup,
-     tetap di bawah modal (z-50). */
   z-index: 45;
   display: flex;
   justify-content: center;
@@ -18,9 +14,8 @@
 }
 
 .shell {
-  --island-morph-duration: 500ms;
+  --island-morph-duration: 460ms;
   --island-morph-curve: cubic-bezier(0.16, 1, 0.3, 1);
-  /* Breakpoint cukup mengganti token ini agar tinggi view lain tidak tertimpa. */
   --island-collapsed-height: 2.75rem;
   --island-max-height: calc(
     100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--island-gap)
@@ -28,34 +23,28 @@
   position: relative;
   width: 100%;
   height: var(--island-collapsed-height);
-  overflow: hidden;
   isolation: isolate;
-  contain: paint;
   color: rgb(var(--foreground));
-  /* Isi, tepi, dan fallback kaca berasal dari utility glass-material. */
   border-radius: 1.75rem;
-  box-shadow: var(--shadow-glass);
   text-shadow: var(--glass-text-halo);
-  transform: translateZ(0);
   transform-origin: top center;
   pointer-events: auto;
   transition:
     max-width var(--island-morph-duration) var(--island-morph-curve),
     height var(--island-morph-duration) var(--island-morph-curve),
-    border-radius 440ms var(--island-morph-curve),
-    background-color var(--motion-fast) ease-out,
-    box-shadow 360ms ease-out;
+    border-radius 420ms var(--island-morph-curve);
 }
 
-/* Ekspansi pakai spring overshoot agar terasa "live" seperti island iOS. */
+/* Permukaan kaca optik @onlymoein/liquidglass mengisi penuh kapsul Dynamic Island. */
+.glassPane {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
 .shell[data-island-view="expandedRoute"] {
-  --island-morph-duration: 520ms;
+  --island-morph-duration: 500ms;
   --island-morph-curve: var(--motion-spring-bouncy);
-}
-
-.shell[data-island-phase="out"],
-.shell[data-island-phase="in"] {
-  will-change: max-width, height, border-radius;
 }
 
 .route {
@@ -63,10 +52,7 @@
 }
 
 .activity {
-  /* Panel besar kaca kristal jernih: tetap refraktif tanpa kabut susu. */
-  --glass-fill: var(--glass-bg-strong);
   max-width: 25.5rem;
-  box-shadow: var(--shadow-glass-strong);
 }
 
 .noticeActivity {
@@ -81,15 +67,12 @@
   height: min(19.25rem, var(--island-max-height));
 }
 
-/* Kartu quick panel hasil tap island — proporsi Live Activity iOS. Tinggi
-   cukup menampung 12 tautan cepat (3×4 mobile, 4×3 desktop) tanpa memotong baris bawah. */
 .expandedRoute {
   max-width: min(92vw, 24.5rem);
   height: min(32rem, var(--island-max-height));
   border-radius: 2rem;
 }
 
-/* Ruang tambahan untuk kartu "Acara berikutnya" atau "Pengumuman" di atas grid navigasi. */
 .expandedRouteEvent {
   height: min(37.5rem, var(--island-max-height));
 }
@@ -98,18 +81,18 @@
   height: min(43rem, var(--island-max-height));
 }
 
-/* Penangkap klik luar + scrim kaca tipis saat island terbuka melayang. */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: 42;
-  background: rgb(10 10 14 / 0.18);
+  background: rgb(10 14 24 / 0.2);
   backdrop-filter: blur(4px);
-  animation: backdrop-fade-in 200ms ease-out both;
+  -webkit-backdrop-filter: blur(4px);
+  animation: backdrop-fade-in 180ms ease-out both;
 }
 
 :global(.dark) .backdrop {
-  background: rgb(0 0 0 / 0.38);
+  background: rgb(0 0 0 / 0.44);
 }
 
 @keyframes backdrop-fade-in {
@@ -121,21 +104,20 @@
   }
 }
 
-/* Titik lensa dekoratif di rongga tengah island, khas iPhone. */
-.lens {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  border: 1px solid rgb(var(--border));
-  border-radius: 999px;
-  background: rgb(var(--bg));
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
-/* Pemicu tap pada island: seluruh area brand/judul membuka quick panel. */
+.content {
+  width: 100%;
+  height: 100%;
+  transform-origin: center;
+}
+
 .expandTrigger {
   border: 0;
   border-radius: 999px;
@@ -147,81 +129,56 @@
 }
 
 .expandTrigger:active {
-  background-color: rgb(var(--foreground) / 0.1);
+  background-color: rgb(var(--foreground) / 0.09);
 }
 
-/* Kontrol ikon di dalam island: kubah kaca bening Fresnel (bukan putih susu). */
+/* Tombol ikon kaca bening di dalam island (tanpa nested backdrop-filter,
+   bebas outline kotak gelap — cukup kilau tepi Fresnel lembut). */
 .route :global(.glass-button),
 .expandedRoute :global(.glass-button) {
-  border: 1px solid rgb(255 255 255 / 0.68);
+  border: 1px solid rgb(255 255 255 / 0.54);
   color: rgb(var(--foreground));
   background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.36) 0%,
-    rgb(255 255 255 / 0.1) 56%,
-    rgb(255 255 255 / 0.22) 100%
+    150deg,
+    rgb(255 255 255 / 0.14) 0%,
+    transparent 56%,
+    rgb(255 255 255 / 0.06) 100%
   );
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.92),
-    inset 0 -1px 1px rgb(16 24 48 / 0.08),
-    0 3px 10px -3px rgb(16 24 48 / 0.14);
+    inset 0 1px 0 rgb(255 255 255 / 0.78),
+    0 3px 10px -4px rgb(15 23 42 / 0.12);
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 :global(.dark) .route :global(.glass-button),
 :global(.dark) .expandedRoute :global(.glass-button) {
-  border-color: rgb(255 255 255 / 0.2);
+  border-color: rgb(255 255 255 / 0.18);
   background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.16) 0%,
-    rgb(255 255 255 / 0.04) 56%,
-    rgb(255 255 255 / 0.09) 100%
+    150deg,
+    rgb(255 255 255 / 0.1) 0%,
+    transparent 58%,
+    rgb(255 255 255 / 0.04) 100%
   );
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.3),
-    inset 0 -1px 1px rgb(0 0 0 / 0.35),
-    0 3px 10px -3px rgb(0 0 0 / 0.45);
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    0 3px 10px -4px rgb(0 0 0 / 0.42);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .route :global(.glass-button):hover,
   .expandedRoute :global(.glass-button):hover {
-    background: linear-gradient(
-      145deg,
-      rgb(255 255 255 / 0.62) 0%,
-      rgb(255 255 255 / 0.28) 100%
-    );
+    background: rgb(255 255 255 / 0.22);
   }
 
   :global(.dark) .route :global(.glass-button):hover,
   :global(.dark) .expandedRoute :global(.glass-button):hover {
-    background: linear-gradient(
-      145deg,
-      rgb(255 255 255 / 0.26) 0%,
-      rgb(255 255 255 / 0.1) 100%
-    );
+    background: rgb(255 255 255 / 0.16);
   }
-}
-
-.content {
-  width: 100%;
-  height: 100%;
-  transform-origin: center;
 }
 
 .activity :global(.text-muted) {
   color: rgb(var(--muted));
-}
-
-.contentOut {
-  pointer-events: none;
-  will-change: transform, opacity;
-  animation: island-content-out 150ms var(--motion-ease-in) forwards;
-}
-
-.contentIn {
-  will-change: transform, opacity;
-  animation: island-content-in 360ms var(--island-morph-curve) 45ms both;
 }
 
 .noticeIcon {
@@ -279,7 +236,6 @@
   overflow: hidden;
   border-radius: 1.125rem;
   color: rgb(var(--primary-foreground));
-  /* Artwork bawaan diturunkan dari warna utama tema (ikut Setting admin). */
   background-color: rgb(var(--primary));
   background-image:
     radial-gradient(circle at 78% 18%, rgb(255 255 255 / 0.3), transparent 42%),
@@ -289,8 +245,8 @@
       color-mix(in oklab, rgb(var(--primary)) 55%, black)
     );
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.24),
-    0 8px 26px rgb(0 0 0 / 0.55);
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 8px 26px rgb(0 0 0 / 0.5);
 }
 
 .musicArtwork::before {
@@ -310,7 +266,7 @@
 .musicArtwork::after {
   position: absolute;
   inset: 0;
-  border: 1px solid rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: inherit;
   content: "";
   pointer-events: none;
@@ -373,7 +329,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Hover dijaga media query agar tidak "lengket" setelah tap di iOS. */
 @media (hover: hover) and (pointer: fine) {
   .musicClose:hover {
     color: rgb(var(--foreground));
@@ -416,7 +371,7 @@
   min-height: 0;
   flex: 1;
   margin: 0.375rem -0.25rem 0;
-  border-top: 1px solid rgb(255 255 255 / 0.32);
+  border-top: 1px solid rgb(var(--foreground) / 0.08);
   padding: 0.375rem 0.25rem 0.125rem;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -454,14 +409,14 @@
 }
 
 .musicQueueItemActive {
-  border-color: rgb(var(--primary) / 0.26);
-  background-color: rgb(var(--primary) / 0.12);
+  border-color: rgb(var(--primary) / 0.3);
+  background-color: rgb(var(--primary) / 0.14);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .musicQueueItem:hover {
-    background-color: rgb(255 255 255 / 0.38);
+    background-color: rgb(255 255 255 / 0.2);
   }
   :global(.dark) .musicQueueItem:hover {
     background-color: rgb(255 255 255 / 0.08);
@@ -547,8 +502,6 @@
   white-space: nowrap;
 }
 
-/* Satu-satunya bagian panel yang menggulir saat tingginya dibatasi layar;
-   padding + margin negatif memberi ruang cincin fokus agar tidak terpotong. */
 .panelBody {
   min-height: 0;
   flex: 1;
@@ -559,7 +512,6 @@
   scrollbar-width: thin;
 }
 
-/* Grid 3×3 ala Control Center: ikon di atas label. */
 .panelGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -575,34 +527,27 @@
   align-items: center;
   justify-content: center;
   gap: 0.3rem;
-  border: 1px solid rgb(255 255 255 / 0.58);
+  border: 1px solid rgb(255 255 255 / 0.48);
   border-radius: 1.125rem;
   padding: 0.625rem 0.375rem;
   color: rgb(var(--foreground));
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1rem;
-  background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.38) 0%,
-    rgb(255 255 255 / 0.14) 100%
-  );
+  background: rgb(255 255 255 / 0.08);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.78),
-    0 2px 8px -4px rgb(16 24 48 / 0.12);
+    inset 0 1px 0 rgb(255 255 255 / 0.68),
+    0 2px 10px -6px rgb(15 23 42 / 0.1);
   transition:
     background-color var(--motion-fast) ease-out,
+    border-color var(--motion-fast) ease-out,
     transform var(--motion-press) ease-out;
 }
 
 :global(.dark) .panelLink {
-  border-color: rgb(255 255 255 / 0.14);
-  background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.12) 0%,
-    rgb(255 255 255 / 0.04) 100%
-  );
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.13);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
 .panelLink > span {
@@ -611,18 +556,18 @@
 
 @media (hover: hover) and (pointer: fine) {
   .panelLink:hover {
-    background-color: rgb(255 255 255 / 0.62);
-    border-color: rgb(255 255 255 / 0.85);
+    background-color: rgb(255 255 255 / 0.24);
+    border-color: rgb(255 255 255 / 0.88);
   }
   :global(.dark) .panelLink:hover {
-    background-color: rgb(255 255 255 / 0.16);
-    border-color: rgb(255 255 255 / 0.24);
+    background-color: rgb(255 255 255 / 0.13);
+    border-color: rgb(255 255 255 / 0.26);
   }
 }
 
 .panelLinkActive {
-  border-color: rgb(var(--primary) / 0.35);
-  background-color: rgb(var(--primary) / 0.12);
+  border-color: rgb(var(--primary) / 0.4);
+  background-color: rgb(var(--primary) / 0.14);
   color: rgb(var(--primary-readable));
 }
 
@@ -632,7 +577,7 @@
   align-items: center;
   margin-top: auto;
   padding-top: 0.625rem;
-  border-top: 1px solid rgb(255 255 255 / 0.36);
+  border-top: 1px solid rgb(var(--foreground) / 0.08);
 }
 
 :global(.dark) .panelControls {
@@ -670,7 +615,6 @@
   background-color: rgb(var(--primary) / 0.24);
 }
 
-/* Titik berdenyut hanya saat acara sedang berlangsung. */
 .eventChipDot {
   width: 0.4375rem;
   height: 0.4375rem;
@@ -696,24 +640,24 @@
   align-items: center;
   gap: 0.75rem;
   margin: 0 0.125rem 0.625rem;
-  border: 1px solid rgb(255 255 255 / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.48);
   border-radius: 1.25rem;
   padding: 0.625rem 0.75rem;
   color: rgb(var(--foreground));
-  background-color: rgb(255 255 255 / 0.42);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.75);
+  background-color: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.68);
   transition: background-color var(--motion-fast) ease-out;
 }
 
 :global(.dark) .panelEvent {
-  border-color: rgb(255 255 255 / 0.14);
-  background-color: rgb(255 255 255 / 0.09);
+  border-color: rgb(255 255 255 / 0.13);
+  background-color: rgb(255 255 255 / 0.05);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .panelEvent:hover {
-    background-color: rgb(var(--primary) / 0.16);
+    background-color: rgb(var(--primary) / 0.12);
   }
 }
 
@@ -723,12 +667,12 @@
   height: 2.75rem;
   flex-shrink: 0;
   place-content: center;
-  border: 1px solid rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.52);
   border-radius: 0.875rem;
   color: rgb(var(--primary-readable));
   text-align: center;
-  background-color: rgb(255 255 255 / 0.58);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  background-color: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.76);
 }
 
 :global(.dark) .panelEventDate {
@@ -778,16 +722,16 @@
   align-items: flex-start;
   gap: 0.625rem;
   margin: 0 0.125rem 0.625rem;
-  border: 1px solid rgb(255 255 255 / 0.56);
+  border: 1px solid rgb(var(--primary) / 0.26);
   border-radius: 1.25rem;
   padding: 0.625rem 0.75rem;
   color: rgb(var(--foreground));
-  background-color: rgb(255 255 255 / 0.46);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8);
+  background-color: rgb(var(--primary) / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.68);
 }
 
 :global(.dark) .panelAnnouncement {
-  border-color: rgb(var(--primary) / 0.32);
+  border-color: rgb(var(--primary) / 0.34);
   background-color: rgb(var(--primary) / 0.14);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
 }
@@ -798,11 +742,11 @@
   height: 2.25rem;
   flex-shrink: 0;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.5);
   border-radius: 0.75rem;
   color: rgb(var(--primary-readable));
-  background-color: rgb(255 255 255 / 0.58);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  background-color: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.76);
 }
 
 :global(.dark) .panelAnnouncementIcon {
@@ -823,20 +767,20 @@
   pointer-events: none;
 }
 
-/* ---- Spotlight: pencarian kapsul kaca cekung di panel cepat ------------- */
+/* ---- Spotlight: pencarian kapsul kaca cekung bening -------------------- */
 
 .panelSearchForm {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin: 0 0.125rem 0.625rem;
-  border: 1px solid rgb(255 255 255 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.5);
   border-radius: 999px;
   padding: 0.45rem 0.75rem;
   color: rgb(var(--muted));
-  background-color: rgb(var(--foreground) / 0.055);
+  background-color: rgb(var(--glass-well-bg));
   box-shadow:
-    inset 0 1.5px 3px rgb(16 20 34 / 0.08),
+    inset 0 1px 2.5px rgb(15 23 42 / 0.06),
     inset 0 -1px 0 rgb(255 255 255 / 0.62);
   transition:
     border-color var(--motion-fast) ease-out,
@@ -845,17 +789,16 @@
 }
 
 :global(.dark) .panelSearchForm {
-  border-color: rgb(255 255 255 / 0.13);
-  background-color: rgb(255 255 255 / 0.065);
-  box-shadow: inset 0 1.5px 4px rgb(0 0 0 / 0.45);
+  border-color: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1.5px 4px rgb(0 0 0 / 0.48);
 }
 
 .panelSearchForm:focus-within {
-  border-color: rgb(var(--primary) / 0.55);
-  background-color: rgb(255 255 255 / 0.48);
+  border-color: rgb(var(--primary) / 0.6);
+  background-color: rgb(255 255 255 / 0.24);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.9),
-    0 0 0 3px rgb(var(--primary) / 0.14);
+    inset 0 1px 0 rgb(255 255 255 / 0.88),
+    0 0 0 3px rgb(var(--primary) / 0.16);
 }
 
 :global(.dark) .panelSearchForm:focus-within {
@@ -885,14 +828,14 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  border: 1px solid rgb(255 255 255 / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.48);
   border-radius: 1rem;
   padding: 0.625rem 0.75rem;
   color: rgb(var(--foreground));
   font-size: 0.9rem;
   font-weight: 600;
-  background-color: rgb(255 255 255 / 0.42);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.78);
+  background-color: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.68);
   transition:
     background-color var(--motion-fast) ease-out,
     border-color var(--motion-fast) ease-out,
@@ -900,8 +843,8 @@
 }
 
 :global(.dark) .panelResult {
-  border-color: rgb(255 255 255 / 0.12);
-  background-color: rgb(255 255 255 / 0.075);
+  border-color: rgb(255 255 255 / 0.14);
+  background-color: rgb(255 255 255 / 0.06);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 
@@ -916,12 +859,12 @@
 
 @media (hover: hover) and (pointer: fine) {
   .panelResult:hover {
-    background-color: rgb(255 255 255 / 0.68);
-    border-color: rgb(255 255 255 / 0.85);
+    background-color: rgb(255 255 255 / 0.3);
+    border-color: rgb(255 255 255 / 0.88);
   }
   :global(.dark) .panelResult:hover {
-    background-color: rgb(255 255 255 / 0.14);
-    border-color: rgb(255 255 255 / 0.22);
+    background-color: rgb(255 255 255 / 0.13);
+    border-color: rgb(255 255 255 / 0.24);
   }
 }
 
@@ -935,7 +878,7 @@
 
 .panelResultSelected {
   background-color: rgb(var(--primary) / 0.14);
-  border-color: rgb(var(--primary) / 0.34);
+  border-color: rgb(var(--primary) / 0.36);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
 }
 
@@ -955,7 +898,6 @@
   }
 
   .route {
-    /* Selaras presisi dengan lebar konten <main> (max-w-6xl = 72rem - 3rem padding). */
     max-width: min(calc(100vw - 3rem), 69rem);
   }
 
@@ -978,10 +920,6 @@
 
   .panelTagline {
     max-width: 26rem;
-  }
-
-  .lens {
-    display: none;
   }
 }
 
@@ -1006,14 +944,6 @@
     transition-duration: 120ms;
   }
 
-  .contentOut {
-    animation: content-fade-out 120ms ease-out both !important;
-  }
-
-  .contentIn {
-    animation: content-fade-in 120ms ease-out both !important;
-  }
-
   .eventChipDot,
   .noticeIcon,
   .noticeLoader,
@@ -1025,42 +955,6 @@
 
   .musicControl {
     transition-duration: 0.01ms;
-  }
-}
-
-@keyframes island-content-out {
-  to {
-    opacity: 0;
-    transform: translateY(-0.125rem) scale(0.93);
-  }
-}
-
-@keyframes island-content-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.1875rem) scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes content-fade-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes content-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 

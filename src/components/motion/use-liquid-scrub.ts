@@ -129,9 +129,10 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
   const rawScaleX = useMotionValue(1);
   const rawScaleY = useMotionValue(1);
 
-  // Dimensi wadah untuk kalkulasi clip-path lensa pembesar 120Hz
+  // Dimensi wadah & status terangkat untuk kalkulasi clip-path 120Hz (bebas stuck inline style)
   const containerW = useMotionValue(0);
   const containerH = useMotionValue(0);
+  const liftedMv = useMotionValue(0);
 
   // MotionValues cubitan jeli wadah (vertical pull-up + horizontal over-drag)
   const rawBarX = useMotionValue(0);
@@ -168,6 +169,47 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       const right = cw - (left + visualW);
       const bottom = ch - (top + visualH);
       return `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round 9999px)`;
+    },
+  );
+
+  /**
+   * Clip-path potongan balik (`polygon(evenodd, ...)`) untuk lapisan dasar 1.0× saat
+   * tetesan sedang terangkat: melubangi tepat area di bawah tetesan kaca bening sehingga
+   * tetesan tetap 100% transparan bening tanpa efek teks ganda (*double vision*).
+   * Mengembalikan `"none"` secara deterministik saat `liftedMv === 0` agar inline style
+   * `clip-path` tidak pernah tertinggal ketika tetesan kembali istirahat.
+   */
+  const baseCutoutClipPath = useTransform(
+    [x, y, width, height, scaleX, scaleY, containerW, containerH, liftedMv],
+    (values: number[]) => {
+      const [px, py, pw, ph, sx, sy, cw, ch, isLifted] = values;
+      if (isLifted < 0.5 || !cw || !ch || !pw || !ph) return "none";
+      const visualW = pw * sx;
+      const visualH = ph * sy;
+      const left = Math.max(0, px + (pw - visualW) * 0.5);
+      const top = Math.max(0, py + (ph - visualH) * 0.5);
+      const right = Math.min(cw, px + (pw + visualW) * 0.5);
+      const bottom = Math.min(ch, py + (ph + visualH) * 0.5);
+      if (right <= left + 2 || bottom <= top + 2) return "none";
+      const r = Math.min((right - left) * 0.5, (bottom - top) * 0.5);
+      const cy = (top + bottom) * 0.5;
+      const lCx = left + r;
+      const rCx = right - r;
+      const diag = r * 0.7071;
+      const pts = [
+        `${lCx.toFixed(1)}px ${top.toFixed(1)}px`,
+        `${rCx.toFixed(1)}px ${top.toFixed(1)}px`,
+        `${(rCx + diag).toFixed(1)}px ${(cy - diag).toFixed(1)}px`,
+        `${right.toFixed(1)}px ${cy.toFixed(1)}px`,
+        `${(rCx + diag).toFixed(1)}px ${(cy + diag).toFixed(1)}px`,
+        `${rCx.toFixed(1)}px ${bottom.toFixed(1)}px`,
+        `${lCx.toFixed(1)}px ${bottom.toFixed(1)}px`,
+        `${(lCx - diag).toFixed(1)}px ${(cy + diag).toFixed(1)}px`,
+        `${left.toFixed(1)}px ${cy.toFixed(1)}px`,
+        `${(lCx - diag).toFixed(1)}px ${(cy - diag).toFixed(1)}px`,
+        `${lCx.toFixed(1)}px ${top.toFixed(1)}px`,
+      ];
+      return `polygon(evenodd, -20% -20%, 120% -20%, 120% 120%, -20% 120%, -20% -20%, ${pts.join(", ")})`;
     },
   );
 
@@ -638,6 +680,10 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
   const ready = slots.length > 0 && activeIndex >= 0 && Boolean(slots[activeIndex]);
   const lifted = dragging || traveling;
 
+  useLayoutEffect(() => {
+    liftedMv.set(lifted ? 1 : 0);
+  }, [lifted, liftedMv]);
+
   return {
     ready,
     dragging,
@@ -647,6 +693,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
     previewIndex: dragging && previewIndex !== null ? previewIndex : activeIndex,
     motionValues: { x, y, width, height, scaleX, scaleY },
     loupeClipPath,
+    baseCutoutClipPath,
     containerMotion: { x: barX, y: barY, scaleX: barScaleX, scaleY: barScaleY },
     containerOrigin,
     handlers: {

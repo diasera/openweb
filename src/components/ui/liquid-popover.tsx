@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { SPRING_SHEET } from "@/components/motion/springs";
+import { CrystalGlass } from "@/components/ui/crystal-glass";
 import { useHydrated } from "@/lib/hooks/use-now";
 import { cn } from "@/lib/utils/cn";
 
@@ -136,8 +137,8 @@ export function LiquidPopover({
           id={id}
           role={role}
           aria-label={ariaLabel}
-          initial={{ opacity: 0, scale: 0.94, y: coords?.originY === "bottom" ? 6 : -6 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
+          initial={{ scale: 0.94, y: coords?.originY === "bottom" ? 6 : -6 }}
+          animate={{ scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: coords?.originY === "bottom" ? 4 : -4 }}
           transition={SPRING_SHEET}
           style={{
@@ -146,15 +147,22 @@ export function LiquidPopover({
             left: coords?.left ?? -9999,
             width: coords?.width,
             minWidth,
-            maxHeight,
             transformOrigin: coords?.originY === "bottom" ? "bottom center" : "top center",
           }}
-          className={cn(
-            "sheet-panel z-60 overflow-y-auto overscroll-contain rounded-2xl p-1.5",
-            className,
-          )}
+          className="z-60"
         >
-          {children}
+          <CrystalGlass
+            clarity="sheet"
+            bezel={20}
+            thickness={12}
+            style={{ maxHeight }}
+            className={cn(
+              "animate-fade-in overflow-y-auto overscroll-contain rounded-2xl p-1.5",
+              className,
+            )}
+          >
+            {children}
+          </CrystalGlass>
         </m.div>
       )}
     </AnimatePresence>,

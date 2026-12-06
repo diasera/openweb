@@ -22,7 +22,7 @@ export function SiteIdentityCard({
     <Card className="overflow-hidden text-center">
       <div className="liquid-gradient grain relative h-24" aria-hidden="true" />
       <div className="relative -mt-11 flex justify-center">
-        <span className="shadow-elevated rounded-full bg-white/85 p-1 backdrop-blur-sm dark:bg-black/60">
+        <span className="glass rounded-full p-1">
           <SiteLogo name={name} url={logoUrl} size={logoSize} />
         </span>
       </div>

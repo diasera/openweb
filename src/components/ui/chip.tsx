@@ -21,7 +21,7 @@ type ChipVariant =
 const CHIP: Record<ChipVariant, string> = {
   solid:
     "gloss border border-white/15 bg-foreground text-bg shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]",
-  soft: "border border-white/70 bg-white/66 text-muted shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:border-white/12 dark:bg-white/9 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
+  soft: "glass-pill-subtle text-muted",
   primary: "gloss bg-primary text-primary-foreground",
   softPrimary:
     "border border-primary/25 bg-primary/12 text-primary-readable shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:border-primary/30 dark:bg-primary/18 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",

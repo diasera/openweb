@@ -201,18 +201,16 @@ html:active-view-transition .route-motion {
 }
 
 /* Kilau Fresnel aditif mengikuti kursor laptop DAN sentuhan jari HP (0 re-render React).
-   Memakai overlay (Terang) & plus-lighter (Gelap) agar tepi kaca memantulkan warna di baliknya. */
-:is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after,
-.glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt])::after,
+   Dikecualikan untuk `.lg-glass` karena @onlymoein/liquidglass sudah memiliki ::before/::after sendiri. */
+:is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after,
+.glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt]):not(.lg-glass)::after,
 :is(
   .glass,
   .glass-button,
   .glass-pill-subtle,
   .sheet-panel,
-  .floating-action-button,
-  .floating-tabbar,
   [data-liquid-interactive]
-):not(.motion-sheen):not(.grain)::after {
+):not(.motion-sheen):not(.grain):not(.lg-glass)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -220,8 +218,8 @@ html:active-view-transition .route-motion {
   pointer-events: none;
   background: radial-gradient(
     18rem circle at var(--lg-x, 50%) var(--lg-y, 50%),
-    rgb(255 255 255 / 0.44),
-    rgb(255 255 255 / 0.12) 34%,
+    rgb(255 255 255 / 0.34),
+    rgb(255 255 255 / 0.08) 34%,
     transparent 64%
   );
   mix-blend-mode: overlay;
@@ -229,21 +227,19 @@ html:active-view-transition .route-motion {
   transition: opacity var(--motion-control) var(--motion-ease-out);
 }
 
-.dark :is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after,
-.dark .glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt])::after,
+.dark :is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after,
+.dark .glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt]):not(.lg-glass)::after,
 .dark :is(
   .glass,
   .glass-button,
   .glass-pill-subtle,
   .sheet-panel,
-  .floating-action-button,
-  .floating-tabbar,
   [data-liquid-interactive]
-):not(.motion-sheen):not(.grain)::after {
+):not(.motion-sheen):not(.grain):not(.lg-glass)::after {
   background: radial-gradient(
     18rem circle at var(--lg-x, 50%) var(--lg-y, 50%),
-    rgb(255 255 255 / 0.2),
-    rgb(var(--primary) / 0.12) 36%,
+    rgb(255 255 255 / 0.16),
+    rgb(var(--primary) / 0.1) 36%,
     transparent 66%
   );
   mix-blend-mode: plus-lighter;
@@ -257,10 +253,8 @@ html:active-view-transition .route-motion {
   .glass-button,
   .glass-pill-subtle,
   .sheet-panel,
-  .floating-action-button,
-  .floating-tabbar,
   [data-liquid-interactive]
-)[data-liquid-lit]:not(.grain):not(.motion-sheen):not(.holo-card-tilt)::after {
+)[data-liquid-lit]:not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after {
   opacity: 1;
 }
 
@@ -468,18 +462,19 @@ html[data-theme-transition]::view-transition-new(root) {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
-  border: 1px solid rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.78);
   border-radius: 9999px;
+  /* Tetesan kaca air BENING tembus pandang sejati (tanpa cat susu & tanpa garis gelap). */
   background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.64) 0%,
-    rgb(255 255 255 / 0.22) 52%,
-    rgb(255 255 255 / 0.44) 100%
+    152deg,
+    rgb(255 255 255 / 0.2) 0%,
+    rgb(255 255 255 / 0.02) 52%,
+    rgb(255 255 255 / 0.09) 100%
   );
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.98),
-    inset 0 -1.5px 2px rgb(var(--primary) / 0.16),
-    0 4px 14px -4px rgb(16 24 48 / 0.18);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.92),
+    inset 0 -1px 2px rgb(var(--primary) / 0.14),
+    0 4px 16px -5px rgb(15 23 42 / 0.16);
   pointer-events: none;
   will-change: transform, width, height;
   transition:
@@ -488,58 +483,58 @@ html[data-theme-transition]::view-transition-new(root) {
     box-shadow var(--motion-fast) ease-out;
 }
 
-/* Tetesan mengembang keluar kapsul (pop-out optical lens): mahkota Fresnel +
-   dispersi prismatik tepi cyan/rose & selubung kristal agar Clipped Loupe di
-   atasnya bersih tanpa bayangan ganda, bebas artefak nested backdrop-filter. */
+/* Lensa pembesar kaca bening saat diangkat/digeser: tetap 100% tembus pandang
+   dengan dispersi prismatik tepi cyan/rose lembut — lapisan dasar dipotong
+   presisi via baseCutoutClipPath agar 0 bayangan ganda. */
 .tab-active-pill[data-lifted="true"],
 .tab-active-pill[data-dragging="true"] {
-  border-color: rgb(255 255 255 / 0.98);
+  border-color: rgb(255 255 255 / 0.92);
   background: linear-gradient(
     148deg,
-    rgb(255 255 255 / 0.96) 0%,
-    rgb(248 250 255 / 0.92) 52%,
-    rgb(255 255 255 / 0.95) 100%
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0.02) 48%,
+    rgb(255 255 255 / 0.1) 100%
   );
   box-shadow:
-    inset 0 2px 1px rgb(255 255 255 / 1),
-    inset 0 -2px 3px rgb(var(--primary) / 0.2),
-    -2px 0 10px -2px rgb(56 189 248 / 0.28),
-    2px 0 10px -2px rgb(244 114 182 / 0.24),
-    0 12px 28px -6px rgb(16 24 48 / 0.28);
+    inset 0 2px 1px rgb(255 255 255 / 0.96),
+    inset 0 -1.5px 3px rgb(var(--primary) / 0.18),
+    -2px 0 12px -2px rgb(56 189 248 / 0.34),
+    2px 0 12px -2px rgb(244 114 182 / 0.3),
+    0 14px 30px -8px rgb(15 23 42 / 0.24);
 }
 
 .dark .tab-active-pill {
-  border-color: rgb(255 255 255 / 0.3);
+  border-color: rgb(255 255 255 / 0.26);
   background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.24) 0%,
-    rgb(255 255 255 / 0.08) 54%,
-    rgb(255 255 255 / 0.16) 100%
+    152deg,
+    rgb(255 255 255 / 0.14) 0%,
+    rgb(255 255 255 / 0.02) 54%,
+    rgb(255 255 255 / 0.07) 100%
   );
   box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / 0.44),
-    inset 0 -1.5px 2px rgb(var(--primary) / 0.3),
-    0 4px 16px -4px rgb(0 0 0 / 0.58);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.38),
+    inset 0 -1px 2px rgb(var(--primary) / 0.24),
+    0 4px 16px -4px rgb(0 0 0 / 0.5);
 }
 
 .dark .tab-active-pill[data-lifted="true"],
 .dark .tab-active-pill[data-dragging="true"] {
-  border-color: rgb(255 255 255 / 0.56);
+  border-color: rgb(255 255 255 / 0.48);
   background: linear-gradient(
     148deg,
-    rgb(56 60 76 / 0.95) 0%,
-    rgb(28 31 42 / 0.94) 54%,
-    rgb(46 50 66 / 0.95) 100%
+    rgb(255 255 255 / 0.2) 0%,
+    rgb(255 255 255 / 0.03) 48%,
+    rgb(255 255 255 / 0.1) 100%
   );
   box-shadow:
-    inset 0 2px 1px rgb(255 255 255 / 0.65),
-    inset 0 -2px 4px rgb(var(--primary) / 0.42),
-    -2px 0 12px -2px rgb(56 189 248 / 0.32),
-    2px 0 12px -2px rgb(244 114 182 / 0.28),
-    0 12px 30px -4px rgb(0 0 0 / 0.76);
+    inset 0 2px 1px rgb(255 255 255 / 0.62),
+    inset 0 -1.5px 4px rgb(var(--primary) / 0.34),
+    -2px 0 14px -2px rgb(56 189 248 / 0.36),
+    2px 0 14px -2px rgb(244 114 182 / 0.3),
+    0 14px 32px -6px rgb(0 0 0 / 0.68);
 }
 
-/* Lapisan optik pop-out seragam untuk Desktop Nav, Segmented, & grid toggles. */
+/* Lapisan optik pop-out bening seragam untuk Desktop Nav, Segmented, Kategori, & FilterChips. */
 .liquid-pill-thumb {
   will-change: transform, width, height;
   transition:
@@ -550,53 +545,41 @@ html[data-theme-transition]::view-transition-new(root) {
 
 .liquid-pill-thumb[data-lifted="true"],
 .liquid-pill-thumb[data-dragging="true"] {
-  border-color: rgb(255 255 255 / 0.96);
+  border-color: rgb(255 255 255 / 0.92);
   background: linear-gradient(
     148deg,
-    rgb(255 255 255 / 0.96) 0%,
-    rgb(248 250 255 / 0.93) 54%,
-    rgb(255 255 255 / 0.95) 100%
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0.02) 48%,
+    rgb(255 255 255 / 0.1) 100%
   );
   box-shadow:
-    inset 0 2px 1px rgb(255 255 255 / 1),
+    inset 0 2px 1px rgb(255 255 255 / 0.96),
     inset 0 -1.5px 2px rgb(var(--primary) / 0.16),
-    -1.5px 0 8px -2px rgb(56 189 248 / 0.24),
-    1.5px 0 8px -2px rgb(244 114 182 / 0.22),
-    0 10px 24px -6px rgb(16 24 48 / 0.24);
+    -1.5px 0 10px -2px rgb(56 189 248 / 0.32),
+    1.5px 0 10px -2px rgb(244 114 182 / 0.28),
+    0 12px 26px -8px rgb(15 23 42 / 0.22);
 }
 
 .dark .liquid-pill-thumb[data-lifted="true"],
 .dark .liquid-pill-thumb[data-dragging="true"] {
-  border-color: rgb(255 255 255 / 0.5);
+  border-color: rgb(255 255 255 / 0.46);
   background: linear-gradient(
     148deg,
-    rgb(60 64 80 / 0.96) 0%,
-    rgb(32 35 46 / 0.94) 54%,
-    rgb(50 54 70 / 0.95) 100%
+    rgb(255 255 255 / 0.18) 0%,
+    rgb(255 255 255 / 0.03) 48%,
+    rgb(255 255 255 / 0.1) 100%
   );
   box-shadow:
-    inset 0 2px 1px rgb(255 255 255 / 0.58),
-    inset 0 -1.5px 3px rgb(var(--primary) / 0.34),
-    -1.5px 0 10px -2px rgb(56 189 248 / 0.28),
-    1.5px 0 10px -2px rgb(244 114 182 / 0.24),
-    0 10px 26px -4px rgb(0 0 0 / 0.7);
+    inset 0 2px 1px rgb(255 255 255 / 0.56),
+    inset 0 -1.5px 3px rgb(var(--primary) / 0.32),
+    -1.5px 0 12px -2px rgb(56 189 248 / 0.34),
+    1.5px 0 12px -2px rgb(244 114 182 / 0.28),
+    0 12px 28px -6px rgb(0 0 0 / 0.64);
 }
 
-/* Cegah nested backdrop-filter di dalam Dynamic Island yang sudah memiliki
-   filter SVG Snell agar tidak memunculkan kotak gelap di Chromium. */
+/* Cegah nested backdrop-filter di dalam Dynamic Island yang memakai <CrystalGlass>. */
 [data-dynamic-island] .liquid-pill-thumb {
   backdrop-filter: none;
-}
-
-/* Kilau tepi Fresnel sedikit meningkat saat kapsul dicubit/ditarik. */
-.floating-tabbar[data-pinching="true"],
-[data-dynamic-island][data-pinching="true"] {
-  border-color: rgb(255 255 255 / 0.92);
-}
-
-.dark .floating-tabbar[data-pinching="true"],
-.dark [data-dynamic-island][data-pinching="true"] {
-  border-color: rgb(255 255 255 / 0.42);
 }
 
 /* Scroll-linked progressive text reveal (inspirasi referensi editorial). */
@@ -617,69 +600,6 @@ html[data-theme-transition]::view-transition-new(root) {
       transform: translate3d(0, 0, 0);
     }
   }
-}
-
-.ios-switch {
-  transition:
-    transform var(--motion-sheet) var(--motion-spring-bouncy),
-    background-color var(--motion-control) var(--motion-ease-out),
-    border-color var(--motion-control) var(--motion-ease-out),
-    box-shadow var(--motion-control) var(--motion-ease-out);
-}
-
-.ios-switch:is(:active, [data-stretching="true"]) {
-  transform: scale3d(1.045, 0.955, 1);
-  transition-duration: var(--motion-press), var(--motion-control), var(--motion-control), var(--motion-control);
-}
-
-.ios-switch-thumb {
-  transform: translate3d(0, 0, 0);
-  transform-origin: center;
-  transition:
-    transform var(--motion-sheet) var(--motion-spring-bouncy),
-    background var(--motion-fast) ease,
-    border-color var(--motion-fast) ease,
-    box-shadow var(--motion-fast) ease;
-}
-
-.ios-switch[data-checked="true"] .ios-switch-thumb {
-  transform: translate3d(18px, 0, 0);
-}
-
-/* iOS 26 Switch Glass Bulb: knop mengembang keluar batas jalur & berubah
-   menjadi tetesan kaca bening transparan yang membiaskan warna track di baliknya. */
-.ios-switch:is(:active, [data-stretching="true"]) .ios-switch-thumb {
-  transform: translate3d(2px, 0, 0) scale3d(1.36, 1.24, 1);
-}
-
-.ios-switch[data-checked="true"]:is(:active, [data-stretching="true"]) .ios-switch-thumb {
-  transform: translate3d(16px, 0, 0) scale3d(1.36, 1.24, 1);
-}
-
-.ios-switch-thumb-glass {
-  border-color: rgb(255 255 255 / 0.96);
-  background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.56) 0%,
-    rgb(255 255 255 / 0.22) 55%,
-    rgb(255 255 255 / 0.42) 100%
-  );
-  backdrop-filter: blur(4px) saturate(210%);
-  box-shadow:
-    inset 0 1.5px 1px rgb(255 255 255 / 1),
-    inset 0 -1.5px 2px rgb(var(--primary) / 0.22),
-    -1px 0 6px rgb(56 189 248 / 0.22),
-    1px 0 6px rgb(244 114 182 / 0.2),
-    0 6px 16px -3px rgb(0 0 0 / 0.32);
-}
-
-.dark .ios-switch-thumb-glass {
-  background: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.42) 0%,
-    rgb(255 255 255 / 0.14) 55%,
-    rgb(255 255 255 / 0.28) 100%
-  );
 }
 
 .motion-modal-root {
@@ -760,20 +680,18 @@ html[data-theme-transition]::view-transition-new(root) {
  * Teks asli tetap utuh di DOM (crawler/pembaca layar membaca kalimat penuh). */
 .motion-word {
   display: inline-block;
-  animation: motion-word-in 900ms var(--motion-spring) backwards;
-  animation-delay: calc(var(--words-delay, 0ms) + var(--word-index, 0) * 70ms);
+  animation: motion-word-in 480ms var(--motion-spring) backwards;
+  animation-delay: calc(var(--words-delay, 0ms) + var(--word-index, 0) * 55ms);
 }
 
 @keyframes motion-word-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 0.55em, 0);
-    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 0.35em, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-    clip-path: inset(0 0 0 0);
   }
 }
 

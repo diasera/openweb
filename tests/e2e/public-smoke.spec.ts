@@ -17,6 +17,8 @@ const A11Y_ROUTES = [
   "/",
   "/galeri",
   "/blog",
+  "/profil",
+  "/buat",
   "/pesan",
   "/kilas-balik",
   "/tentang",
@@ -122,53 +124,130 @@ test.describe("Keyboard & dialog interactions", () => {
   test("Liquid Glass chrome aktif tanpa CSS Backdrop Root di desktop & mobile", async ({
     page,
   }) => {
-    // 1. Desktop: Dynamic Island harus memiliki backdrop-filter blur aktif + Snell SVG filter di Chromium
+    // 1. Desktop: Dynamic Island memakai @onlymoein/liquidglass (.lg-glass) dengan lensa SDF aktif + latar GLSL
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => {
+      const pane = document.querySelector<HTMLElement>("header[data-dynamic-island] .lg-glass");
+      return Boolean(pane && /url\(/.test(getComputedStyle(pane).backdropFilter));
+    });
 
     const desktopGlass = await page.evaluate(() => {
       const header = document.querySelector<HTMLElement>("header[data-dynamic-island]");
+      const pane = header?.querySelector<HTMLElement>(".lg-glass");
       const wrapper = header?.parentElement;
-      const headerStyle = header ? getComputedStyle(header) : null;
+      const paneStyle = pane ? getComputedStyle(pane) : null;
       const wrapperStyle = wrapper ? getComputedStyle(wrapper) : null;
+      const backdrop = document.querySelector<HTMLCanvasElement>("canvas[data-liquid-backdrop]");
       return {
-        backdropFilter: headerStyle?.backdropFilter ?? "none",
+        backdropFilter: paneStyle?.backdropFilter ?? "none",
+        bgColor: paneStyle?.backgroundColor ?? "",
         wrapperViewTransition: wrapperStyle?.viewTransitionName ?? "none",
         wrapperOpacity: wrapperStyle?.opacity ?? "0",
-        hasSnellAttr: document.documentElement.dataset.lgRefract === "1",
-        hasPillFilter: Boolean(document.getElementById("lg-refract-pill")),
+        hasGlslBackdrop: Boolean(backdrop),
       };
     });
 
-    expect(desktopGlass.backdropFilter).toMatch(/url\(["']?#lg-opt-/);
+    expect(desktopGlass.backdropFilter).toMatch(/blur\(/);
+    expect(desktopGlass.backdropFilter).toMatch(/url\(/);
+    // Mode bening sejati: 0% cat putih susu di dalam .lg-glass (sRGB color-mix -> alpha 0)
+    expect(desktopGlass.bgColor).toMatch(/^(rgba\(0, 0, 0, 0\)|color\(srgb 0 0 0 \/ 0\))$/);
     expect(desktopGlass.wrapperViewTransition).toBe("none");
     expect(desktopGlass.wrapperOpacity).toBe("1");
-    expect(desktopGlass.hasSnellAttr).toBe(true);
-    expect(desktopGlass.hasPillFilter).toBe(true);
+    expect(desktopGlass.hasGlslBackdrop).toBe(true);
 
-    // 2. Mobile: Split Capsule Tab Bar & + Orb tanpa Backdrop Root
+    // 2. Mobile: Split Capsule Tab Bar & + Orb memakai @onlymoein/liquidglass tanpa Backdrop Root
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => {
+      const pane = document.querySelector<HTMLElement>('nav[aria-label="Navigasi utama"] .floating-tabbar .lg-glass');
+      return Boolean(pane && /url\(/.test(getComputedStyle(pane).backdropFilter));
+    });
 
     const mobileGlass = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>('nav[aria-label="Navigasi utama"]');
-      const bar = nav?.querySelector<HTMLElement>(".floating-tabbar");
-      const fab = nav?.querySelector<HTMLElement>("[data-tab-fab]");
+      const barPane = nav?.querySelector<HTMLElement>(".floating-tabbar .lg-glass");
+      const fabPane = nav?.querySelector<HTMLElement>("[data-tab-fab] .lg-glass");
       const navStyle = nav ? getComputedStyle(nav) : null;
-      const barStyle = bar ? getComputedStyle(bar) : null;
+      const barStyle = barPane ? getComputedStyle(barPane) : null;
+      const fabStyle = fabPane ? getComputedStyle(fabPane) : null;
+      const barRect = barPane?.getBoundingClientRect();
+      const fabRect = fabPane?.getBoundingClientRect();
       return {
         navViewTransition: navStyle?.viewTransitionName ?? "none",
         navOpacity: navStyle?.opacity ?? "0",
         barBackdropFilter: barStyle?.backdropFilter ?? "none",
-        hasFab: Boolean(fab),
+        fabBackdropFilter: fabStyle?.backdropFilter ?? "none",
+        barWidth: Math.round(barRect?.width ?? 0),
+        barHeight: Math.round(barRect?.height ?? 0),
+        fabWidth: Math.round(fabRect?.width ?? 0),
+        fabHeight: Math.round(fabRect?.height ?? 0),
       };
     });
 
     expect(mobileGlass.navViewTransition).toBe("none");
     expect(mobileGlass.navOpacity).toBe("1");
-    expect(mobileGlass.barBackdropFilter).toMatch(/url\(["']?#lg-opt-/);
-    expect(mobileGlass.hasFab).toBe(true);
+    expect(mobileGlass.barBackdropFilter).toMatch(/blur\(/);
+    expect(mobileGlass.barBackdropFilter).toMatch(/url\(/);
+    expect(mobileGlass.fabBackdropFilter).toMatch(/blur\(/);
+    expect(mobileGlass.barWidth).toBeGreaterThanOrEqual(200);
+    expect(mobileGlass.barHeight).toBeGreaterThanOrEqual(44);
+    expect(mobileGlass.fabWidth).toBeGreaterThanOrEqual(44);
+    expect(mobileGlass.fabHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  test("Dynamic Island di mobile tidak pernah kosong atau hilang ikon saat pindah menu cepat", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const island = page.locator("header[data-dynamic-island]");
+    const tabSequence = [
+      { idx: 1, url: /\/galeri/, expectedTitle: /Galeri/i },
+      { idx: 2, url: /\/blog/, expectedTitle: /Blog/i },
+      { idx: 3, url: /\/profil/, expectedTitle: /Profil/i },
+      { idx: 0, url: /\/$/, expectedTitle: /.+/ },
+      { idx: 3, url: /\/profil/, expectedTitle: /Profil/i },
+    ];
+
+    for (const step of tabSequence) {
+      await page.locator(`nav[aria-label="Navigasi utama"] [data-tab-index="${step.idx}"]`).click();
+      await page.waitForURL(step.url, { timeout: 8000 });
+      await page.waitForTimeout(160);
+
+      // Pastikan judul/tombol ekspansi DAN seluruh ikon utilitas tetap tampil 100% (opacity 1)
+      const trigger = island.locator('button[aria-haspopup="dialog"]').first();
+      const searchBtn = island.getByRole("button", { name: /Cari di situs/i });
+      await expect(trigger).toBeVisible();
+      await expect(trigger).toContainText(step.expectedTitle);
+      await expect(searchBtn).toBeVisible();
+
+      const opacityCheck = await island.evaluate((el) => {
+        const inner = el.querySelector<HTMLElement>("div > div");
+        return {
+          headerOpacity: getComputedStyle(el).opacity,
+          contentOpacity: inner ? getComputedStyle(inner).opacity : "0",
+          svgCount: el.querySelectorAll("svg").length,
+        };
+      });
+      expect(opacityCheck.headerOpacity).toBe("1");
+      expect(opacityCheck.contentOpacity).toBe("1");
+      expect(opacityCheck.svgCount).toBeGreaterThanOrEqual(2);
+    }
+
+    // Pastikan setelah animasi tap selesai (420ms), cutout clip-path Tab Bar
+    // kembali ke "none" sehingga tab aktif (Profil) tidak pernah terpotong.
+    await page.waitForTimeout(420);
+    const tabBarCheck = await page.evaluate(() => {
+      const bar = document.querySelector<HTMLElement>('nav[aria-label="Navigasi utama"] .floating-tabbar');
+      const baseLayer = bar?.querySelector<HTMLElement>("[data-tabbar-base]");
+      return {
+        lifted: bar?.getAttribute("data-lifted"),
+        baseClip: baseLayer ? getComputedStyle(baseLayer).clipPath : "missing",
+      };
+    });
+    expect(tabBarCheck.lifted).toBeNull();
+    expect(tabBarCheck.baseClip).toBe("none");
   });
 });
 
@@ -178,10 +257,11 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
   test("interaksi Liquid Glass kursor & geser (Fresnel pointer, Tab Bar scrub, Dynamic Island pull-down)", async ({
     page,
   }) => {
+    // Menguji 6 rute & 7 gestur beruntun dalam satu alur.
+    test.slow();
     // 1. Desktop: kilau Fresnel --lg-x/--lg-y aktif mengikuti kursor pada permukaan kaca
     await page.setViewportSize({ width: 1280, height: 820 });
     await page.goto("/", { waitUntil: "networkidle" });
-    await page.waitForFunction(() => document.documentElement.dataset.lgRefract === "1");
     await page.waitForTimeout(300);
 
     const heroCard = page.locator("[data-site-hero] .glass-card").first();
@@ -349,6 +429,7 @@ test.describe("WCAG 2.2 AA accessibility audit (Light & Dark)", () => {
         await page.addInitScript((targetMode) => {
           window.localStorage.setItem("theme", targetMode);
           document.documentElement.classList.toggle("dark", targetMode === "dark");
+          document.documentElement.dataset.theme = targetMode;
         }, mode);
 
         await page.goto(route, { waitUntil: "networkidle" });

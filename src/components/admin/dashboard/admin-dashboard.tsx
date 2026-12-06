@@ -332,7 +332,7 @@ export function AdminDashboard({
                       "motion-pressable glass-well flex min-h-12 items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs font-semibold transition-colors",
                       step.done
                         ? "opacity-70"
-                        : "hover:bg-white/45 dark:hover:bg-white/10",
+                        : "hover:bg-white/22 dark:hover:bg-white/10",
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2">

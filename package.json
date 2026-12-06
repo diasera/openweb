@@ -45,6 +45,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
+    "@onlymoein/liquidglass": "^0.18.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "@tiptap/extension-image": "^3.34.0",

@@ -65,17 +65,18 @@ vec3 sampleProceduralScene(vec2 uv, float t) {
   float aspect = uRes.x / max(uRes.y, 1.0);
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
 
-  // Gradien studio bertema aktif dengan kontras tinggi agar refraksi jelas
+  // Gradien studio bertema aktif + aliran pita sutra organik (ZERO garis kotak/grid)
   float wave = sin(p.x * 2.4 + t * 0.35) * cos(p.y * 2.1 - t * 0.28);
-  vec3 deepDark = mix(vec3(0.04, 0.045, 0.07), uPrimary * 0.48, 0.38 + 0.24 * wave);
-  vec3 richLight = mix(uPrimary * 0.72, uAccent * 0.85, 0.45 + 0.32 * wave);
+  vec3 deepDark = mix(vec3(0.035, 0.04, 0.075), uPrimary * 0.44, 0.36 + 0.24 * wave);
+  vec3 richLight = mix(uPrimary * 0.68, uAccent * 0.82, 0.45 + 0.32 * wave);
   vec3 col = mix(richLight, deepDark, uDark);
 
-  // Kisi koordinat halus 7% agar pembengkokan lensa langsung terbaca mata
-  vec2 gridUv = uv * vec2(uRes.x / 34.0, uRes.y / 34.0);
-  vec2 gv = abs(fract(gridUv - 0.5) - 0.5) / max(fwidth(gridUv), vec2(0.001));
-  float gridLine = 1.0 - min(min(gv.x, gv.y), 1.0);
-  col += vec3(1.0) * gridLine * mix(0.09, 0.065, uDark);
+  // Dua pita cahaya sutra mengalir organik agar pembengkokan lensa terlihat jelas & mewah
+  vec2 wp = p + 0.16 * vec2(sin(p.y * 3.0 + t * 0.4), cos(p.x * 2.6 - t * 0.32));
+  float ribbonA = pow(0.5 + 0.5 * sin(wp.x * 3.8 + wp.y * 2.4 - t * 0.25), 3.0);
+  float ribbonB = pow(0.5 + 0.5 * cos(wp.y * 3.4 - wp.x * 2.2 + t * 0.2), 3.5);
+  col += mix(vec3(1.0), uAccent, 0.35) * (ribbonA * mix(0.16, 0.11, uDark));
+  col += mix(vec3(0.75, 0.92, 1.0), uPrimary, 0.4) * (ribbonB * mix(0.13, 0.09, uDark));
 
   // Cincin optik arsitektural
   float r1 = length(p - vec2(-0.34, -0.08));

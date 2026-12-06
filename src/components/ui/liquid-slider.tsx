@@ -213,9 +213,9 @@ export function LiquidSlider({
           "pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border",
           compact ? "size-3.5" : "size-5",
           dragging
-            ? "border-white/95 bg-white/70 shadow-[inset_0_1.5px_1px_#fff,0_4px_14px_-2px_rgb(0_0_0/0.35)] backdrop-blur-md"
+            ? "border-white/90 bg-linear-to-br from-white/22 via-white/4 to-white/12 shadow-[inset_0_1.5px_1px_#fff,0_6px_18px_-4px_rgb(0_0_0/0.28)] backdrop-blur-md"
             : isDark
-              ? "border-white/95 bg-white shadow-[0_2px_8px_rgb(0_0_0/0.45),inset_0_1px_0_#fff]"
+              ? "border-white/90 bg-linear-to-br from-white/85 via-white/65 to-white/80 shadow-[0_2px_10px_rgb(0_0_0/0.48),inset_0_1px_0_#fff]"
               : "liquid-pill-thumb",
         )}
       />

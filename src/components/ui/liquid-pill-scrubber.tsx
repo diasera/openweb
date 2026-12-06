@@ -178,10 +178,10 @@ export function LiquidPillScrubber<T extends string>({
             ? "bg-tone-orange text-white"
             : highlighted
               ? isDark
-                ? "bg-black/15 text-[#0a0a0c]"
+                ? "bg-white/22 text-white"
                 : "bg-primary/14 text-primary-readable"
               : isDark
-                ? "bg-white/15 text-white/85"
+                ? "bg-white/12 text-white/85"
                 : "glass-pill-subtle border-0 shadow-none",
         )}
       >
@@ -207,12 +207,10 @@ export function LiquidPillScrubber<T extends string>({
         transformOrigin: scrub.containerOrigin,
       }}
       className={cn(
-        "relative touch-pan-y select-none overflow-visible rounded-full p-1",
-        layout === "equal"
-          ? "grid w-full auto-cols-fr grid-flow-col"
-          : "inline-flex w-max items-center gap-0.5",
+        "relative touch-pan-y select-none overflow-visible rounded-full",
+        layout === "equal" ? "w-full" : "inline-flex w-max",
         isDark
-          ? "border border-white/22 bg-white/10 shadow-[inset_0_1.5px_3px_rgb(0_0_0/0.35)]"
+          ? "border border-white/22 bg-white/8 shadow-[inset_0_1.5px_3px_rgb(0_0_0/0.4)]"
           : "liquid-pill-track",
         trackClassName,
       )}
@@ -225,7 +223,7 @@ export function LiquidPillScrubber<T extends string>({
           className={cn(
             "pointer-events-none absolute left-0 top-0 rounded-full",
             isDark
-              ? "border border-white/95 bg-white shadow-[0_6px_18px_-4px_rgb(0_0_0/0.45),inset_0_1px_0_#fff]"
+              ? "border border-white/65 bg-linear-to-br from-white/30 via-white/10 to-white/20 shadow-[inset_0_1.5px_0_rgb(255_255_255/0.75),0_6px_18px_-4px_rgb(0_0_0/0.5)]"
               : "liquid-pill-thumb",
             scrub.lifted ? "z-20" : "z-0",
           )}
@@ -240,73 +238,83 @@ export function LiquidPillScrubber<T extends string>({
         />
       )}
 
-      {options.map((opt, idx) => {
-        const selected = opt.value === value;
-        const highlighted = !scrub.lifted && scrub.previewIndex === idx;
-        const itemClass = cn(
-          "motion-pressable relative z-10 inline-flex shrink-0 touch-pan-y select-none items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-45",
-          sizeClass,
-          isDark
-            ? highlighted
-              ? "text-[#0a0a0c]"
-              : "text-white/78 hover:text-white"
-            : highlighted
-              ? "text-foreground"
-              : "text-muted hover:text-foreground",
-        );
+      <m.div
+        style={{ clipPath: scrub.baseCutoutClipPath }}
+        className={cn(
+          "z-10 p-1",
+          layout === "equal"
+            ? "grid w-full auto-cols-fr grid-flow-col"
+            : "inline-flex items-center gap-0.5",
+        )}
+      >
+        {options.map((opt, idx) => {
+          const selected = opt.value === value;
+          const highlighted = !scrub.lifted && scrub.previewIndex === idx;
+          const itemClass = cn(
+            "motion-pressable relative z-10 inline-flex shrink-0 touch-pan-y select-none items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-45",
+            sizeClass,
+            isDark
+              ? highlighted
+                ? "text-white"
+                : "text-white/75 hover:text-white"
+              : highlighted
+                ? "text-foreground"
+                : "text-muted hover:text-foreground",
+          );
 
-        if (opt.href) {
+          if (opt.href) {
+            return (
+              <MotionLink
+                key={opt.value}
+                ref={(el) => {
+                  itemRefs.current[idx] = el;
+                }}
+                href={opt.href}
+                scroll={opt.scroll}
+                prefetch={opt.prefetch ?? false}
+                draggable={false}
+                aria-label={opt.ariaLabel}
+                aria-current={selected ? (isNav ? "page" : "true") : undefined}
+                data-liquid-pill-index={idx}
+                onClick={
+                  onOptionClick ? (event) => onOptionClick(opt, event) : undefined
+                }
+                onKeyDown={(event) => handleKeyDown(idx, event)}
+                className={itemClass}
+              >
+                {opt.icon && <span className="relative z-10 shrink-0">{opt.icon}</span>}
+                <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
+                {renderBadge(opt, highlighted)}
+              </MotionLink>
+            );
+          }
+
           return (
-            <MotionLink
+            <button
               key={opt.value}
               ref={(el) => {
                 itemRefs.current[idx] = el;
               }}
-              href={opt.href}
-              scroll={opt.scroll}
-              prefetch={opt.prefetch ?? false}
-              draggable={false}
+              type="button"
+              role={itemRole}
               aria-label={opt.ariaLabel}
-              aria-current={selected ? (isNav ? "page" : "true") : undefined}
+              aria-checked={itemRole === "radio" ? selected : undefined}
+              aria-selected={itemRole === "tab" ? selected : undefined}
+              aria-pressed={itemRole === undefined ? selected : undefined}
+              tabIndex={itemRole ? (selected ? 0 : -1) : undefined}
+              disabled={disabled || opt.disabled}
               data-liquid-pill-index={idx}
-              onClick={
-                onOptionClick ? (event) => onOptionClick(opt, event) : undefined
-              }
-              onKeyDown={(event) => handleKeyDown(idx, event)}
+              onClick={() => onChange?.(opt.value)}
+              onKeyDown={itemRole ? (event) => handleKeyDown(idx, event) : undefined}
               className={itemClass}
             >
               {opt.icon && <span className="relative z-10 shrink-0">{opt.icon}</span>}
               <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
               {renderBadge(opt, highlighted)}
-            </MotionLink>
+            </button>
           );
-        }
-
-        return (
-          <button
-            key={opt.value}
-            ref={(el) => {
-              itemRefs.current[idx] = el;
-            }}
-            type="button"
-            role={itemRole}
-            aria-label={opt.ariaLabel}
-            aria-checked={itemRole === "radio" ? selected : undefined}
-            aria-selected={itemRole === "tab" ? selected : undefined}
-            aria-pressed={itemRole === undefined ? selected : undefined}
-            tabIndex={itemRole ? (selected ? 0 : -1) : undefined}
-            disabled={disabled || opt.disabled}
-            data-liquid-pill-index={idx}
-            onClick={() => onChange?.(opt.value)}
-            onKeyDown={itemRole ? (event) => handleKeyDown(idx, event) : undefined}
-            className={itemClass}
-          >
-            {opt.icon && <span className="relative z-10 shrink-0">{opt.icon}</span>}
-            <span className="relative z-10 whitespace-nowrap">{opt.label}</span>
-            {renderBadge(opt, highlighted)}
-          </button>
-        );
-      })}
+        })}
+      </m.div>
 
       {/* Lapisan lensa pembesar lintas-browser (120Hz GPU clip-path) */}
       {scrub.ready && (
@@ -327,7 +335,7 @@ export function LiquidPillScrubber<T extends string>({
               className={cn(
                 "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
                 sizeClass,
-                isDark ? "text-[#0a0a0c]" : "text-foreground",
+                isDark ? "text-white" : "text-foreground",
               )}
             >
               <span className="inline-flex origin-center scale-[1.08] items-center gap-1.5 whitespace-nowrap">

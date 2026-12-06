@@ -37,7 +37,7 @@ const SHARDS: readonly ShardSpec[] = [
  * Tipografi display prismatik ringan (adaptasi konsep Iridescent Shattered Type
  * tanpa Three.js): teks pendek 3–4 karakter berbevel 3D berlapis dengan kilau
  * thin-film iridescence dan 14 pecahan kaca multi-kedalaman yang drifting halus
- * di atas spatial-grid 6%. Sepenuhnya aksesibel dan diam saat reduced-motion.
+ * di dalam permukaan kaca bening. Sepenuhnya aksesibel dan diam saat reduced-motion.
  */
 export function PrismaticDisplay({
   text,
@@ -86,7 +86,7 @@ export function PrismaticDisplay({
       role={label ? "img" : undefined}
       aria-label={label}
       className={cn(
-        "spatial-grid border-border/60 relative isolate flex items-center justify-center overflow-hidden rounded-3xl border px-6 py-8 select-none",
+        "glass-card relative isolate flex items-center justify-center overflow-hidden rounded-3xl px-6 py-8 select-none",
         className,
       )}
     >

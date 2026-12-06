@@ -2,22 +2,18 @@ import type { ComponentPropsWithRef } from "react";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Kartu permukaan solid (bukan kaca) — dipakai SEMUA kartu konten: anggota,
- * pesan, artikel, media admin, statistik, empty state, dsb. Satu sumber
- * radius+border+shadow supaya tak ada lagi "border-border bg-surface rounded-2xl
- * border" ditulis ulang di tiap file (pola sarang laba-laba).
+ * Kartu permukaan Crystal Liquid Glass bening (Pola Sarang Laba-Laba) — dipakai
+ * seluruh kartu konten: anggota, pesan, artikel, media, statistik, admin, dsb.
  *
- * - flat: tanpa shadow (dipakai di dalam permukaan lain, mis. baris dalam grup).
- * - elevated (default): shadow lembut, diam di tempat.
- * - interactive: elevated + tilt 3D mengikuti kursor, pantulan cahaya, dan
- *   tekan-dalam saat disentuh (link/tombol).
+ * - flat: kaca bening tipis tanpa nested backdrop-filter (untuk sub-kartu di dalam kartu).
+ * - elevated (default): panel kaca arsitektural bening tembus pandang (`.glass-card`).
+ * - interactive: elevated + tilt 3D mengikuti kursor, kilau Fresnel, dan cubit tekan.
  */
 type Variant = "flat" | "elevated" | "interactive";
 
 const VARIANTS: Record<Variant, string> = {
-  flat: "relative border border-white/75 bg-white/74 shadow-[inset_0_1px_0_rgb(255_255_255/0.8)] dark:border-white/12 dark:bg-white/6 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
+  flat: "glass-card-flat relative",
   elevated: "glass-card relative",
-  // relative: wadah pantulan cahaya (::after) tilt 3D di motion.css.
   interactive: "motion-card glass-card relative active:shadow-soft",
 };
 

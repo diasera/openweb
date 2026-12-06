@@ -5,6 +5,7 @@ import * as m from "motion/react-m";
 import { Bell, X } from "lucide-react";
 import { useLiquidJelly } from "@/components/motion";
 import { Button } from "@/components/ui/button";
+import { CrystalGlass } from "@/components/ui/crystal-glass";
 import { IconPlate } from "@/components/ui/icon-plate";
 import {
   hasStorage,
@@ -86,7 +87,6 @@ export function NotifPrompt({
       <m.section
         ref={panelRef}
         aria-label="Ajakan notifikasi"
-        data-liquid-interactive
         data-pinching={jelly.pinching || undefined}
         {...jelly.handlers}
         style={{
@@ -96,34 +96,41 @@ export function NotifPrompt({
           scaleY: jelly.motionValues.scaleY,
           transformOrigin: jelly.transformOrigin,
         }}
-        className="animate-sheet-in sheet-panel pointer-events-auto relative flex w-full max-w-md touch-none select-none items-center gap-3 rounded-ios-lg py-2.5 pl-2.5 pr-2"
+        className="pointer-events-auto relative w-full max-w-md touch-none select-none"
       >
-        <IconPlate icon={Bell} className="gloss bg-primary text-primary-foreground" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-subhead font-semibold leading-tight">
-            Aktifkan notifikasi
-          </p>
-          <p className="text-muted truncate text-caption1">
-            Kabar artikel &amp; update terbaru dari {siteName}.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          onClick={allow}
-          disabled={bell.pending}
-          className="shrink-0"
+        <CrystalGlass
+          clarity="sheet"
+          bezel={22}
+          thickness={12}
+          className="animate-fade-in flex w-full items-center gap-3 rounded-ios-lg py-2.5 pl-2.5 pr-2"
         >
-          {bell.pending ? "Mengaktifkan…" : "Izinkan"}
-        </Button>
-        <button
-          type="button"
-          onClick={snooze}
-          aria-label="Ingatkan lagi nanti"
-          title="Tunda 7 hari"
-          className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full transition-colors"
-        >
-          <X className="size-4.5" aria-hidden="true" />
-        </button>
+          <IconPlate icon={Bell} className="gloss bg-primary text-primary-foreground" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-subhead font-semibold leading-tight">
+              Aktifkan notifikasi
+            </p>
+            <p className="text-muted truncate text-caption1">
+              Kabar artikel &amp; update terbaru dari {siteName}.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            onClick={allow}
+            disabled={bell.pending}
+            className="shrink-0"
+          >
+            {bell.pending ? "Mengaktifkan…" : "Izinkan"}
+          </Button>
+          <button
+            type="button"
+            onClick={snooze}
+            aria-label="Ingatkan lagi nanti"
+            title="Tunda 7 hari"
+            className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full transition-colors"
+          >
+            <X className="size-4.5" aria-hidden="true" />
+          </button>
+        </CrystalGlass>
       </m.section>
     </div>
   );

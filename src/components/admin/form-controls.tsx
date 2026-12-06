@@ -338,7 +338,7 @@ export function ChoiceChip({
   value?: string;
 }) {
   return (
-    <label className="glass-well motion-pressable group/choice flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl p-3 transition-colors hover:bg-white/40 has-checked:border-primary/45 has-checked:bg-primary/10 has-checked:shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] dark:hover:bg-white/10 dark:has-checked:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
+    <label className="glass-well motion-pressable group/choice flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl p-3 transition-colors hover:bg-white/22 has-checked:border-primary/45 has-checked:bg-primary/10 has-checked:shadow-[inset_0_1px_0_rgb(255_255_255/0.65)] dark:hover:bg-white/10 dark:has-checked:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
       <input
         type={type}
         name={name}

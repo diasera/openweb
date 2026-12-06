@@ -207,7 +207,7 @@ export function MediaComposer({
         data-dragging={dragOver}
         className={cn(
           styles.picker,
-          "rounded-ios-lg flex w-full flex-col items-center justify-center gap-5 border border-dashed px-6 py-10 text-center",
+          "rounded-ios-lg flex w-full flex-col items-center justify-center gap-5 border px-6 py-10 text-center",
         )}
       >
         {pickers}
@@ -285,7 +285,7 @@ export function MediaComposer({
         {active?.status === "error" && (
           <div
             role="alert"
-            className="bg-surface/85 absolute inset-0 z-10 grid place-items-center rounded-ios-lg p-6 text-center backdrop-blur-sm"
+            className="sheet-panel absolute inset-0 z-10 grid place-items-center rounded-ios-lg p-6 text-center"
           >
             <span className="flex flex-col items-center gap-3">
               <CircleAlert className="text-danger size-7" aria-hidden="true" />

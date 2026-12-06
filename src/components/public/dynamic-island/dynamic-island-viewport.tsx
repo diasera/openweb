@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type AnimationEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useLiquidJelly } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
@@ -26,10 +20,7 @@ import { ExpandedRouteView } from "./views/expanded-route-view";
 import { MusicIslandView } from "./views/music-island-view";
 import { useUnreadAnnouncement } from "./views/announcement-activity";
 import { useMusic } from "@/components/public/music";
-import {
-  LiquidGlassFilterSvg,
-  useLiquidGlassFilter,
-} from "@/components/ui/liquid-glass-surface";
+import { CrystalGlass } from "@/components/ui/crystal-glass";
 import styles from "./dynamic-island.module.css";
 
 type IslandView =
@@ -37,18 +28,6 @@ type IslandView =
   | { key: string; kind: "notice"; notice: IslandNotice }
   | { key: string; kind: "music" }
   | { key: string; kind: "expandedRoute" };
-
-type Phase = "idle" | "out" | "in";
-
-function routeKey(config: IslandRouteConfig) {
-  if (config.variant === "main") {
-    return `route:main:${config.siteName}:${config.logoUrl ?? ""}`;
-  }
-  if (config.variant === "sub") {
-    return `route:sub:${config.title}:${config.backHref ?? ""}:${config.close ? 1 : 0}`;
-  }
-  return `route:title:${config.title}`;
-}
 
 function renderView(
   view: IslandView,
@@ -96,10 +75,19 @@ function isTypingTarget(target: EventTarget | null) {
   );
 }
 
+const ISLAND_VIEW_TRANSITION = {
+  duration: 0.16,
+  ease: [0.22, 1, 0.36, 1] as const,
+};
+
 /**
- * Satu-satunya renderer Dynamic Island. Konten lama dianimasikan keluar dulu,
- * baru konten baru masuk; tidak pernah ada overlay semitransparan bertumpuk.
- * Island hitam pekat dapat di-tap untuk membuka quick panel ala Live Activity.
+ * Satu-satunya renderer Dynamic Island (Pola Sarang Laba-Laba).
+ * - Tampilan `route` memakai kunci stabil `"route"` sehingga navigasi antar menu
+ *   di mobile & desktop TIDAK pernah membongkar tombol utilitas (musik/cari/tema)
+ *   ataupun mereset pegas `DesktopNavRail`.
+ * - Transisi antar mode (`route` <-> `expandedRoute` <-> `music` <-> `notice`)
+ *   dijalankan penuh oleh Motion `<AnimatePresence mode="popLayout" initial={false}>`
+ *   tanpa state machine CSS `onAnimationEnd` yang rentan deadlock `opacity: 0` di Android Chrome.
  */
 export function DynamicIslandViewport({
   route,
@@ -126,7 +114,7 @@ export function DynamicIslandViewport({
     focusSearch: boolean;
   } | null>(null);
   const routeExpanded = expanded !== null && expanded.path === pathname;
-  const collapse = () => setExpanded(null);
+  const collapse = useCallback(() => setExpanded(null), []);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -134,8 +122,6 @@ export function DynamicIslandViewport({
         setExpanded(null);
         return;
       }
-      // Ctrl/⌘ K di mana saja kecuali editor rich text (pintasannya sendiri),
-      // atau "/" saat tidak sedang mengetik.
       const commandK =
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === "k" &&
@@ -154,7 +140,7 @@ export function DynamicIslandViewport({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [pathname]);
 
-  const target = useMemo<IslandView>(() => {
+  const activeView = useMemo<IslandView>(() => {
     if (notice) {
       return {
         key: `notice:${notice.id}:${notice.status}`,
@@ -164,51 +150,18 @@ export function DynamicIslandViewport({
     }
     if (music.expanded) {
       return {
-        // Context memperbarui isi player; key stabil mencegah seluruh panel
-        // berkedip ketika status atau lagu berganti.
         key: "music",
         kind: "music",
       };
     }
     if (routeExpanded) {
-      return { key: `expandedRoute:${pathname}`, kind: "expandedRoute" };
+      return { key: "expandedRoute", kind: "expandedRoute" };
     }
-    return { key: routeKey(route), kind: "route", config: route };
-  }, [music.expanded, notice, route, routeExpanded, pathname]);
+    // Kunci stabil "route" menjamin seluruh ikon & rel desktop selalu utuh saat berpindah rute.
+    return { key: "route", kind: "route", config: route };
+  }, [music.expanded, notice, route, routeExpanded]);
 
-  const [shown, setShown] = useState<IslandView>(target);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const pending = useRef<IslandView>(target);
-
-  useEffect(() => {
-    pending.current = target;
-    let frame = 0;
-    if (target.key === shown.key) {
-      if (target !== shown) {
-        frame = requestAnimationFrame(() => setShown(target));
-      }
-    } else if (phase === "idle") {
-      frame = requestAnimationFrame(() => setPhase("out"));
-    }
-    return () => cancelAnimationFrame(frame);
-  }, [phase, shown, target]);
-
-  function onAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return;
-    if (phase === "out") {
-      setShown(pending.current);
-      setPhase("in");
-      return;
-    }
-    if (phase === "in") {
-      setPhase(pending.current.key === shown.key ? "idle" : "out");
-    }
-  }
-
-  // Bentuk tujuan mulai bermorf saat konten lama keluar. Dengan begitu panel
-  // terasa sebagai satu permukaan elastis, bukan dua kartu yang bergantian.
-  const shellView = phase === "out" ? target : shown;
-  const activity = shellView.kind !== "route";
+  const activity = activeView.kind !== "route";
   const headerRef = useRef<HTMLElement>(null);
 
   const handlePullCommit = useCallback(
@@ -223,7 +176,7 @@ export function DynamicIslandViewport({
     [music, pathname, routeExpanded],
   );
 
-  // Fisika tetesan air mata penjaga volume (scaleX * scaleY ≈ 1) + pantulan pegas iOS 26 Presisi
+  // Fisika tetesan air mata penjaga volume (scaleX * scaleY ≈ 1) + pantulan pegas iOS 26/27
   const islandJelly = useLiquidJelly(headerRef, {
     axis: "y",
     allowDown: !routeExpanded && !music.expanded,
@@ -240,13 +193,17 @@ export function DynamicIslandViewport({
     onCommitPull: handlePullCommit,
   });
 
-  // Pembiasan optik Hukum Snell + Fresnel persis mengikuti ukuran & radius aktual header.
-  const islandGlass = useLiquidGlassFilter(headerRef, {
-    variant: activity ? "panel" : "clear",
-    fallbackRadius: activity ? 32 : 28,
-  });
-  // Wilayah live selalu terpasang: pembaca layar hanya mengumumkan perubahan
-  // isi, bukan region yang baru disisipkan bersamaan dengan kontennya.
+  const handleExpand = useCallback(
+    (options?: IslandExpandOptions) => {
+      setExpanded({
+        path: pathname,
+        focusSearch: Boolean(options?.focusSearch),
+      });
+    },
+    [pathname],
+  );
+
+  // Wilayah live selalu terpasang untuk pembaca layar.
   const liveAnnouncement = notice
     ? [notice.title, notice.description].filter(Boolean).join(". ")
     : "";
@@ -254,11 +211,6 @@ export function DynamicIslandViewport({
 
   return (
     <>
-      <LiquidGlassFilterSvg
-        filterId={islandGlass.filterId}
-        maps={islandGlass.maps}
-        variant={islandGlass.variant}
-      />
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {errorNotice ? "" : liveAnnouncement}
       </p>
@@ -276,68 +228,70 @@ export function DynamicIslandViewport({
           aria-hidden="true"
         />
       )}
-      {/* Sengaja TANPA view-transition-name pada wrapper agar tidak membentuk
-          CSS Backdrop Root yang mematikan backdrop-filter kaca pada <header>. */}
       <div className={styles.slot}>
         <m.header
           ref={headerRef}
           style={{
-            ...islandGlass.filterStyle,
             y: islandJelly.motionValues.y,
             scaleX: islandJelly.motionValues.scaleX,
             scaleY: islandJelly.motionValues.scaleY,
             transformOrigin: islandJelly.transformOrigin,
           }}
           data-dynamic-island
-          data-liquid-interactive
           data-pinching={islandJelly.pinching || undefined}
-          data-island-phase={phase}
-          data-island-view={shellView.kind}
+          data-island-view={activeView.kind}
           {...islandJelly.handlers}
           onDragStart={(event) => event.preventDefault()}
           className={cn(
-            "glass-material select-none touch-pan-x",
+            "select-none touch-pan-x",
             styles.shell,
             activity ? styles.activity : styles.route,
-            shellView.kind === "notice" && styles.noticeActivity,
-            shellView.kind === "music" && styles.musicActivity,
-            shellView.kind === "music" &&
+            activeView.kind === "notice" && styles.noticeActivity,
+            activeView.kind === "music" && styles.musicActivity,
+            activeView.kind === "music" &&
               music.queueOpen &&
               music.tracks.length > 1 &&
               styles.musicActivityQueue,
-            shellView.kind === "expandedRoute" && styles.expandedRoute,
-            shellView.kind === "expandedRoute" &&
+            activeView.kind === "expandedRoute" && styles.expandedRoute,
+            activeView.kind === "expandedRoute" &&
               Boolean(event) !== hasUnreadAnnouncement &&
               styles.expandedRouteEvent,
-            shellView.kind === "expandedRoute" &&
+            activeView.kind === "expandedRoute" &&
               Boolean(event) &&
               hasUnreadAnnouncement &&
               styles.expandedRouteBoth,
           )}
         >
-          <div
-            className={cn(
-              styles.content,
-              phase === "out" && styles.contentOut,
-              phase === "in" && styles.contentIn,
-            )}
-            onAnimationEnd={onAnimationEnd}
+          <CrystalGlass
+            clarity={activity ? "sheet" : "chrome"}
+            bezel={activity ? 26 : 18}
+            thickness={activity ? 14 : 11}
+            className={styles.glassPane}
           >
-            {renderView(
-              shown,
-              brand,
-              profileLabel,
-              event,
-              announcement,
-              (options) =>
-                setExpanded({
-                  path: pathname,
-                  focusSearch: Boolean(options?.focusSearch),
-                }),
-              collapse,
-              Boolean(expanded?.focusSearch),
-            )}
-          </div>
+            <div className={styles.stage}>
+              <AnimatePresence mode="popLayout" initial={false}>
+                <m.div
+                  key={activeView.key}
+                  initial={{ opacity: 0, y: 3, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -3, scale: 0.97, pointerEvents: "none" }}
+                  transition={ISLAND_VIEW_TRANSITION}
+                  className={styles.content}
+                >
+                  {renderView(
+                    activeView,
+                    brand,
+                    profileLabel,
+                    event,
+                    announcement,
+                    handleExpand,
+                    collapse,
+                    Boolean(expanded?.focusSearch),
+                  )}
+                </m.div>
+              </AnimatePresence>
+            </div>
+          </CrystalGlass>
         </m.header>
       </div>
     </>

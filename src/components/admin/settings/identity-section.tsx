@@ -123,6 +123,7 @@ function ThemePreview({
                 className="p-3.5"
                 style={{
                   backgroundColor: rgbCss(mode.tokens.bg),
+                  backgroundImage: `radial-gradient(circle at 12% 10%, rgb(${mode.tokens.canvasGlowA.join(" ")} / 0.34), transparent 58%), radial-gradient(circle at 88% 85%, rgb(${mode.tokens.canvasGlowB.join(" ")} / 0.28), transparent 60%)`,
                   color: rgbCss(mode.tokens.foreground),
                 }}
               >
@@ -134,7 +135,7 @@ function ThemePreview({
                   <span
                     className="rounded-full px-2 py-0.5 font-mono"
                     style={{
-                      backgroundColor: rgbCss(mode.tokens.surface2),
+                      backgroundColor: `rgb(${mode.tokens.glassWellBg})`,
                       color: rgbCss(mode.tokens.muted),
                     }}
                   >
@@ -148,7 +149,8 @@ function ThemePreview({
                     backgroundColor: `rgb(${mode.tokens.glassCardBg})`,
                     borderColor: `rgb(${mode.tokens.glassCardBorder})`,
                     borderRadius: preset.radius.card,
-                    boxShadow: mode.tokens.elevationSoft,
+                    backdropFilter: "blur(8px) saturate(1.55)",
+                    boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${mode.id === "light" ? 0.72 : 0.18}), ${mode.tokens.elevationSoft}`,
                   }}
                 >
                   <span
@@ -156,7 +158,7 @@ function ThemePreview({
                     style={{
                       backgroundColor: `rgb(${mode.tokens.glassBg})`,
                       borderColor: `rgb(${mode.tokens.glassBorder})`,
-                      backdropFilter: "blur(10px) saturate(190%)",
+                      boxShadow: `inset 0 1px 0 rgb(255 255 255 / ${mode.id === "light" ? 0.75 : 0.2})`,
                     }}
                   >
                     Liquid Glass
@@ -354,7 +356,7 @@ export function IdentitySection({
                     "motion-pressable relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-readable",
                     selected
                       ? "border-primary/55 bg-primary/10 shadow-[inset_0_1px_0_rgb(255_255_255/0.75)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]"
-                      : "glass-well hover:bg-white/40 dark:hover:bg-white/10",
+                      : "glass-well hover:bg-white/22 dark:hover:bg-white/10",
                   )}
                 >
                   <input

@@ -231,7 +231,7 @@ export default async function Home() {
                   Statistik karya, bulan teramai, sorotan {labels.memberPlural}, hingga Songfess favorit dalam tampilan Story interaktif.
                 </p>
               </div>
-              <span className="gloss motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/80 bg-white/95 px-5 text-sm font-bold text-[#0b0b0e] shadow-md transition-transform duration-300 group-hover:scale-[1.03] sm:self-center">
+              <span className="motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-white/82 px-5 text-sm font-bold text-[#0b0d14] shadow-[0_0_0_0.5px_rgb(0_0_0/0.28),0_10px_24px_-6px_rgb(0_0_0/0.42),inset_0_1.5px_0_#fff] backdrop-blur-md transition-transform duration-300 group-hover:scale-[1.03] group-hover:bg-white/92 sm:self-center">
                 <span>Buka Kilas Balik</span>
                 <ArrowUpRight
                   className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"

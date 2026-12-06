@@ -37,7 +37,9 @@ export function ThemeToggle({ className }: { className?: string }) {
   function toggle(event: MouseEvent<HTMLButtonElement>) {
     const next = !isDarkTheme();
     const apply = () => {
-      document.documentElement.classList.toggle("dark", next);
+      const root = document.documentElement;
+      root.classList.toggle("dark", next);
+      root.dataset.theme = next ? "dark" : "light";
       writeStorage(STORAGE_KEYS.theme, next ? "dark" : "light");
     };
 

@@ -91,7 +91,7 @@ export function ProfilHub({
           <div className="liquid-gradient grain relative h-32 sm:h-40" aria-hidden="true" />
           <div className="relative -mt-14 flex justify-center sm:-mt-16">
             <span className="avatar-ring motion-ring-spin animate-control-pop rounded-full p-[3px]">
-              <span className="block rounded-full bg-white/85 p-1 backdrop-blur-sm dark:bg-black/60">
+              <span className="glass block rounded-full p-1">
                 <SiteLogo name={siteName} url={logoUrl} size={96} />
               </span>
             </span>
@@ -215,7 +215,7 @@ export function ProfilHub({
           href={ADMIN_AUTH_PATHS.login}
           className={cardClass(
             "interactive",
-            "group flex min-h-15 items-center gap-3.5 border-dashed p-4",
+            "group flex min-h-15 items-center gap-3.5 p-4",
           )}
         >
           <span className="gloss bg-foreground text-bg grid size-10 place-items-center rounded-xl">

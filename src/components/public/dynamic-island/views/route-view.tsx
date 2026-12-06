@@ -158,49 +158,54 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
           />
         )}
 
-        {DESKTOP_TABS.map((tab, index) => {
-          const Icon = tab.icon;
-          const active = activeIndex === index;
-          const highlighted = !scrub.lifted && scrub.previewIndex === index;
-          const hovered = hoveredIndex === index && !active && !scrub.dragging;
-          const label = tab.id === "profile" ? profileLabel : tab.label;
-          return (
-            <MotionLink
-              key={tab.id}
-              href={tab.href}
-              draggable={false}
-              data-desktop-tab={index}
-              aria-current={active ? "page" : undefined}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onFocus={() => setHoveredIndex(index)}
-              onBlur={() => setHoveredIndex(null)}
-              className={cn(
-                "motion-pressable relative z-10 inline-flex h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
-                highlighted
-                  ? "text-foreground"
-                  : "text-muted hover:text-foreground",
-              )}
-            >
-              {hovered && (
-                <m.span
-                  layoutId="desktop-nav-hover"
-                  aria-hidden="true"
-                  transition={SPRING_LIQUID_PILL}
-                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-foreground/[0.06] ring-1 ring-inset ring-white/40 dark:bg-white/[0.08] dark:ring-white/15"
-                />
-              )}
-              <Icon
+        <m.div
+          style={{ clipPath: scrub.baseCutoutClipPath }}
+          className="z-10 flex items-center gap-0.5"
+        >
+          {DESKTOP_TABS.map((tab, index) => {
+            const Icon = tab.icon;
+            const active = activeIndex === index;
+            const highlighted = !scrub.lifted && scrub.previewIndex === index;
+            const hovered = hoveredIndex === index && !active && !scrub.dragging;
+            const label = tab.id === "profile" ? profileLabel : tab.label;
+            return (
+              <MotionLink
+                key={tab.id}
+                href={tab.href}
+                draggable={false}
+                data-desktop-tab={index}
+                aria-current={active ? "page" : undefined}
+                onMouseEnter={() => setHoveredIndex(index)}
+                onFocus={() => setHoveredIndex(index)}
+                onBlur={() => setHoveredIndex(null)}
                 className={cn(
-                  "relative z-10 size-4 transition-transform duration-200",
-                  highlighted ? "text-primary-readable" : "opacity-80",
-                  hovered && "scale-110",
+                  "motion-pressable relative z-10 inline-flex h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                  highlighted
+                    ? "text-foreground"
+                    : "text-muted hover:text-foreground",
                 )}
-                aria-hidden="true"
-              />
-              <span className="relative z-10">{label}</span>
-            </MotionLink>
-          );
-        })}
+              >
+                {hovered && (
+                  <m.span
+                    layoutId="desktop-nav-hover"
+                    aria-hidden="true"
+                    transition={SPRING_LIQUID_PILL}
+                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-foreground/[0.06] ring-1 ring-inset ring-white/40 dark:bg-white/[0.08] dark:ring-white/15"
+                  />
+                )}
+                <Icon
+                  className={cn(
+                    "relative z-10 size-4 transition-transform duration-200",
+                    highlighted ? "text-primary-readable" : "opacity-80",
+                    hovered && "scale-110",
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="relative z-10">{label}</span>
+              </MotionLink>
+            );
+          })}
+        </m.div>
 
         {/* Lensa pembesar lintas-browser saat tetesan desktop sedang meluncur/digeser */}
         {scrub.ready && (

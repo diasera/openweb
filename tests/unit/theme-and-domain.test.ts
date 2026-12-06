@@ -27,11 +27,6 @@ import {
   timeZoneLabel,
 } from "@/lib/utils/time";
 import {
-  computeSnellBezelProfile,
-  convexSquircleHeight,
-  generateLiquidGlassBuffers,
-} from "@/lib/liquid-glass/optics";
-import {
   computeLiquidStretch,
   resolveScrubTargetIndex,
 } from "@/components/motion/use-liquid-scrub";
@@ -68,17 +63,21 @@ describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
     expect(rgbChannelsToHex("230 0 35")).toBe("#e60023");
   });
 
-  it("memastikan 100% dari 5 preset tema memakai material Liquid Glass bening (bukan kaca susu lama)", () => {
+  it("memastikan 100% dari 5 preset tema memakai Pure Crystal Liquid Glass bening (0%–5% isi, bebas putih susu)", () => {
     const parseAlpha = (token: string) => {
       const match = token.match(/\/\s*([0-9.]+)\s*$/);
       return match ? Number(match[1]) : 1;
     };
 
     for (const preset of THEME_PRESETS) {
-      // Chrome kaca cair harus jernih (alpha <= 0.28 di Light, <= 0.36 di Dark)
-      expect(parseAlpha(preset.light.glassBg)).toBeLessThanOrEqual(0.28);
-      expect(parseAlpha(preset.dark.glassBg)).toBeLessThanOrEqual(0.36);
-      // Tepi Fresnel terang di Light (bukan border hitam pekat tema lama)
+      // Chrome kaca cair & kartu kaca wajib benar-benar bening transparan (<= 5% fill, bebas cat susu)
+      expect(parseAlpha(preset.light.glassBg)).toBeLessThanOrEqual(0.05);
+      expect(parseAlpha(preset.dark.glassBg)).toBeLessThanOrEqual(0.05);
+      expect(parseAlpha(preset.light.glassCardBg)).toBeLessThanOrEqual(0.06);
+      expect(parseAlpha(preset.dark.glassCardBg)).toBeLessThanOrEqual(0.06);
+      expect(parseAlpha(preset.light.glassBgStrong)).toBeLessThanOrEqual(0.12);
+      expect(parseAlpha(preset.dark.glassBgStrong)).toBeLessThanOrEqual(0.28);
+      // Kilau tepi Fresnel terang tersedia di seluruh preset
       expect(preset.light.glassBorder).toMatch(/^255\s/);
       expect(preset.light.glassCardBorder).toMatch(/^255\s/);
 
@@ -86,6 +85,8 @@ describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
         const css = themeCss({ preset: preset.id });
         expect(css).toContain(`--glass-bg:${preset.light.glassBg};`);
         expect(css).toContain(`--glass-card-bg:${preset.light.glassCardBg};`);
+        expect(css).toContain(`--glass-well-bg:${preset.light.glassWellBg};`);
+        expect(css).toContain(`--canvas-a:${preset.light.canvasGlowA.join(" ")};`);
         expect(css).toContain(`--glass-card-border:${preset.light.glassCardBorder};`);
         expect(css).toContain(`--glass-bg:${preset.dark.glassBg};`);
         expect(css).toContain(`--glass-card-bg:${preset.dark.glassCardBg};`);
@@ -178,43 +179,7 @@ describe("Deterministic site time formatting (hydration-safe)", () => {
   });
 });
 
-describe("Liquid Glass Snell & convex squircle optical profile", () => {
-  it("menghasilkan kurva permukaan monoton dengan pembiasan tertinggi di bibir dan nol di tengah", () => {
-    expect(convexSquircleHeight(0)).toBe(0);
-    expect(convexSquircleHeight(1)).toBe(1);
-    expect(convexSquircleHeight(0.25)).toBeGreaterThan(0.8);
-
-    const { profile, maxDisplacement } = computeSnellBezelProfile(18, 26, 1.5, 64);
-    expect(maxDisplacement).toBeGreaterThan(15);
-    expect(profile[0]).toBeGreaterThan(profile[profile.length - 1]!);
-    expect(profile[profile.length - 1]).toBeLessThan(0.05);
-  });
-
-  it("membangkitkan buffer RGBA Uint32Array simetris dengan pusat netral dan bibir Fresnel terang", () => {
-    const buf = generateLiquidGlassBuffers({
-      width: 320,
-      height: 56,
-      radius: 28,
-      variant: "clear",
-    });
-    expect(buf.displacement.length).toBe(buf.width * buf.height * 4);
-    expect(buf.specular.length).toBe(buf.width * buf.height * 4);
-
-    // Pusat kaca datar: pembiasan netral (128, 128) & specular alpha = 0
-    const cx = Math.floor(buf.width / 2);
-    const cy = Math.floor(buf.height / 2);
-    const centerOff = (cy * buf.width + cx) * 4;
-    expect(buf.displacement[centerOff]).toBe(128);
-    expect(buf.displacement[centerOff + 1]).toBe(128);
-    expect(buf.displacement[centerOff + 3]).toBe(255);
-    expect(buf.specular[centerOff + 3]).toBe(0);
-
-    // Bibir atas dekat tepi: pembiasan Y positif (menarik piksel ke bawah/dalam) & Fresnel > 0
-    const topLipOff = (2 * buf.width + cx) * 4;
-    expect(buf.displacement[topLipOff + 1]).toBeGreaterThan(140);
-    expect(buf.specular[topLipOff + 3]).toBeGreaterThan(40);
-  });
-
+describe("Liquid Glass gestures, physics & hydration guards", () => {
   it("menghitung target indeks dan peregangan squash-and-stretch untuk geser Liquid Glass", () => {
     const slots = [
       { x: 4, y: 4, w: 60, h: 44 },

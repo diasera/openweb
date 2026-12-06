@@ -7,6 +7,6 @@ import { STORAGE_KEYS } from "@/lib/utils/storage";
  */
 export function ThemeScript() {
   const key = JSON.stringify(STORAGE_KEYS.theme);
-  const js = `try{var t=localStorage.getItem(${key});var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}`;
+  const js = `try{var t=localStorage.getItem(${key});var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;var r=document.documentElement;r.classList.toggle('dark',d);r.dataset.theme=d?'dark':'light'}catch(e){}`;
   return <script dangerouslySetInnerHTML={{ __html: js }} />;
 }

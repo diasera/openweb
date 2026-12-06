@@ -14,7 +14,7 @@ export function MenuGroup({
   className?: string;
 }) {
   return (
-    <Card className={cn("divide-y divide-white/40 overflow-hidden dark:divide-white/10", className)}>
+    <Card className={cn("divide-y divide-foreground/10 overflow-hidden dark:divide-white/10", className)}>
       {children}
     </Card>
   );

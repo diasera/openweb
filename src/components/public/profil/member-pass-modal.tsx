@@ -126,7 +126,7 @@ export function MemberPassModal({
               data-flipped={flipped}
             >
             {/* Sisi Depan: Kartu Identitas Holografik */}
-            <div className="holo-card-face liquid-gradient spatial-grid grain relative overflow-hidden rounded-[1.75rem] border border-white/25 p-5 text-white shadow-xl">
+            <div className="holo-card-face liquid-gradient grain relative overflow-hidden rounded-[1.75rem] border border-white/25 p-5 text-white shadow-xl">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-linear-to-br from-black/25 via-black/35 to-black/60"
