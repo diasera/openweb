@@ -31,6 +31,7 @@ export async function generateMetadata({
     ...PUBLIC_PAGE_SEO.kilasBalik,
     title: year ? `Kilas Balik ${year}` : PUBLIC_PAGE_SEO.kilasBalik.title,
     path: year ? `/kilas-balik?tahun=${year}` : PUBLIC_PAGE_SEO.kilasBalik.path,
+    image: year ? `/api/og/kilas-balik?tahun=${year}` : "/api/og/kilas-balik",
   });
 }
 

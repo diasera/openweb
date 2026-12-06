@@ -15,6 +15,8 @@ export interface SiteFeedEntry {
   summary: string | null;
   publishedAt: string;
   category: string | null;
+  authorName: string | null;
+  coverImageUrl: string | null;
 }
 
 export interface SiteFeed {
@@ -46,6 +48,8 @@ export async function getSiteFeed(): Promise<SiteFeed> {
               summary: post.excerpt?.trim() || null,
               publishedAt: post.published_at,
               category: post.category || null,
+              authorName: post.author_name || null,
+              coverImageUrl: post.cover_image_url || null,
             },
           ]
         : [],

@@ -6,6 +6,7 @@ import { requireFeature } from "@/lib/auth";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { adminFeatureHref, STORAGE_BUCKETS } from "@/lib/constants";
 import { checkedMutation } from "@/lib/database/mutation";
+import { isSchemaOutdatedError } from "@/lib/database/errors";
 import { getStoragePublicUrl, removeStorageObject } from "@/lib/supabase/storage";
 import { finalizeStoredUpload } from "@/lib/uploads/finalize";
 import { verifyUploadTicket } from "@/lib/uploads/ticket";
@@ -166,6 +167,20 @@ export async function moveMusicTrack(id: string, delta: -1 | 1): Promise<ActionR
   await requireFeature("music");
   if (!isValidId(id) || (delta !== -1 && delta !== 1)) return INVALID_INPUT;
   const sb = createAdminSupabase();
+  const { error: rpcError } = await sb.rpc("reorder_music_track", {
+    p_track_id: id,
+    p_delta: delta,
+  });
+  if (!rpcError) {
+    refreshMusic();
+    return {};
+  }
+  if (!isSchemaOutdatedError(rpcError)) {
+    console.error("[music.reorder]", rpcError.message);
+    return { error: "Gagal mengubah urutan lagu." };
+  }
+
+  // Cadangan bila instalasi belum menjalankan schema.sql terbaru.
   const { data: tracks, error } = await sb
     .from("music_tracks")
     .select("id, sort_order")
@@ -178,8 +193,6 @@ export async function moveMusicTrack(id: string, delta: -1 | 1): Promise<ActionR
   if (currentIndex < 0 || targetIndex < 0 || targetIndex >= ordered.length) return {};
   [ordered[currentIndex], ordered[targetIndex]] = [ordered[targetIndex]!, ordered[currentIndex]!];
 
-  // Hanya baris yang posisinya berubah. Setelah urutan pernah dinormalisasi
-  // ke 0..n-1, satu langkah geser cukup menulis dua baris, bukan seluruhnya.
   for (const [index, track] of ordered.entries()) {
     if (track.sort_order === index) continue;
     const saved = await checkedMutation(

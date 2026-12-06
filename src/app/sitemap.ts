@@ -3,7 +3,7 @@ import {
   getAlbumSummaries,
   getApprovedMedia,
   getMembers,
-  getPublishedPosts,
+  getPublishedPostsForSitemap,
   getSettings,
 } from "@/lib/data";
 import { optionalRead } from "@/lib/data/read";
@@ -58,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       () => getApprovedMedia({ limit: 1000, slideCounts: false }),
       [],
     ),
-    optionalRead("sitemap-posts", () => getPublishedPosts(1000), []),
+    optionalRead("sitemap-posts", () => getPublishedPostsForSitemap(1000), []),
     optionalRead("sitemap-albums", () => getAlbumSummaries(), []),
   ]);
   const siteUpdated = lastModified(settings.updated_at);

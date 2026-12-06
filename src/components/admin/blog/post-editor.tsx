@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { savePost } from "@/app/profil/(admin)/blog/actions";
 import { useIslandActions } from "@/components/public/dynamic-island";
 import { buttonClass } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { SkeletonEditor, SkeletonScreen } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { isProseMirrorDoc } from "@/lib/blog/doc";
 import { BLOG_CATEGORIES, categoryOptions } from "@/lib/categories";
@@ -25,6 +27,7 @@ import { adminBlogEditorHref } from "@/lib/constants";
 import { useFormDirty } from "@/lib/hooks/use-form-dirty";
 import { hasPreparingImageDraft } from "@/lib/hooks/use-image-draft";
 import { useSaveShortcut } from "@/lib/hooks/use-save-shortcut";
+import { prepareFormManagedImageTickets } from "@/lib/uploads/form-images";
 import type { BlogPostRow, PostStatus } from "@/lib/types/database";
 import { plainText } from "@/lib/utils/reading-time";
 import { slugify } from "@/lib/utils/slug";
@@ -33,7 +36,19 @@ import { ImageField } from "../image-field";
 import { IslandSaveButton } from "../island-save";
 import { SerpPreview } from "../serp-preview";
 import { useAdminAction } from "../use-admin-action";
-import { RichEditor } from "./rich-editor";
+import type { RichEditorSnapshot } from "./rich-editor";
+
+const RichEditor = dynamic(
+  () => import("./rich-editor").then((mod) => mod.RichEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <SkeletonScreen label="Menyiapkan editor">
+        <SkeletonEditor />
+      </SkeletonScreen>
+    ),
+  },
+);
 
 const STATUS_CHOICES: ReadonlyArray<{ value: PostStatus; label: string; description: string }> = [
   { value: "draft", label: "Draf", description: "Hanya terlihat di admin." },
@@ -96,31 +111,63 @@ export function PostEditor({
   const savedStatus = post?.status ?? null;
   const validJson = isProseMirrorDoc(post?.content_json) ? post.content_json : null;
   const [status, setStatus] = useState<PostStatus>(post?.status ?? "draft");
-  const [html, setHtml] = useState(post?.content_html ?? "");
-  const [json, setJson] = useState(validJson ? JSON.stringify(validJson) : "");
+  const htmlRef = useRef(post?.content_html ?? "");
+  const jsonRef = useRef(validJson ? JSON.stringify(validJson) : "");
+  const editorSnapshotRef = useRef<(() => RichEditorSnapshot) | null>(null);
+  const [serpFallback, setSerpFallback] = useState(() =>
+    plainText(post?.content_html ?? "", 160),
+  );
   const [title, setTitle] = useState(post?.title ?? "");
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
+  const [inlineImageUploading, setInlineImageUploading] = useState(false);
   const action = primaryAction(savedStatus, status);
+
+  const handleEditorChange = useCallback((nextHtml: string, nextJson: string) => {
+    htmlRef.current = nextHtml;
+    jsonRef.current = nextJson;
+    const nextFallback = plainText(nextHtml, 160);
+    setSerpFallback((prev) => (prev === nextFallback ? prev : nextFallback));
+  }, []);
+
+  const handleEditorDirty = useCallback(() => {
+    setDirty(true);
+  }, [setDirty]);
 
   function save() {
     const form = formRef.current;
     if (!form || pending) return;
-    if (hasPreparingImageDraft(form)) {
-      toast.error("Tunggu sampai gambar selesai disiapkan.");
+    if (hasPreparingImageDraft(form) || inlineImageUploading) {
+      toast.error("Tunggu sampai gambar selesai disiapkan atau diunggah.");
       return;
     }
     const formData = new FormData(form);
     if (!String(formData.get("title") ?? "").trim()) {
       toast.error("Judul wajib diisi.");
-      form.querySelector<HTMLInputElement>("[name=title]")?.focus();
+      form.querySelector<HTMLTextAreaElement>("[name=title]")?.focus();
       return;
     }
+    const snapshot = editorSnapshotRef.current?.() ?? {
+      html: htmlRef.current,
+      json: jsonRef.current,
+    };
+    htmlRef.current = snapshot.html;
+    jsonRef.current = snapshot.json;
     formData.set("status", status);
-    formData.set("content_html", html);
-    formData.set("content_json", json);
+    formData.set("content_html", snapshot.html);
+    formData.set("content_json", snapshot.json);
     let savedId: string | undefined;
     run(
       async () => {
+        try {
+          await prepareFormManagedImageTickets(form, formData);
+        } catch (error) {
+          return {
+            error:
+              error instanceof Error
+                ? error.message
+                : "Gagal mengunggah gambar cover.",
+          };
+        }
         const result = await savePost(formData);
         savedId = result.id;
         return result;
@@ -208,13 +255,10 @@ export function PostEditor({
           />
           <RichEditor
             initialContent={validJson ?? post?.content_html}
-            onChange={(nextHtml, nextJson) => {
-              setHtml(nextHtml);
-              setJson(nextJson);
-              // Format lewat toolbar (tebal, judul, gambar) tidak memicu event
-              // `input` native, jadi perubahannya ditandai dari sini.
-              setDirty(true);
-            }}
+            snapshotRef={editorSnapshotRef}
+            onUploadingChange={setInlineImageUploading}
+            onDirty={handleEditorDirty}
+            onChange={handleEditorChange}
           />
         </div>
 
@@ -303,9 +347,9 @@ export function PostEditor({
             <SerpPreview
               siteName={siteName}
               logoUrl={logoUrl}
-              url={`${siteUrl}/blog/${post?.status === "published" ? post.slug : slug}`}
+              url={`${siteUrl}/blog/${post && title.trim() === post.title.trim() ? post.slug : slug}`}
               title={`${title || "Judul artikel"} · ${siteName}`}
-              description={excerpt || plainText(html, 160)}
+              description={excerpt || serpFallback}
             />
             <p className="text-muted text-caption1 leading-relaxed">
               Ringkasan kosong memakai paragraf pertama. URL lama otomatis dialihkan bila

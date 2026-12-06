@@ -4,6 +4,10 @@ import {
   uploadMaxBytes,
 } from "@/lib/constants";
 import {
+  isManagedImageKind,
+  MANAGED_IMAGE_SPECS,
+} from "@/lib/assets/managed-image-specs";
+import {
   resolveMediaFormat,
   storageFormatForMime,
   type MediaFormatKind,
@@ -55,6 +59,31 @@ export function validateUploadDescriptor(
       ok: true,
       bucket: STORAGE_BUCKETS.music,
       extension: format.storageExtension,
+    };
+  }
+
+  if (isManagedImageKind(descriptor.kind)) {
+    const resolved = resolveMediaFormat(descriptor, ["image"]);
+    if (!resolved.ok) return resolved;
+    const format = storageFormatForMime("image", descriptor.type);
+    if (!format || format.id !== resolved.format.id) {
+      return {
+        ok: false,
+        error: "Gambar perlu dinormalisasi ke format web sebelum diunggah.",
+      };
+    }
+    const maxBytes = uploadMaxBytes("image");
+    if (descriptor.size > maxBytes) {
+      return {
+        ok: false,
+        error: `Gambar terlalu besar (maks ${formatUploadLimit(maxBytes)}).`,
+      };
+    }
+    return {
+      ok: true,
+      bucket: MANAGED_IMAGE_SPECS[descriptor.kind].bucket,
+      extension: format.storageExtension,
+      mediaType: "photo",
     };
   }
 

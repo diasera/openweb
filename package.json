@@ -40,6 +40,8 @@
     "check:media-formats": "node scripts/check-media-formats.mjs",
     "check:share-target": "node scripts/check-share-target.mjs",
     "check:schema": "node scripts/check-schema.mjs",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
     "audit:prod": "npm audit --omit=dev --audit-level=high"
   },
   "dependencies": {
@@ -54,6 +56,7 @@
     "heic-to": "^1.6.7",
     "jose": "^6.2.17",
     "lucide-react": "^1.74.0",
+    "motion": "^15.0.1",
     "next": "^16.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -65,9 +68,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.5.16",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tailwindcss/typography": "^0.5.20",
+    "@tailwindcss/typography": "^0.5.4",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -77,7 +82,8 @@
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "next": {

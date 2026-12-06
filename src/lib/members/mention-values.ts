@@ -7,13 +7,11 @@ type MediaMentionSource = Pick<
 
 type BlogMentionSource = Pick<
   BlogPostRow,
-  | "title"
-  | "excerpt"
-  | "category"
-  | "tags"
-  | "author_name"
-  | "content_html"
->;
+  "title" | "excerpt" | "category" | "tags" | "author_name"
+> & {
+  content_text?: string | null;
+  content_html?: string | null;
+};
 
 /** Field yang membentuk history tag media di save, rebuild, demo, dan fallback. */
 export function mediaMentionValues(source: MediaMentionSource): unknown[] {
@@ -33,6 +31,6 @@ export function blogMentionValues(source: BlogMentionSource): unknown[] {
     source.category,
     source.tags,
     source.author_name,
-    source.content_html,
+    source.content_text || source.content_html || "",
   ];
 }

@@ -93,7 +93,7 @@ export function AlbumDetailBrowser({
         <Masonry density={density}>
           {visible.map((item, index) => (
             <div key={item.id} {...listReveal(index)}>
-              <MediaCard media={item} showMeta />
+              <MediaCard media={item} showMeta={density === "comfortable"} />
             </div>
           ))}
         </Masonry>

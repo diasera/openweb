@@ -1,29 +1,43 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArrowUpRight,
   BookImage,
   CalendarDays,
   Disc3,
+  Film,
   Heart,
   Images,
+  LoaderCircle,
   MessageSquareHeart,
   Newspaper,
+  Pause,
   Play,
   Sparkles,
   TrendingUp,
   UsersRound,
 } from "lucide-react";
-import { KineticWords, MotionLink, blurDelay, listReveal } from "@/components/motion";
+import {
+  KineticWords,
+  LayoutPill,
+  MotionLink,
+  blurDelay,
+  listReveal,
+} from "@/components/motion";
 import { useMusic } from "@/components/public/music";
 import { StoryShareButton } from "@/components/public/story-share-button";
+import { WrappedStoryDeck } from "@/components/public/wrapped-story-deck";
 import { Avatar } from "@/components/ui/avatar";
 import { cardClass } from "@/components/ui/card";
 import { CountUp } from "@/components/ui/count-up";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MediaPreview } from "@/components/ui/media-preview";
+import { PrismaticDisplay } from "@/components/ui/prismatic-display";
 import { SectionHeader } from "@/components/ui/section-header";
+import { useToast } from "@/components/ui/toast";
 import type { CommunityWrappedData } from "@/lib/wrapped";
+import { buildQueryHref } from "@/lib/utils/url";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -42,8 +56,42 @@ export function WrappedShowcase({
   memberPlural: string;
 }) {
   const music = useMusic();
+  const { toast } = useToast();
+  const [storyDeckOpen, setStoryDeckOpen] = useState(false);
+  const [exportingVideo, setExportingVideo] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [selectedMonthIdx, setSelectedMonthIdx] = useState<number | null>(null);
   const maxMonth = Math.max(1, ...data.monthlyBars.map((m) => m.total));
   const maxCat = Math.max(1, ...data.topCategories.map((c) => c.count));
+
+  async function handleExportVideo() {
+    if (exportingVideo) return;
+    setExportingVideo(true);
+    setVideoProgress(0);
+    try {
+      const { exportWrappedVideoRecap } = await import(
+        "@/lib/story-card/video-recap"
+      );
+      const result = await exportWrappedVideoRecap({
+        data,
+        siteName,
+        memberPlural,
+        onProgress: setVideoProgress,
+      });
+      toast.success(`Video Recap 9:16 (${result.ext.toUpperCase()}) diunduh`, {
+        description: "Siap dibagikan ke Instagram Story, Reels, atau WhatsApp Status.",
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Gagal mengekspor Video Recap 9:16.",
+      );
+    } finally {
+      setExportingVideo(false);
+      setVideoProgress(0);
+    }
+  }
 
   const isEmpty =
     data.totals.media === 0 &&
@@ -122,6 +170,17 @@ export function WrappedShowcase({
             <span>Kilas Balik · {data.periodLabel}</span>
           </div>
 
+          {data.year && (
+            <div className="mx-auto mt-4 max-w-xs">
+              <PrismaticDisplay
+                text={String(data.year)}
+                label={`Tahun ${data.year}`}
+                size="md"
+                className="border-white/20 bg-black/20 py-4"
+              />
+            </div>
+          )}
+
           <h1
             id="wrapped-title"
             className="font-display mx-auto mt-3 max-w-xl text-title1 font-bold tracking-tight text-balance sm:text-large-title"
@@ -149,13 +208,19 @@ export function WrappedShowcase({
                 href="/kilas-balik"
                 aria-current={data.year === null ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  "relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                   data.year === null
-                    ? "bg-white text-[#0a0a0c] shadow-sm"
+                    ? "text-[#0a0a0c]"
                     : "border border-white/25 bg-white/10 text-white/90 hover:bg-white/20",
                 )}
               >
-                Sepanjang Masa
+                {data.year === null && (
+                  <LayoutPill
+                    layoutId="wrapped-year-pill"
+                    className="bg-white shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">Sepanjang Masa</span>
               </MotionLink>
               {data.availableYears.map((yr) => (
                 <MotionLink
@@ -163,13 +228,19 @@ export function WrappedShowcase({
                   href={`/kilas-balik?tahun=${yr}`}
                   aria-current={data.year === yr ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors",
+                    "relative rounded-full px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors",
                     data.year === yr
-                      ? "bg-white text-[#0a0a0c] shadow-sm"
+                      ? "text-[#0a0a0c]"
                       : "border border-white/25 bg-white/10 text-white/90 hover:bg-white/20",
                   )}
                 >
-                  {yr}
+                  {data.year === yr && (
+                    <LayoutPill
+                      layoutId="wrapped-year-pill"
+                      className="bg-white shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{yr}</span>
                 </MotionLink>
               ))}
             </nav>
@@ -177,12 +248,20 @@ export function WrappedShowcase({
 
           {!isEmpty && (
             <div
-              className="motion-blur-in mt-5 flex justify-center"
+              className="motion-blur-in mt-5 flex flex-wrap items-center justify-center gap-2"
               style={blurDelay(320)}
             >
+              <button
+                type="button"
+                onClick={() => setStoryDeckOpen(true)}
+                className="motion-pressable inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-[#0a0a0c] shadow-md hover:bg-white/92"
+              >
+                <Play className="size-3.5 fill-current" aria-hidden="true" />
+                Putar Mode Story
+              </button>
               <StoryShareButton
                 variant="outlineSm"
-                label="Bagikan Kartu Story 9:16"
+                label="Kartu Story 9:16"
                 className="border-white/30 bg-white/15 text-white hover:bg-white/25"
                 spec={{
                   kind: "wrapped",
@@ -199,6 +278,21 @@ export function WrappedShowcase({
                   filename: `kilas-balik-${data.year ?? "semua"}`,
                 }}
               />
+              <button
+                type="button"
+                disabled={exportingVideo}
+                onClick={() => void handleExportVideo()}
+                className="motion-pressable inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md hover:bg-white/25 disabled:opacity-60"
+              >
+                {exportingVideo ? (
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Film className="size-3.5" aria-hidden="true" />
+                )}
+                {exportingVideo
+                  ? `Merekam ${Math.round(videoProgress * 100)}%…`
+                  : "Video Recap 9:16"}
+              </button>
             </div>
           )}
         </div>
@@ -227,10 +321,10 @@ export function WrappedShowcase({
                       reveal.className,
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted text-caption1 font-semibold">
+                    <dt className="flex items-center justify-between gap-2">
+                      <span className="text-muted text-caption1 font-semibold">
                         {tile.label}
-                      </dt>
+                      </span>
                       <span
                         className={cn(
                           "grid size-8 place-items-center rounded-xl",
@@ -240,11 +334,13 @@ export function WrappedShowcase({
                       >
                         <Icon className="size-4" />
                       </span>
-                    </div>
-                    <dd className="font-display mt-3 text-title1 font-bold tabular-nums">
-                      <CountUp value={tile.value} />
+                    </dt>
+                    <dd className="mt-3">
+                      <div className="font-display text-title1 font-bold tabular-nums">
+                        <CountUp value={tile.value} />
+                      </div>
+                      <p className="text-muted mt-1 text-caption2">{tile.sub}</p>
                     </dd>
-                    <p className="text-muted mt-1 text-caption2">{tile.sub}</p>
                   </div>
                 );
               })}
@@ -280,23 +376,29 @@ export function WrappedShowcase({
             </div>
 
             <div
-              role="img"
+              role="group"
               aria-label={`Distribusi aktivitas 12 bulan untuk ${data.periodLabel}`}
               className="grid h-44 grid-cols-12 items-end gap-1.5 pt-4 sm:gap-2.5"
             >
-              {data.monthlyBars.map((bar) => {
+              {data.monthlyBars.map((bar, barIdx) => {
                 const pct =
                   bar.total === 0
                     ? 6
                     : Math.max(14, Math.round((bar.total / maxMonth) * 100));
                 const isPeak =
                   data.busiestMonth?.label === bar.label && bar.total > 0;
+                const isSelected = selectedMonthIdx === barIdx;
 
                 return (
-                  <div
+                  <button
                     key={bar.label}
-                    className="flex h-full flex-col items-center justify-end gap-1.5"
-                    title={`${bar.label}: ${bar.total} (${bar.media} media, ${bar.posts} artikel, ${bar.events} agenda)`}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`${bar.label}: ${bar.total} aktivitas (${bar.media} media, ${bar.posts} artikel, ${bar.events} agenda)`}
+                    onClick={() =>
+                      setSelectedMonthIdx((prev) => (prev === barIdx ? null : barIdx))
+                    }
+                    className="group flex h-full flex-col items-center justify-end gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-primary-readable"
                   >
                     <span
                       className={cn(
@@ -310,22 +412,40 @@ export function WrappedShowcase({
                       <div
                         style={{ height: `${pct}%` }}
                         className={cn(
-                          "w-full rounded-t-lg transition-all duration-500",
+                          "w-full origin-bottom rounded-t-lg transition-all duration-500",
                           bar.total === 0
                             ? "bg-surface-2"
-                            : isPeak
+                            : isPeak || isSelected
                               ? "gloss bg-primary shadow-sm"
-                              : "bg-primary/45",
+                              : "bg-primary/45 group-hover:bg-primary/70",
                         )}
                       />
                     </div>
-                    <span className="text-muted text-[0.65rem] font-medium">
+                    <span
+                      className={cn(
+                        "text-[0.65rem] font-medium",
+                        isSelected ? "text-primary-readable font-bold" : "text-muted",
+                      )}
+                    >
                       {bar.label}
                     </span>
-                  </div>
+                  </button>
                 );
               })}
             </div>
+            {selectedMonthIdx !== null && data.monthlyBars[selectedMonthIdx] && (
+              <div className="bg-surface-2/70 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs">
+                <span className="font-semibold">
+                  {data.monthlyBars[selectedMonthIdx]!.label} ·{" "}
+                  {data.monthlyBars[selectedMonthIdx]!.total} momen
+                </span>
+                <span className="text-muted tabular-nums">
+                  {data.monthlyBars[selectedMonthIdx]!.media} media ·{" "}
+                  {data.monthlyBars[selectedMonthIdx]!.posts} artikel ·{" "}
+                  {data.monthlyBars[selectedMonthIdx]!.events} agenda
+                </span>
+              </div>
+            )}
           </section>
 
           {/* Grid Sorotan Bento */}
@@ -349,19 +469,26 @@ export function WrappedShowcase({
                       Math.round((cat.count / maxCat) * 100),
                     );
                     return (
-                      <li key={cat.name} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs font-semibold">
-                          <span className="truncate">{cat.name}</span>
-                          <span className="text-muted tabular-nums">
-                            {cat.count} karya
-                          </span>
-                        </div>
-                        <div className="bg-surface-2 h-2 overflow-hidden rounded-full">
-                          <div
-                            className="bg-primary h-full rounded-full"
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
+                      <li key={cat.name}>
+                        <MotionLink
+                          href={buildQueryHref("/galeri", { category: cat.name })}
+                          className="group block space-y-1 rounded-lg py-0.5 transition-opacity hover:opacity-90"
+                        >
+                          <div className="flex items-center justify-between text-xs font-semibold">
+                            <span className="group-hover:text-primary-readable truncate transition-colors">
+                              {cat.name}
+                            </span>
+                            <span className="text-muted tabular-nums">
+                              {cat.count} karya
+                            </span>
+                          </div>
+                          <div className="bg-surface-2 h-2 overflow-hidden rounded-full">
+                            <div
+                              className="bg-primary h-full rounded-full"
+                              style={{ width: `${widthPct}%` }}
+                            />
+                          </div>
+                        </MotionLink>
                       </li>
                     );
                   })}
@@ -396,15 +523,11 @@ export function WrappedShowcase({
                     )}
                   </div>
                   <span
-                    className={cn(
-                      "gloss bg-primary text-primary-foreground grid size-12 shrink-0 place-items-center rounded-2xl",
-                      isPlayingTopSong && "animate-spin",
-                    )}
-                    style={
-                      isPlayingTopSong
-                        ? { animationDuration: "6s" }
-                        : undefined
-                    }
+                    className="gloss bg-primary text-primary-foreground grid size-12 shrink-0 animate-spin place-items-center rounded-2xl"
+                    style={{
+                      animationDuration: "6s",
+                      animationPlayState: isPlayingTopSong ? "running" : "paused",
+                    }}
                     aria-hidden="true"
                   >
                     <Disc3 className="size-6" />
@@ -419,11 +542,25 @@ export function WrappedShowcase({
                   </span>
                   <button
                     type="button"
-                    onClick={() => void music.playTrackById(data.topSong!.id)}
+                    onClick={async () => {
+                      try {
+                        if (isPlayingTopSong) {
+                          await music.togglePlayback();
+                        } else {
+                          await music.playTrackById(data.topSong!.id);
+                        }
+                      } catch {
+                        toast.error("Lagu belum dapat diputar di perangkat ini.");
+                      }
+                    }}
                     className="motion-pressable gloss bg-primary text-primary-foreground inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold"
                   >
-                    <Play className="size-3.5 fill-current" aria-hidden="true" />
-                    {isPlayingTopSong ? "Sedang Diputar" : "Putar Lagu"}
+                    {isPlayingTopSong ? (
+                      <Pause className="size-3.5 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Play className="size-3.5 fill-current" aria-hidden="true" />
+                    )}
+                    {isPlayingTopSong ? "Jeda Lagu" : "Putar Lagu"}
                   </button>
                 </div>
               </section>
@@ -599,6 +736,14 @@ export function WrappedShowcase({
           )}
         </>
       )}
+
+      <WrappedStoryDeck
+        open={storyDeckOpen}
+        onClose={() => setStoryDeckOpen(false)}
+        data={data}
+        siteName={siteName}
+        memberPlural={memberPlural}
+      />
     </div>
   );
 }

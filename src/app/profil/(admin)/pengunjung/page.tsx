@@ -1,7 +1,8 @@
-import { Bell, BellRing, Eye, Smartphone } from "lucide-react";
+import { Bell, BellRing, Eye, ShieldBan, Smartphone } from "lucide-react";
 import { requireFeature } from "@/lib/auth";
 import {
   getBannedIpCount,
+  getBannedIps,
   getBellCount,
   getPushDeviceCount,
   getQuickNotificationTargets,
@@ -41,6 +42,7 @@ import {
   deleteNotification,
   deleteVisitor,
   setVisitorIpBlocked,
+  unbanIpById,
 } from "./actions";
 
 export const metadata = buildAdminPageMetadata("Pengunjung");
@@ -54,8 +56,10 @@ export default async function PengunjungPage({
   const { page, filter: rawFilter } = await searchParams;
   const filter = parseVisitorFilter(rawFilter);
 
+  const pageNumber = parsePageParam(page);
   const [
     visitorPage,
+    bannedPage,
     totalVisitors,
     bellCount,
     bannedCount,
@@ -63,7 +67,8 @@ export default async function PengunjungPage({
     notifications,
     quickTargets,
   ] = await Promise.all([
-    getVisitors(parsePageParam(page), filter),
+    filter === "banned" ? Promise.resolve(null) : getVisitors(pageNumber, filter),
+    filter === "banned" ? getBannedIps(pageNumber) : Promise.resolve(null),
     getTotalVisitorCount(),
     getBellCount(),
     getBannedIpCount(),
@@ -71,6 +76,14 @@ export default async function PengunjungPage({
     getSentNotifications(),
     getQuickNotificationTargets(),
   ]);
+  const activeTotal =
+    filter === "banned" ? (bannedPage?.total ?? 0) : (visitorPage?.total ?? 0);
+  const activePage =
+    filter === "banned" ? (bannedPage?.page ?? 1) : (visitorPage?.page ?? 1);
+  const activeTotalPages =
+    filter === "banned"
+      ? (bannedPage?.totalPages ?? 1)
+      : (visitorPage?.totalPages ?? 1);
 
   const vapidReady = Boolean(getVapidConfig());
   const plate = ADMIN_FEATURE_PRESENTATION.pengunjung.plate;
@@ -212,8 +225,8 @@ export default async function PengunjungPage({
         <section aria-labelledby="visitors-title" className="space-y-4">
           <SectionHeader
             id="visitors-title"
-            title="Daftar pengunjung"
-            count={visitorPage.total}
+            title={filter === "banned" ? "IP diblokir" : "Daftar pengunjung"}
+            count={activeTotal}
           />
 
           <AdminTabs
@@ -233,7 +246,54 @@ export default async function PengunjungPage({
             ]}
           />
 
-          {visitorPage.rows.length === 0 ? (
+          {filter === "banned" ? (
+            !bannedPage || bannedPage.rows.length === 0 ? (
+              <EmptyState
+                icon={<ShieldBan className="size-8" />}
+                title="Tidak ada IP yang diblokir"
+                description="IP yang diblokir dari menu Pengunjung, Pesan, Media, atau Komentar akan tampil di sini."
+              />
+            ) : (
+              <AdminList label="IP diblokir">
+                {bannedPage.rows.map((ban, index) => (
+                  <AdminRow
+                    key={ban.id}
+                    index={index}
+                    leading={
+                      <LeadingIcon
+                        icon={ShieldBan}
+                        className="bg-danger/12 text-danger"
+                      />
+                    }
+                    title={
+                      <span className="font-mono">{ban.ip_address}</span>
+                    }
+                    badges={<StatusBadge tone="danger">Diblokir</StatusBadge>}
+                    meta={
+                      <>
+                        Diblokir <RelativeTime iso={ban.created_at} />
+                        {ban.device ? ` · ${deviceLabel(ban.device)}` : ""}
+                        {ban.visit_count !== null
+                          ? ` · ${ban.visit_count}× kunjungan`
+                          : ""}
+                      </>
+                    }
+                    actions={
+                      <BanIpAction
+                        action={unbanIpById}
+                        id={ban.id}
+                        blocked
+                      />
+                    }
+                  >
+                    {ban.reason && (
+                      <p className="text-muted text-sm">{ban.reason}</p>
+                    )}
+                  </AdminRow>
+                ))}
+              </AdminList>
+            )
+          ) : !visitorPage || visitorPage.rows.length === 0 ? (
             <EmptyState
               icon={<Eye className="size-8" />}
               title={
@@ -303,8 +363,8 @@ export default async function PengunjungPage({
           )}
           <Pagination
             basePath={basePath}
-            current={visitorPage.page}
-            total={visitorPage.totalPages}
+            current={activePage}
+            total={activeTotalPages}
             query={filter === "all" ? {} : { filter }}
           />
         </section>

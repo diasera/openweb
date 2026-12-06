@@ -75,7 +75,7 @@ export async function getAdminDashboard(
   const canSeePush =
     features.includes("pengunjung") || features.includes("stats");
   const [stats, queue, messages, pushDevices] = await Promise.all([
-    getAdminStats(),
+    getAdminStats(features),
     features.includes("media") ? getModerationQueue() : Promise.resolve([]),
     features.includes("pesan") ? getRecentMessages() : Promise.resolve([]),
     canSeePush ? countPushSubscriptions() : Promise.resolve(0),

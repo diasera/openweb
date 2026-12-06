@@ -13,8 +13,8 @@ const constantsPath = join(root, "src/lib/constants.ts");
 const nextConfigPath = join(root, "next.config.ts");
 const proxyPath = join(root, "src/proxy.ts");
 const MEGABYTE = 1024 * 1024;
-/** Ruang Server Action untuk field selain gambar (lihat next.config.ts). */
-const SERVER_ACTION_EXTRA_BYTES = 10 * MEGABYTE;
+/** Batas maksimum body Server Action setelah seluruh gambar beralih ke direct signed upload. */
+const MAX_SERVER_ACTION_BODY_BYTES = 2 * MEGABYTE;
 
 async function typeScriptModuleUrl(path, dependencies = {}) {
   const source = await readFile(path, "utf8");
@@ -121,16 +121,15 @@ function uploadLimits(source) {
   };
 }
 
-/** Body Server Action cukup untuk gambar terbesar, tanpa ruang DoS berlebih. */
-function validateServerActionBodyLimit(source, limits) {
+/** Body Server Action tetap ramping (<= 2 MB) karena seluruh media & gambar pakai direct upload. */
+function validateServerActionBodyLimit(source) {
   const match = source.match(/bodySizeLimit:\s*["'](\d+)mb["']/i);
   assert(match, 'next.config.ts: bodySizeLimit harus berbentuk "<angka>mb".');
-  const expected = limits.image + SERVER_ACTION_EXTRA_BYTES;
-  assert.equal(
-    Number(match[1]) * MEGABYTE,
-    expected,
-    `next.config.ts: bodySizeLimit harus "${expected / MEGABYTE}mb" ` +
-      "(UPLOAD_LIMITS.imageMaxBytes + 10 MB).",
+  const bytes = Number(match[1]) * MEGABYTE;
+  assert(
+    bytes > 0 && bytes <= MAX_SERVER_ACTION_BODY_BYTES,
+    `next.config.ts: bodySizeLimit harus <= "${MAX_SERVER_ACTION_BODY_BYTES / MEGABYTE}mb" ` +
+      "(seluruh aset media & gambar admin memakai direct signed upload).",
   );
 }
 
@@ -487,7 +486,7 @@ const limits = uploadLimits(constantsSource);
 
 validateRegistry();
 validateSql(schema, "supabase/schema.sql", limits);
-validateServerActionBodyLimit(nextConfigSource, limits);
+validateServerActionBodyLimit(nextConfigSource);
 validateProxyPassesActionBodies(proxySource, nextConfigSource);
 validateResolutionFixtures();
 validateHeaderFixtures();

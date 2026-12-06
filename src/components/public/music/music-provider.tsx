@@ -28,24 +28,29 @@ import {
 import type { PublicMusicTrack } from "@/lib/music/types";
 
 type LibraryStatus = "idle" | "loading" | "ready" | "empty" | "error";
+export type MusicRepeatMode = "off" | "all" | "one";
 
 interface MusicContextValue {
   siteName: string;
   tracks: PublicMusicTrack[];
   currentTrack: PublicMusicTrack | null;
   currentIndex: number;
-  currentTime: number;
-  duration: number;
   enabled: boolean;
   expanded: boolean;
   queueOpen: boolean;
   isPlaying: boolean;
+  muted: boolean;
+  shuffle: boolean;
+  repeatMode: MusicRepeatMode;
   status: LibraryStatus;
   error: string | null;
   setEnabled: (value: boolean) => Promise<void>;
   openPlayer: () => Promise<void>;
   closePlayer: () => void;
   toggleQueue: () => void;
+  toggleMute: () => void;
+  toggleShuffle: () => void;
+  cycleRepeat: () => void;
   playTrackAt: (index: number) => Promise<void>;
   playTrackById: (trackId: string) => Promise<void>;
   togglePlayback: () => Promise<void>;
@@ -54,7 +59,16 @@ interface MusicContextValue {
   seek: (seconds: number) => void;
 }
 
+interface MusicPlaybackTimeValue {
+  currentTime: number;
+  duration: number;
+}
+
 const MusicContext = createContext<MusicContextValue | null>(null);
+const MusicPlaybackTimeContext = createContext<MusicPlaybackTimeValue>({
+  currentTime: 0,
+  duration: 0,
+});
 
 function clampIndex(index: number, length: number) {
   if (length === 0) return 0;
@@ -102,6 +116,9 @@ export function MusicProvider({
   const [expandedPath, setExpandedPath] = useState<string | null>(null);
   const [queueExpandedPath, setQueueExpandedPath] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<MusicRepeatMode>("all");
   const [status, setStatus] = useState<LibraryStatus>(
     initialTracks.length > 0 ? "ready" : "idle",
   );
@@ -355,9 +372,48 @@ export function MusicProvider({
     [currentTrack?.id, enabled, loadTracks, pathname, selectTrack, togglePlayback, tracks],
   );
 
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const nextMuted = !prev;
+      if (audioRef.current) audioRef.current.muted = nextMuted;
+      return nextMuted;
+    });
+  }, []);
+
+  const toggleShuffle = useCallback(() => {
+    setShuffle((prev) => !prev);
+  }, []);
+
+  const cycleRepeat = useCallback(() => {
+    setRepeatMode((prev) =>
+      prev === "all" ? "one" : prev === "one" ? "off" : "all",
+    );
+  }, []);
+
+  const pickNextIndex = useCallback(
+    (manualSkip: boolean): number | null => {
+      if (tracks.length === 0) return null;
+      if (!manualSkip && repeatMode === "one") return currentIndex;
+      if (shuffle && tracks.length > 1) {
+        let candidate = currentIndex;
+        while (candidate === currentIndex) {
+          candidate = Math.floor(Math.random() * tracks.length);
+        }
+        return candidate;
+      }
+      if (!manualSkip && repeatMode === "off" && currentIndex >= tracks.length - 1) {
+        return null;
+      }
+      return currentIndex + 1;
+    },
+    [currentIndex, repeatMode, shuffle, tracks.length],
+  );
+
   const next = useCallback(async () => {
-    await selectTrack(currentIndex + 1, isPlaying);
-  }, [currentIndex, isPlaying, selectTrack]);
+    const target = pickNextIndex(true);
+    if (target === null) return;
+    await selectTrack(target, isPlaying);
+  }, [isPlaying, pickNextIndex, selectTrack]);
 
   const previous = useCallback(async () => {
     const audio = audioRef.current;
@@ -466,18 +522,22 @@ export function MusicProvider({
       tracks,
       currentTrack,
       currentIndex,
-      currentTime,
-      duration,
       enabled,
       expanded,
       queueOpen,
       isPlaying,
+      muted,
+      shuffle,
+      repeatMode,
       status,
       error,
       setEnabled,
       openPlayer,
       closePlayer,
       toggleQueue,
+      toggleMute,
+      toggleShuffle,
+      cycleRepeat,
       playTrackAt,
       playTrackById,
       togglePlayback,
@@ -490,18 +550,22 @@ export function MusicProvider({
       tracks,
       currentTrack,
       currentIndex,
-      currentTime,
-      duration,
       enabled,
       expanded,
       queueOpen,
       isPlaying,
+      muted,
+      shuffle,
+      repeatMode,
       status,
       error,
       setEnabled,
       openPlayer,
       closePlayer,
       toggleQueue,
+      toggleMute,
+      toggleShuffle,
+      cycleRepeat,
       playTrackAt,
       playTrackById,
       togglePlayback,
@@ -511,9 +575,16 @@ export function MusicProvider({
     ],
   );
 
+  const playbackTime = useMemo<MusicPlaybackTimeValue>(
+    () => ({ currentTime, duration }),
+    [currentTime, duration],
+  );
+
   return (
     <MusicContext value={context}>
-      {children}
+      <MusicPlaybackTimeContext value={playbackTime}>
+        {children}
+      </MusicPlaybackTimeContext>
       <audio
         ref={audioRef}
         preload="metadata"
@@ -559,8 +630,21 @@ export function MusicProvider({
           setIsPlaying(false);
           persistMusicTime(event.currentTarget.currentTime);
         }}
+        muted={muted}
         onEnded={() => {
-          void selectTrack(currentIndex + 1, true).catch((reason: unknown) => {
+          const nextIdx = pickNextIndex(false);
+          if (nextIdx === null) {
+            setIsPlaying(false);
+            return;
+          }
+          if (repeatMode === "one" && audioRef.current) {
+            audioRef.current.currentTime = 0;
+            void playAudio(audioRef.current).catch((reason: unknown) => {
+              setError(reason instanceof Error ? reason.message : "Gagal mengulang lagu.");
+            });
+            return;
+          }
+          void selectTrack(nextIdx, true).catch((reason: unknown) => {
             setError(reason instanceof Error ? reason.message : "Lagu berikutnya gagal diputar.");
           });
         }}
@@ -574,4 +658,12 @@ export function useMusic() {
   const context = useContext(MusicContext);
   if (!context) throw new Error("useMusic harus dipakai di dalam MusicProvider.");
   return context;
+}
+
+/**
+ * Subscribe khusus waktu putar (~4×/detik). Hanya dipakai seek bar/timer
+ * agar komponen publik lain yang memakai useMusic() tidak ikut re-render.
+ */
+export function useMusicPlaybackTime() {
+  return useContext(MusicPlaybackTimeContext);
 }

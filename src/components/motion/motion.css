@@ -265,22 +265,6 @@ html:active-view-transition .route-motion {
   animation: motion-rise 560ms var(--motion-spring) backwards;
 }
 
-/* Entri transisi modern (@starting-style, Baseline 2026): elemen baru
- * bertransisi dari gaya awal saat pertama dirender — tanpa keyframes.
- * Browser tanpa dukungan menampilkan elemen langsung (aman). */
-.motion-enter {
-  transition:
-    opacity var(--motion-route) var(--motion-ease-out),
-    transform var(--motion-route) var(--motion-ease-out);
-}
-
-@starting-style {
-  .motion-enter {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-
 /* "4D": reveal 3D yang digerakkan posisi scroll (scroll-driven animation,
  * dijalankan compositor tanpa JS). Elemen berdiri dari posisi rebah saat
  * memasuki layar; tanpa dukungan, jatuh ke animasi waktu biasa. */
@@ -598,24 +582,25 @@ html:active-view-transition .route-motion {
   from {
     opacity: 0;
     transform: translate3d(0, 0.55em, 0);
-    filter: blur(10px);
+    clip-path: inset(0 0 100% 0);
   }
-  60% {
-    filter: blur(0);
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0 0 0 0);
   }
 }
 
-/* Masuk lembut satu blok (subjudul, badge, CTA) dengan blur ala visionOS. */
+/* Masuk lembut satu blok (subjudul, badge, CTA) murni di compositor. */
 .motion-blur-in {
-  animation: motion-blur-in 820ms var(--motion-spring) backwards;
+  animation: motion-blur-in 680ms var(--motion-spring) backwards;
   animation-delay: var(--blur-delay, 0ms);
 }
 
 @keyframes motion-blur-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.985);
-    filter: blur(8px);
+    transform: translate3d(0, 12px, 0) scale(0.985);
   }
 }
 
@@ -686,15 +671,15 @@ html:active-view-transition .route-motion {
   }
 }
 
-/* ---- Progres baca artikel (Scroll-Driven, 0 JS) --------------------------- */
+/* ---- Progres baca artikel (Scroll-Driven + fallback JS lintas browser) ---- */
 .motion-reading-progress {
-  display: none;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--reading-progress, 0));
 }
 
 @supports (animation-timeline: scroll()) {
   .motion-reading-progress {
-    display: block;
-    transform-origin: 0 50%;
+    transform: none;
     animation: motion-reading-scale linear both;
     animation-timeline: scroll(root block);
   }
@@ -751,8 +736,7 @@ html:active-view-transition .route-motion {
 @keyframes motion-digit-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -45%, 0);
-    filter: blur(3px);
+    transform: translate3d(0, -45%, 0) scale(0.94);
   }
 }
 
@@ -873,10 +857,21 @@ html:active-view-transition .route-motion {
 }
 
 /* ---- Kartu ID Digital Holografik 3D ---------------------------------------
- * Memakai --depth-px/--depth-py dari useDepthPointer agar foil pelangi
- * bergeser mengikuti sudut pointer tanpa listener tambahan. */
+ * Layer luar (.holo-card-tilt) mengurus tilt 3D via useDepthPointer (140ms),
+ * terpisah dari layer dalam (.holo-card-inner) yang mengurus flip 180deg (640ms)
+ * sehingga tilt tetap responsif pada sisi depan maupun belakang QR. */
 .holo-card-scene {
   perspective: 1200px;
+}
+
+.holo-card-tilt {
+  transform-style: preserve-3d;
+}
+
+/* Nonaktifkan glare pseudo generik [data-depth-tilt]::after agar tidak
+ * bertumpuk atau meratakan preserve-3d dengan lapisan .holo-foil khusus. */
+.holo-card-tilt::after {
+  display: none;
 }
 
 .holo-card-inner {
@@ -906,28 +901,30 @@ html:active-view-transition .route-motion {
   pointer-events: none;
   border-radius: inherit;
   mix-blend-mode: color-dodge;
-  opacity: 0.32;
+  opacity: 0.36;
   background:
     radial-gradient(
-      circle at calc(50% + var(--depth-px, 0) * 48%)
-        calc(50% + var(--depth-py, 0) * 48%),
-      rgb(255 255 255 / 0.55),
-      transparent 55%
+      circle at calc(50% + var(--depth-px, 0) * 52%)
+        calc(50% + var(--depth-py, 0) * 52%),
+      rgb(255 255 255 / 0.62),
+      transparent 48%
     ),
     linear-gradient(
-      calc(115deg + var(--depth-px, 0) * 28deg),
-      rgb(99 102 241 / 0) 15%,
-      rgb(56 189 248 / 0.42) 34%,
-      rgb(244 114 182 / 0.42) 50%,
-      rgb(250 204 21 / 0.36) 66%,
-      rgb(99 102 241 / 0) 85%
+      calc(112deg + var(--depth-px, 0) * 34deg + var(--depth-py, 0) * 14deg),
+      rgb(99 102 241 / 0) 10%,
+      rgb(56 189 248 / 0.46) 28%,
+      rgb(255 255 255 / 0.48) 44%,
+      rgb(244 114 182 / 0.46) 56%,
+      rgb(250 204 21 / 0.4) 72%,
+      rgb(52 211 153 / 0.32) 84%,
+      rgb(99 102 241 / 0) 94%
     );
   transition: opacity var(--motion-control) var(--motion-ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .holo-card-scene:hover .holo-foil {
-    opacity: 0.52;
+    opacity: 0.58;
   }
 }
 
@@ -977,6 +974,9 @@ html:active-view-transition .route-motion {
   .route-motion:not([data-motion="initial"]) {
     --route-x: 0px;
     --route-y: 0px;
+    --route-z: 0px;
+    --route-rx: 0deg;
+    --route-ry: 0deg;
     --route-scale: 1;
     animation: motion-route-enter 140ms ease-out backwards !important;
   }
@@ -1031,15 +1031,5 @@ html:active-view-transition .route-motion {
 
   :is(.motion-card, [data-depth-tilt]):is(:hover, :active) {
     transform: scale(var(--depth-scale)) !important;
-  }
-
-  .motion-enter {
-    transition: none !important;
-  }
-
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }

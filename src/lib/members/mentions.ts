@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { textMentionsMember } from "./name-match";
-import { isMissingRelationError } from "@/lib/database/errors";
+import { isMissingRelationError, isSchemaOutdatedError } from "@/lib/database/errors";
 import type { MediaRow, MemberMentionRow } from "@/lib/types/database";
 import { blogMentionValues, mediaMentionValues } from "./mention-values";
 
@@ -155,48 +155,75 @@ export async function syncMediaMentions(
   await syncMemberMentions({ mediaId }, mediaMentionValues(media));
 }
 
-/** Nama anggota baru/diubah perlu dicocokkan kembali dengan konten lama. */
+const REBUILD_BATCH_SIZE = 500;
+
+/** Nama anggota baru/diubah perlu dicocokkan kembali dengan konten lama secara berhalaman. */
 export async function rebuildMentionsForMember(
   memberId: string,
   memberName: string,
 ): Promise<void> {
   const sb = createAdminSupabase();
-  const [mediaResult, blogResult] = await Promise.all([
-    sb
+  const rows: MentionWriteRow[] = [];
+
+  for (let offset = 0; ; offset += REBUILD_BATCH_SIZE) {
+    const { data, error } = await sb
       .from("media")
       .select("id, title, category, caption, uploader_name")
-      .eq("source", "admin"),
-    sb
-      .from("blog_posts")
-      .select("id, title, excerpt, category, tags, author_name, content_html"),
-  ]);
-  if (mediaResult.error || blogResult.error) {
-    console.error(
-      "[member-mentions:rebuild-read]",
-      mediaResult.error?.message ?? blogResult.error?.message,
-    );
-    return;
+      .eq("source", "admin")
+      .order("id", { ascending: true })
+      .range(offset, offset + REBUILD_BATCH_SIZE - 1);
+    if (error) {
+      console.error("[member-mentions:rebuild-media]", error.message);
+      return;
+    }
+    const batch = data ?? [];
+    for (const media of batch) {
+      if (textMentionsMember(memberName, mediaMentionValues(media))) {
+        rows.push({ member_id: memberId, media_id: media.id, blog_post_id: null });
+      }
+    }
+    if (batch.length < REBUILD_BATCH_SIZE) break;
   }
-  const rows = [
-    ...(mediaResult.data ?? [])
-      .filter((media) =>
-        textMentionsMember(memberName, mediaMentionValues(media)),
+
+  let useContentText = true;
+  for (let offset = 0; ; offset += REBUILD_BATCH_SIZE) {
+    const query = sb
+      .from("blog_posts")
+      .select(
+        useContentText
+          ? "id, title, excerpt, category, tags, author_name, content_text"
+          : "id, title, excerpt, category, tags, author_name, content_html",
       )
-      .map((media) => ({
-        member_id: memberId,
-        media_id: media.id,
-        blog_post_id: null,
-      })),
-    ...(blogResult.data ?? [])
-      .filter((post) =>
-        textMentionsMember(memberName, blogMentionValues(post)),
-      )
-      .map((post) => ({
-        member_id: memberId,
-        media_id: null,
-        blog_post_id: post.id,
-      })),
-  ];
+      .order("id", { ascending: true })
+      .range(offset, offset + REBUILD_BATCH_SIZE - 1);
+    const result = await query;
+    if (result.error && useContentText && isSchemaOutdatedError(result.error)) {
+      useContentText = false;
+      offset -= REBUILD_BATCH_SIZE;
+      continue;
+    }
+    if (result.error) {
+      console.error("[member-mentions:rebuild-blog]", result.error.message);
+      return;
+    }
+    const batch = (result.data ?? []) as unknown as Array<{
+      id: string;
+      title: string;
+      excerpt: string | null;
+      category: string | null;
+      tags: string[] | null;
+      author_name: string | null;
+      content_text?: string | null;
+      content_html?: string | null;
+    }>;
+    for (const post of batch) {
+      if (textMentionsMember(memberName, blogMentionValues(post))) {
+        rows.push({ member_id: memberId, media_id: null, blog_post_id: post.id });
+      }
+    }
+    if (batch.length < REBUILD_BATCH_SIZE) break;
+  }
+
   await replaceMemberMentions(
     sb,
     { column: "member_id", id: memberId },

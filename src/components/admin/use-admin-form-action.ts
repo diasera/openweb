@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAdminAction } from "./use-admin-action";
 import type { ActionResult } from "@/lib/action-result";
 import { hasPreparingImageDraft } from "@/lib/hooks/use-image-draft";
+import { prepareFormManagedImageTickets } from "@/lib/uploads/form-images";
 
 const DEFAULT_PREPARING_MESSAGE = "Tunggu sampai gambar selesai disiapkan.";
 
@@ -64,16 +65,31 @@ export function useAdminFormAction({
     }
 
     onStart?.();
-    run(() => action(formData), {
-      successMessage,
-      successDescription,
-      errorMessage: requestErrorMessage,
-      onError,
-      onSuccess: () => {
-        onSuccess?.(form);
-        router.refresh();
+    run(
+      async () => {
+        try {
+          await prepareFormManagedImageTickets(form, formData);
+        } catch (error) {
+          return {
+            error:
+              error instanceof Error
+                ? error.message
+                : "Gagal mengunggah gambar.",
+          };
+        }
+        return action(formData);
       },
-    });
+      {
+        successMessage,
+        successDescription,
+        errorMessage: requestErrorMessage,
+        onError,
+        onSuccess: () => {
+          onSuccess?.(form);
+          router.refresh();
+        },
+      },
+    );
   }
 
   return { onSubmit, pending };

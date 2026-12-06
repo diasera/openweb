@@ -37,8 +37,8 @@ export function composeMediaSlides(
 ): MediaSlide[] {
   return [
     coverSlide(media),
-    ...[...slides]
-      .sort((a, b) => a.position - b.position)
+    ...slides
+      .toSorted((a, b) => a.position - b.position)
       .map((slide) => coverSlide(slide)),
   ];
 }

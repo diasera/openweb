@@ -13,6 +13,7 @@ import { MentionedMembers } from "@/components/public/mentioned-members";
 import { PostRow } from "@/components/public/post-row";
 import { ReactionBar } from "@/components/public/reaction-bar";
 import { ShareButton, SaveButton } from "@/components/public/share-save";
+import { StoryShareButton } from "@/components/public/story-share-button";
 import { getMentionedMembersForPost } from "@/lib/members/activity";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
@@ -116,6 +117,20 @@ export default async function ArticlePage({
         backHref: "/blog",
         right: (
           <>
+            <StoryShareButton
+              variant="icon"
+              spec={{
+                kind: "blog",
+                siteName: settings.site_name,
+                title: post.title,
+                excerpt: post.excerpt,
+                category: post.category,
+                author: post.author_name,
+                readingMinutes: post.reading_minutes ?? readingTime(post.content_html),
+                coverUrl: post.cover_image_url,
+                filename: `artikel-${post.slug.slice(0, 32)}`,
+              }}
+            />
             <ShareButton title={post.title} />
             <SaveButton kind="post" itemId={post.id} />
           </>

@@ -116,6 +116,7 @@ export function GaleriBrowser({
 
       {filtered.length === 0 ? (
         <EmptyState
+          illustration={q.trim() ? "search" : "gallery"}
           icon={<ImageIcon className="h-8 w-8" />}
           title="Tidak ada media yang cocok"
           description="Coba ubah kata kunci pencarian atau setel ulang filter bentuk."

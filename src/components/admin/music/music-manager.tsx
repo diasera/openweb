@@ -49,6 +49,11 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const pendingUploadRef = useRef<{
+    fileKey: string;
+    ticket: string;
+    durationSeconds: number | null;
+  } | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -67,25 +72,52 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
       return;
     }
 
+    const fileKey = `${file.name}:${file.size}:${file.lastModified}`;
+    const nextSortOrder =
+      tracks.reduce((max, item) => Math.max(max, item.sort_order), -1) + 1;
+
     setUploading(true);
-    setProgress(0);
+    setProgress(pendingUploadRef.current?.fileKey === fileKey ? 100 : 0);
     try {
-      const prepared = await prepareAudioFile(file);
-      const [signed, metadata] = await Promise.all([
-        requestSignedUpload("music", prepared.file),
-        probePlayableMedia(prepared.file, "audio"),
-      ]);
-      await uploadFileDirectly(prepared.file, signed, ({ percentage }) => setProgress(percentage));
+      let cached =
+        pendingUploadRef.current?.fileKey === fileKey
+          ? pendingUploadRef.current
+          : null;
+      if (!cached) {
+        const prepared = await prepareAudioFile(file);
+        const [signed, metadata] = await Promise.all([
+          requestSignedUpload("music", prepared.file),
+          probePlayableMedia(prepared.file, "audio"),
+        ]);
+        await uploadFileDirectly(prepared.file, signed, ({ percentage }) =>
+          setProgress(percentage),
+        );
+        cached = {
+          fileKey,
+          ticket: signed.ticket,
+          durationSeconds:
+            metadata.duration === null ? null : Math.round(metadata.duration),
+        };
+        pendingUploadRef.current = cached;
+      }
+
       const error = getActionError(
         await finalizeMusicUpload({
-          ticket: signed.ticket,
+          ticket: cached.ticket,
           title,
           artist: form.get("artist")?.toString().trim() ?? "",
-          durationSeconds: metadata.duration === null ? null : Math.round(metadata.duration),
-          sortOrder: tracks.length,
+          durationSeconds: cached.durationSeconds,
+          sortOrder: nextSortOrder,
         }),
       );
-      if (error) throw new Error(error);
+      if (error) {
+        // Jika tiket ditolak permanen, bersihkan cache agar percobaan berikutnya menandatangani ulang.
+        if (/tidak valid|kedaluwarsa|sudah digunakan|format/i.test(error)) {
+          pendingUploadRef.current = null;
+        }
+        throw new Error(error);
+      }
+      pendingUploadRef.current = null;
       toast.success("Lagu ditambahkan ke playlist.");
       formRef.current?.reset();
       setFileName(null);
@@ -133,6 +165,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
               className="sr-only"
               onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
+                pendingUploadRef.current = null;
                 setFileName(file?.name ?? null);
                 if (file && titleRef.current && !titleRef.current.value.trim()) {
                   titleRef.current.value = titleFromFile(file);

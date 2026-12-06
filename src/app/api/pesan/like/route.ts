@@ -61,7 +61,14 @@ export async function POST(req: Request) {
   }
   if (result.newly_liked) {
     revalidatePath("/pesan");
-    revalidatePath("/");
+    const { data: message } = await createAdminSupabase()
+      .from("messages")
+      .select("is_pinned")
+      .eq("id", parsed.data.id)
+      .maybeSingle();
+    if (message?.is_pinned) {
+      revalidatePath("/");
+    }
   }
   return NextResponse.json({ likes: result.total_likes });
 }

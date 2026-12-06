@@ -1,5 +1,10 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import {
+  isManagedImageKind,
+  MANAGED_IMAGE_KINDS,
+  MANAGED_IMAGE_SPECS,
+} from "@/lib/assets/managed-image-specs";
 import { getCurrentAdmin, canAccess } from "@/lib/auth";
 import { invalidJsonResponse, rateLimitResponse } from "@/lib/api/responses";
 import {
@@ -17,8 +22,10 @@ import {
   requestRateLimitIdentity,
 } from "@/lib/security/rate-limit";
 
+const UPLOAD_KINDS = ["media", "music", ...MANAGED_IMAGE_KINDS] as const;
+
 const schema = z.object({
-  kind: z.enum(["media", "music"]),
+  kind: z.enum(UPLOAD_KINDS),
   name: z.string().trim().min(1).max(255),
   type: z.string().trim().min(1).max(100),
   size: z.number().int().positive(),
@@ -47,6 +54,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
     }
     source = "admin";
+  } else if (isManagedImageKind(parsed.data.kind)) {
+    const spec = MANAGED_IMAGE_SPECS[parsed.data.kind];
+    if (!admin || !canAccess(admin, spec.feature)) {
+      return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
+    }
+    source = "admin";
   } else if (admin && canAccess(admin, "media")) {
     source = "admin";
   } else {
@@ -66,9 +79,15 @@ export async function POST(request: Request) {
     if (!limited.ok || !limited.allowed) return rateLimitResponse(limited);
   }
 
-  const folder =
-    parsed.data.kind === "music" ? "tracks" : source === "admin" ? "admin" : "public";
-  const path = `${folder}/${crypto.randomUUID()}.${policy.extension}`;
+  let path: string;
+  if (isManagedImageKind(parsed.data.kind)) {
+    const spec = MANAGED_IMAGE_SPECS[parsed.data.kind];
+    path = `${spec.prefix}${crypto.randomUUID()}.${policy.extension}`;
+  } else {
+    const folder =
+      parsed.data.kind === "music" ? "tracks" : source === "admin" ? "admin" : "public";
+    path = `${folder}/${crypto.randomUUID()}.${policy.extension}`;
+  }
   const sb = createAdminSupabase();
   const { data, error } = await sb.storage
     .from(policy.bucket)

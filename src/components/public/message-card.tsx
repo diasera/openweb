@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Music2, Pause, Play } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { useToast } from "@/components/ui/toast";
@@ -53,7 +53,7 @@ export function MessageCard({ message }: { message: PublicMessage }) {
         {parsed.text}
       </p>
 
-      {attachedTrack && (
+      {attachedTrack ? (
         <button
           type="button"
           onClick={handlePlaySongfess}
@@ -86,7 +86,12 @@ export function MessageCard({ message }: { message: PublicMessage }) {
             />
           )}
         </button>
-      )}
+      ) : parsed.trackId ? (
+        <p className="border-foreground/10 bg-surface/50 text-muted mt-2.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium">
+          <Music2 className="size-3 shrink-0" aria-hidden="true" />
+          Lagu Songfess sudah tidak tersedia di playlist
+        </p>
+      ) : null}
 
       <div className="text-muted mt-2.5 flex items-center justify-between gap-2 text-caption2">
         <RelativeTime iso={message.created_at} />

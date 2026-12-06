@@ -22,6 +22,8 @@ export async function GET() {
       content_text: entry.summary ?? entry.title,
       ...(entry.summary ? { summary: entry.summary } : {}),
       date_published: entry.publishedAt,
+      ...(entry.coverImageUrl ? { image: entry.coverImageUrl } : {}),
+      ...(entry.authorName ? { authors: [{ name: entry.authorName }] } : {}),
       ...(entry.category ? { tags: [entry.category] } : {}),
     })),
   };

@@ -5,6 +5,8 @@ import { encodeQrMatrix } from "@/lib/qr";
 const STORY_WIDTH = 1080;
 const STORY_HEIGHT = 1920;
 
+export type StoryCardTheme = "dark" | "light";
+
 export type StoryCardSpec =
   | {
       kind: "quote";
@@ -12,6 +14,7 @@ export type StoryCardSpec =
       text: string;
       dateLabel?: string;
       songLabel?: string | null;
+      theme?: StoryCardTheme;
       filename?: string;
     }
   | {
@@ -24,6 +27,7 @@ export type StoryCardSpec =
       joinedLabel?: string | null;
       photoUrl?: string | null;
       qrUrl?: string | null;
+      theme?: StoryCardTheme;
       filename?: string;
     }
   | {
@@ -35,6 +39,7 @@ export type StoryCardSpec =
       dateLabel?: string | null;
       category?: string | null;
       imageUrl?: string | null;
+      theme?: StoryCardTheme;
       filename?: string;
     }
   | {
@@ -44,6 +49,31 @@ export type StoryCardSpec =
       headline: string;
       stats: ReadonlyArray<{ label: string; value: string }>;
       highlight?: string | null;
+      theme?: StoryCardTheme;
+      filename?: string;
+    }
+  | {
+      kind: "event";
+      siteName: string;
+      title: string;
+      scheduleLabel: string;
+      location?: string | null;
+      description?: string | null;
+      qrUrl?: string | null;
+      theme?: StoryCardTheme;
+      filename?: string;
+    }
+  | {
+      kind: "blog";
+      siteName: string;
+      title: string;
+      excerpt?: string | null;
+      category?: string | null;
+      author?: string | null;
+      readingMinutes?: number | null;
+      coverUrl?: string | null;
+      qrUrl?: string | null;
+      theme?: StoryCardTheme;
       filename?: string;
     };
 
@@ -133,9 +163,9 @@ function drawQrBadge(
         ? `${window.location.origin}${url}`
         : url;
     const matrix = encodeQrMatrix(resolved);
-    const pad = 12;
-    const inner = boxSize - pad * 2;
-    const cell = inner / matrix.size;
+    // Quiet zone minimal 4 modul (standar ISO/IEC 18004) agar pemindai kamera instan.
+    const cell = boxSize / (matrix.size + 8);
+    const pad = cell * 4;
 
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
@@ -667,12 +697,176 @@ async function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
+function paintEventCard(
+  ctx: CanvasRenderingContext2D,
+  spec: Extract<StoryCardSpec, { kind: "event" }>,
+  primary: RgbTuple,
+  accent: RgbTuple,
+) {
+  paintBackdrop(ctx, primary, accent);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText("AGENDA KOMUNITAS", STORY_WIDTH / 2, 210);
+  ctx.restore();
+
+  const cardX = 88;
+  const cardY = 300;
+  const cardW = STORY_WIDTH - 176;
+  const cardH = 1200;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(18, 18, 24, 0.76)";
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 56);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = rgba(primary, 0.92);
+  ctx.beginPath();
+  ctx.roundRect(cardX + 64, cardY + 72, cardW - 128, 76, 38);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText(spec.scheduleLabel.slice(0, 44), STORY_WIDTH / 2, cardY + 120);
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = '800 62px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = "left";
+  const titleLines = wrapLines(ctx, spec.title, cardW - 128, 3);
+  let cursorY = cardY + 246;
+  for (const line of titleLines) {
+    ctx.fillText(line, cardX + 64, cursorY);
+    cursorY += 78;
+  }
+
+  cursorY += 26;
+  if (spec.location) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+    ctx.font = '600 32px "Plus Jakarta Sans", system-ui, sans-serif';
+    for (const line of wrapLines(ctx, `Lokasi: ${spec.location}`, cardW - 128, 2)) {
+      ctx.fillText(line, cardX + 64, cursorY);
+      cursorY += 46;
+    }
+    cursorY += 24;
+  }
+
+  if (spec.description) {
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.font = '500 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    for (const line of wrapLines(ctx, spec.description, cardW - 128, 4)) {
+      ctx.fillText(line, cardX + 64, cursorY);
+      cursorY += 42;
+    }
+  }
+  ctx.restore();
+
+  if (spec.qrUrl) {
+    drawQrBadge(ctx, spec.qrUrl, STORY_WIDTH - 340, cardY + cardH - 252, 196);
+  }
+  paintFooterBrand(ctx, spec.siteName, primary);
+}
+
+function paintBlogCard(
+  ctx: CanvasRenderingContext2D,
+  spec: Extract<StoryCardSpec, { kind: "blog" }>,
+  primary: RgbTuple,
+  accent: RgbTuple,
+  coverImg: HTMLImageElement | null,
+) {
+  paintBackdrop(ctx, primary, accent);
+
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = "center";
+  ctx.fillText((spec.category ?? "ARTIKEL KOMUNITAS").toUpperCase(), STORY_WIDTH / 2, 200);
+  ctx.restore();
+
+  const cardX = 84;
+  const cardY = 270;
+  const cardW = STORY_WIDTH - 168;
+  const cardH = 1250;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(18, 18, 24, 0.78)";
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 56);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  const imgH = 490;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(cardX + 36, cardY + 36, cardW - 72, imgH, 40);
+  ctx.clip();
+  if (coverImg) {
+    drawCoverImage(ctx, coverImg, cardX + 36, cardY + 36, cardW - 72, imgH);
+  } else {
+    const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + imgH);
+    grad.addColorStop(0, rgba(primary, 0.85));
+    grad.addColorStop(1, rgba(accent, 0.72));
+    ctx.fillStyle = grad;
+    ctx.fillRect(cardX + 36, cardY + 36, cardW - 72, imgH);
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = '800 54px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = "left";
+  let cursorY = cardY + imgH + 118;
+  for (const line of wrapLines(ctx, spec.title, cardW - 112, 3)) {
+    ctx.fillText(line, cardX + 56, cursorY);
+    cursorY += 68;
+  }
+
+  if (spec.excerpt) {
+    cursorY += 20;
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.font = '500 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    for (const line of wrapLines(ctx, spec.excerpt, cardW - 112, 3)) {
+      ctx.fillText(line, cardX + 56, cursorY);
+      cursorY += 42;
+    }
+  }
+
+  const meta = [
+    spec.author || "Redaksi",
+    spec.readingMinutes ? `${spec.readingMinutes} menit baca` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  ctx.fillStyle = "rgba(255, 255, 255, 0.68)";
+  ctx.font = '600 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(meta, cardX + 56, cardY + cardH - 58);
+  ctx.restore();
+
+  if (spec.qrUrl) {
+    drawQrBadge(ctx, spec.qrUrl, cardX + cardW - 236, cardY + cardH - 228, 184);
+  }
+  paintFooterBrand(ctx, spec.siteName, primary);
+}
+
 /**
  * Merender kartu Story 9:16 (1080×1920 PNG) di sisi klien memakai warna tema aktif.
- * Jika gambar remote terkena CORS/tainted canvas, otomatis merender ulang dengan
- * fallback gradien/inisial agar ekspor tidak pernah gagal.
+ * Menunggu font web (`document.fonts.ready`) sebelum menggambar, dan otomatis
+ * fallback bila gambar remote terkena CORS agar ekspor tidak pernah gagal.
  */
 export async function renderStoryCardBlob(spec: StoryCardSpec): Promise<Blob> {
+  await document.fonts?.ready;
   const primary = readThemeRgbVar("--primary", { r: 230, g: 0, b: 35 });
   const accent = readThemeRgbVar("--accent", primary);
 
@@ -691,8 +885,22 @@ export async function renderStoryCardBlob(spec: StoryCardSpec): Promise<Blob> {
     } else if (spec.kind === "pin") {
       const photoImg = allowRemoteImage ? await loadCorsImage(spec.imageUrl) : null;
       paintPinCard(ctx, spec, primary, accent, photoImg);
+    } else if (spec.kind === "event") {
+      paintEventCard(ctx, spec, primary, accent);
+    } else if (spec.kind === "blog") {
+      const coverImg = allowRemoteImage ? await loadCorsImage(spec.coverUrl) : null;
+      paintBlogCard(ctx, spec, primary, accent, coverImg);
     } else {
       paintWrappedCard(ctx, spec, primary, accent);
+    }
+
+    // Mode terang opsional: lembutkan kontras gelap menjadi kartu editorial terang.
+    if (spec.theme === "light") {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+      ctx.restore();
     }
 
     return canvasToPngBlob(canvas);
@@ -703,6 +911,24 @@ export async function renderStoryCardBlob(spec: StoryCardSpec): Promise<Blob> {
   } catch {
     return renderAttempt(false);
   }
+}
+
+/** Unduh langsung berkas PNG resolusi tinggi (mis. Kartu ID Digital PNG). */
+export async function downloadStoryCardPng(spec: StoryCardSpec): Promise<string> {
+  const blob = await renderStoryCardBlob(spec);
+  const filename = safeStoryFilename(spec.filename);
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
+  }
+  return filename;
 }
 
 function safeStoryFilename(raw?: string): string {

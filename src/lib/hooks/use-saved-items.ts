@@ -168,3 +168,57 @@ export function buildSavedExportJson(items: readonly SavedItem[]): string {
     2,
   );
 }
+
+/**
+ * Impor koleksi dari file JSON cadangan (gabung dengan koleksi lokal saat ini,
+ * divalidasi ketat dan dibatasi SAVED_ITEM_LIMITS.maxItems).
+ */
+export function importSavedFromJson(raw: string): { added: number; total: number } {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error("Berkas JSON tidak valid atau rusak.");
+  }
+  const source = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === "object" && Array.isArray((parsed as { items?: unknown }).items)
+      ? (parsed as { items: unknown[] }).items
+      : null;
+  if (!source) {
+    throw new Error("Format cadangan tidak dikenali. Pilih berkas hasil Ekspor JSON.");
+  }
+
+  const current = snapshot();
+  const seen = new Set(current.map((item) => `${item.kind}:${item.id}`));
+  const incoming: SavedItem[] = [];
+
+  for (const entry of source) {
+    if (!entry || typeof entry !== "object") continue;
+    const record = entry as { kind?: unknown; id?: unknown; savedAt?: unknown };
+    if (record.kind !== "pin" && record.kind !== "post") continue;
+    if (typeof record.id !== "string" || !record.id.trim() || record.id.length > 64) continue;
+    const key = `${record.kind}:${record.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const parsedTime =
+      typeof record.savedAt === "number"
+        ? record.savedAt
+        : typeof record.savedAt === "string"
+          ? Date.parse(record.savedAt)
+          : Date.now();
+    incoming.push({
+      kind: record.kind,
+      id: record.id,
+      savedAt: Number.isFinite(parsedTime) ? parsedTime : Date.now(),
+    });
+  }
+
+  if (incoming.length === 0) {
+    return { added: 0, total: current.length };
+  }
+
+  const merged = [...incoming, ...current].slice(0, SAVED_ITEM_LIMITS.maxItems);
+  commit(merged);
+  return { added: incoming.length, total: merged.length };
+}

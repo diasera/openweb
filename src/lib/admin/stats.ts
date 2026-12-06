@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import type { AdminFeature } from "@/lib/constants";
 
 /** Ringkasan angka untuk halaman Ringkasan profil admin. */
 export interface AdminStats {
@@ -17,15 +18,33 @@ export interface AdminStats {
 }
 
 /** Ambil count dari sebuah query builder head:true (DRY untuk semua statistik). */
-async function cnt(q: PromiseLike<{ count: number | null }>): Promise<number> {
+export async function countHead(
+  q: PromiseLike<{ count: number | null }>,
+): Promise<number> {
   return (await q).count ?? 0;
 }
 
-const HEAD = { count: "exact" as const, head: true };
+export const HEAD_COUNT = { count: "exact" as const, head: true };
 
-export async function getAdminStats(): Promise<AdminStats> {
+/**
+ * Baca statistik dasbor sesuai hak fitur admin. Admin tanpa izin suatu fitur
+ * tidak mengeksekusi query maupun menerima angka fitur tersebut.
+ */
+export async function getAdminStats(
+  features?: readonly AdminFeature[],
+): Promise<AdminStats> {
   const sb = createAdminSupabase();
   const nowIso = new Date().toISOString();
+  const allowed = (feature: AdminFeature) =>
+    !features || features.includes("stats") || features.includes(feature);
+  const zero = Promise.resolve(0);
+
+  const canMedia = allowed("media");
+  const canMembers = allowed("anggota");
+  const canMessages = allowed("pesan");
+  const canVisitors = allowed("pengunjung");
+  const canBlog = allowed("blog");
+  const canAgenda = allowed("agenda");
 
   const [
     mediaPending,
@@ -40,27 +59,33 @@ export async function getAdminStats(): Promise<AdminStats> {
     postsTotal,
     eventsUpcoming,
   ] = await Promise.all([
-    cnt(sb.from("media").select("id", HEAD).eq("status", "pending")),
-    cnt(sb.from("media").select("id", HEAD).eq("status", "approved")),
-    cnt(sb.from("media").select("id", HEAD)),
-    cnt(sb.from("members").select("id", HEAD)),
-    cnt(sb.from("messages").select("id", HEAD).eq("is_read", false)),
-    cnt(sb.from("messages").select("id", HEAD)),
-    cnt(sb.from("visitors").select("id", HEAD)),
-    cnt(
-      sb
-        .from("visitors")
-        .select("id", HEAD)
-        .eq("notifications_enabled", true),
-    ),
-    cnt(
-      sb
-        .from("blog_posts")
-        .select("id", HEAD)
-        .eq("status", "published"),
-    ),
-    cnt(sb.from("blog_posts").select("id", HEAD)),
-    cnt(sb.from("events").select("id", HEAD).gte("starts_at", nowIso)),
+    canMedia ? countHead(sb.from("media").select("id", HEAD_COUNT).eq("status", "pending")) : zero,
+    canMedia ? countHead(sb.from("media").select("id", HEAD_COUNT).eq("status", "approved")) : zero,
+    canMedia ? countHead(sb.from("media").select("id", HEAD_COUNT)) : zero,
+    canMembers ? countHead(sb.from("members").select("id", HEAD_COUNT)) : zero,
+    canMessages ? countHead(sb.from("messages").select("id", HEAD_COUNT).eq("is_read", false)) : zero,
+    canMessages ? countHead(sb.from("messages").select("id", HEAD_COUNT)) : zero,
+    canVisitors ? countHead(sb.from("visitors").select("id", HEAD_COUNT)) : zero,
+    canVisitors
+      ? countHead(
+          sb
+            .from("visitors")
+            .select("id", HEAD_COUNT)
+            .eq("notifications_enabled", true),
+        )
+      : zero,
+    canBlog
+      ? countHead(
+          sb
+            .from("blog_posts")
+            .select("id", HEAD_COUNT)
+            .eq("status", "published"),
+        )
+      : zero,
+    canBlog ? countHead(sb.from("blog_posts").select("id", HEAD_COUNT)) : zero,
+    canAgenda
+      ? countHead(sb.from("events").select("id", HEAD_COUNT).gte("starts_at", nowIso))
+      : zero,
   ]);
 
   return {

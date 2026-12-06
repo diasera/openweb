@@ -338,7 +338,7 @@ export function IdentitySection({
                 <label
                   key={preset.id}
                   className={cn(
-                    "motion-pressable relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-colors",
+                    "motion-pressable relative flex cursor-pointer flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-readable",
                     selected
                       ? "border-primary/55 bg-primary/6"
                       : "border-border hover:bg-surface-2/55",

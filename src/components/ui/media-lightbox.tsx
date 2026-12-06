@@ -1,40 +1,43 @@
 "use client";
 
 import Image from "next/image";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  ChevronLeft,
-  ChevronRight,
-  Minus,
-  Plus,
-  X,
-} from "lucide-react";
-import {
+  useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
 } from "react";
-import { createPortal } from "react-dom";
-import { useMotionPresence } from "@/components/motion";
-import { useDialogFocusTrap } from "@/lib/hooks/use-dialog-focus-trap";
+import {
+  AnimatePresence,
+  animate,
+  useMotionValue,
+  useTransform,
+} from "motion/react";
+import * as m from "motion/react-m";
+import {
+  SPRING_SHEET,
+  SPRING_SNAPPY,
+  TWEEN_FAST,
+  projectMomentum,
+} from "@/components/motion";
 import type { MediaSlide } from "@/lib/media/slides";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
+import { LightboxFooter, LightboxHeader } from "./media-lightbox-toolbar";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.4;
 const DOUBLE_TAP_MS = 300;
 const TAP_SLOP_PX = 10;
-const DISMISS_DISTANCE_PX = 100;
-const DISMISS_FLICK_PX = 36;
-const DISMISS_VELOCITY = 0.55;
-const SWIPE_SLIDE_PX = 52;
-
-const subscribeToClient = () => () => {};
+const DISMISS_DISTANCE_PX = 105;
+const DISMISS_PROJECTED_PX = 140;
+const SWIPE_SLIDE_PX = 56;
+const SLIDESHOW_MS = 4500;
 
 const SUPABASE_HOST = (() => {
   const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
@@ -67,13 +70,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-interface TransformState {
-  slideId: string;
-  scale: number;
-  tx: number;
-  ty: number;
-}
-
 interface Point {
   x: number;
   y: number;
@@ -83,8 +79,10 @@ interface SingleGesture {
   pointerId: number;
   startX: number;
   startY: number;
+  lastX: number;
   lastY: number;
   lastTime: number;
+  velocityX: number;
   velocityY: number;
   baseTx: number;
   baseTy: number;
@@ -108,13 +106,15 @@ export interface MediaLightboxProps {
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
   unoptimized?: boolean;
+  /** Tautan opsional ke halaman detail media (mis. /pin/[id] di koleksi tersimpan). */
+  getSlideHref?: (slide: MediaSlide) => string | undefined;
 }
 
 /**
- * Pusat Theater Lightbox layar penuh untuk foto pin galeri, carousel multi-slide,
- * sampul blog, dan gambar di dalam artikel. Mendukung pendaran warna ambient
- * dinamis, pinch-to-zoom, ketuk dua kali 2.4x, geser saat diperbesar, serta
- * usap ke bawah untuk menutup.
+ * Pusat Theater Lightbox layar penuh berbasis native `<dialog>` top-layer +
+ * Motion v15 `useMotionValue` 120Hz (pinch-to-zoom, pan, swipe horizontal
+ * real-time, drag-to-dismiss dengan momentum, non-passive wheel zoom,
+ * thumbnail strip, dan mode Auto-Play Slideshow).
  */
 export function MediaLightbox({
   open,
@@ -124,55 +124,41 @@ export function MediaLightbox({
   initialIndex = 0,
   onIndexChange,
   unoptimized = false,
+  getSlideHref,
 }: MediaLightboxProps) {
-  const isClient = useSyncExternalStore(
-    subscribeToClient,
-    () => true,
-    () => false,
-  );
-  const { active, finishExit, present } = useMotionPresence(open, 280);
-
-  if (!isClient || !present || slides.length === 0) return null;
-
-  return createPortal(
-    <LightboxViewport
-      open={open}
-      active={active}
-      present={present}
-      finishExit={finishExit}
-      onClose={onClose}
-      slides={slides}
-      label={label}
-      initialIndex={initialIndex}
-      onIndexChange={onIndexChange}
-      unoptimized={unoptimized}
-    />,
-    document.body,
+  return (
+    <AnimatePresence>
+      {open && slides.length > 0 && (
+        <LightboxViewport
+          key="lightbox-viewport"
+          onClose={onClose}
+          slides={slides}
+          label={label}
+          initialIndex={initialIndex}
+          onIndexChange={onIndexChange}
+          unoptimized={unoptimized}
+          getSlideHref={getSlideHref}
+        />
+      )}
+    </AnimatePresence>
   );
 }
 
 function LightboxViewport({
-  open,
-  active,
-  present,
-  finishExit,
   onClose,
   slides,
   label,
   initialIndex,
   onIndexChange,
   unoptimized,
-}: Required<Pick<MediaLightboxProps, "open" | "onClose" | "slides" | "label" | "unoptimized">> & {
-  active: boolean;
-  present: boolean;
-  finishExit: () => void;
+  getSlideHref,
+}: Required<Pick<MediaLightboxProps, "onClose" | "slides" | "label" | "unoptimized">> & {
   initialIndex: number;
   onIndexChange?: (index: number) => void;
+  getSlideHref?: (slide: MediaSlide) => string | undefined;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const mediaWrapRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef<Map<number, Point>>(new Map());
   const singleRef = useRef<SingleGesture | null>(null);
   const pinchRef = useRef<PinchGesture | null>(null);
@@ -188,31 +174,37 @@ function LightboxViewport({
   const [index, setIndex] = useState(() => clamp(initialIndex, 0, total - 1));
   const safeIndex = clamp(index, 0, total - 1);
   const currentSlide = slides[safeIndex]!;
-
-  const [transform, setTransform] = useState<TransformState>({
-    slideId: currentSlide.id,
-    scale: 1,
-    tx: 0,
-    ty: 0,
-  });
-  const [interacting, setInteracting] = useState(false);
-
-  const view: TransformState =
-    transform.slideId === currentSlide.id
-      ? transform
-      : { slideId: currentSlide.id, scale: 1, tx: 0, ty: 0 };
-
   const isPhoto = currentSlide.type === "photo" && Boolean(currentSlide.url);
 
-  useDialogFocusTrap({
-    dialogRef,
-    open,
-    present,
-    active,
-    onClose,
-  });
+  // MotionValues 120Hz: nol re-render React saat pan, pinch, swipe, atau dismiss.
+  const panX = useMotionValue(0);
+  const panY = useMotionValue(0);
+  const zoomScale = useMotionValue(1);
+  const wrapX = useMotionValue(0);
+  const wrapY = useMotionValue(0);
+  const wrapScale = useTransform(wrapY, [0, 900], [1, 0.86]);
+  const backdropOpacity = useTransform(wrapY, [0, 340], [1, 0.2]);
 
-  function clampPan(tx: number, ty: number, scale: number) {
+  // Hanya persentase zoom (dibulatkan 1%) disimpan di state untuk toolbar & kursor.
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const [playing, setPlaying] = useState(false);
+  const [slideProgress, setSlideProgress] = useState(0);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  const syncZoomPercent = useCallback((scale: number) => {
+    const rounded = Math.round(scale * 100);
+    setZoomPercent((prev) => (prev === rounded ? prev : rounded));
+  }, []);
+
+  const clampPan = useCallback((tx: number, ty: number, scale: number) => {
     if (scale <= 1.01) return { tx: 0, ty: 0 };
     const stage = stageRef.current;
     const maxX = ((stage?.clientWidth ?? window.innerWidth) * (scale - 1)) / 2;
@@ -221,64 +213,135 @@ function LightboxViewport({
       tx: clamp(tx, -maxX, maxX),
       ty: clamp(ty, -maxY, maxY),
     };
-  }
+  }, []);
 
-  function applyScale(nextScale: number, anchorClientX?: number, anchorClientY?: number) {
+  const applyScale = useCallback(
+    (
+      nextScale: number,
+      anchorClientX?: number,
+      anchorClientY?: number,
+      immediate = false,
+    ) => {
+      if (!isPhoto) return;
+      const clampedScale = clamp(Math.round(nextScale * 100) / 100, MIN_SCALE, MAX_SCALE);
+      if (clampedScale > 1.02) setPlaying(false);
+
+      if (clampedScale <= 1.01) {
+        if (immediate) {
+          zoomScale.set(1);
+          panX.set(0);
+          panY.set(0);
+        } else {
+          void animate(zoomScale, 1, SPRING_SNAPPY);
+          void animate(panX, 0, SPRING_SNAPPY);
+          void animate(panY, 0, SPRING_SNAPPY);
+        }
+        syncZoomPercent(1);
+        return;
+      }
+
+      const curScale = zoomScale.get();
+      const curTx = panX.get();
+      const curTy = panY.get();
+      let nextTx = curTx;
+      let nextTy = curTy;
+      const stage = stageRef.current;
+      const ratio = clampedScale / curScale;
+      if (stage && anchorClientX !== undefined && anchorClientY !== undefined) {
+        const rect = stage.getBoundingClientRect();
+        const offsetX = anchorClientX - (rect.left + rect.width / 2);
+        const offsetY = anchorClientY - (rect.top + rect.height / 2);
+        nextTx = offsetX - (offsetX - curTx) * ratio;
+        nextTy = offsetY - (offsetY - curTy) * ratio;
+      } else {
+        nextTx = curTx * ratio;
+        nextTy = curTy * ratio;
+      }
+
+      const panned = clampPan(nextTx, nextTy, clampedScale);
+      if (immediate) {
+        zoomScale.set(clampedScale);
+        panX.set(panned.tx);
+        panY.set(panned.ty);
+      } else {
+        void animate(zoomScale, clampedScale, SPRING_SNAPPY);
+        void animate(panX, panned.tx, SPRING_SNAPPY);
+        void animate(panY, panned.ty, SPRING_SNAPPY);
+      }
+      syncZoomPercent(clampedScale);
+    },
+    [clampPan, isPhoto, panX, panY, syncZoomPercent, zoomScale],
+  );
+
+  const selectSlide = useCallback(
+    (target: number) => {
+      const next = clamp(target, 0, total - 1);
+      if (next === safeIndex) return;
+      setIndex(next);
+      zoomScale.set(1);
+      panX.set(0);
+      panY.set(0);
+      wrapX.set(0);
+      wrapY.set(0);
+      syncZoomPercent(1);
+      setSlideProgress(0);
+      onIndexChange?.(next);
+    },
+    [onIndexChange, panX, panY, safeIndex, syncZoomPercent, total, wrapX, wrapY, zoomScale],
+  );
+
+  // Auto-play slideshow untuk slide foto; jeda otomatis pada video atau saat di-zoom.
+  useEffect(() => {
+    if (!playing || !multiple || !isPhoto || zoomPercent > 102) return;
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      const elapsed = performance.now() - start;
+      const ratio = Math.min(1, elapsed / SLIDESHOW_MS);
+      setSlideProgress(ratio);
+      if (elapsed >= SLIDESHOW_MS) {
+        selectSlide(safeIndex < total - 1 ? safeIndex + 1 : 0);
+      }
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [isPhoto, multiple, playing, safeIndex, selectSlide, total, zoomPercent]);
+
+  // Non-passive wheel listener: mencegah peringatan passive event & halaman ikut scroll.
+  const handleWheelNative = useEffectEvent((event: WheelEvent) => {
     if (!isPhoto) return;
-    const clampedScale = clamp(Math.round(nextScale * 100) / 100, MIN_SCALE, MAX_SCALE);
-    if (clampedScale <= 1.01) {
-      setTransform({ slideId: currentSlide.id, scale: 1, tx: 0, ty: 0 });
-      return;
-    }
+    event.preventDefault();
+    const step =
+      event.ctrlKey || event.metaKey ? -event.deltaY * 0.012 : -event.deltaY * 0.003;
+    if (Math.abs(step) < 0.01) return;
+    applyScale(zoomScale.get() + step, event.clientX, event.clientY, true);
+  });
 
-    let nextTx = view.tx;
-    let nextTy = view.ty;
+  useEffect(() => {
     const stage = stageRef.current;
-    if (stage && anchorClientX !== undefined && anchorClientY !== undefined) {
-      const rect = stage.getBoundingClientRect();
-      const offsetX = anchorClientX - (rect.left + rect.width / 2);
-      const offsetY = anchorClientY - (rect.top + rect.height / 2);
-      const ratio = clampedScale / view.scale;
-      nextTx = offsetX - (offsetX - view.tx) * ratio;
-      nextTy = offsetY - (offsetY - view.ty) * ratio;
-    } else {
-      const ratio = clampedScale / view.scale;
-      nextTx = view.tx * ratio;
-      nextTy = view.ty * ratio;
-    }
-
-    const panned = clampPan(nextTx, nextTy, clampedScale);
-    setTransform({
-      slideId: currentSlide.id,
-      scale: clampedScale,
-      tx: panned.tx,
-      ty: panned.ty,
-    });
-  }
-
-  function selectSlide(target: number) {
-    const next = clamp(target, 0, total - 1);
-    if (next === safeIndex) return;
-    const nextSlide = slides[next]!;
-    setIndex(next);
-    setTransform({ slideId: nextSlide.id, scale: 1, tx: 0, ty: 0 });
-    onIndexChange?.(next);
-  }
+    if (!stage) return;
+    const listener = (event: WheelEvent) => handleWheelNative(event);
+    stage.addEventListener("wheel", listener, { passive: false });
+    return () => stage.removeEventListener("wheel", listener);
+  }, []);
 
   const onKeyShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (!open || (event.target as HTMLElement | null)?.closest("video")) return;
+    if ((event.target as HTMLElement | null)?.closest("video")) return;
     if (event.key === "ArrowRight" && multiple) {
       event.preventDefault();
+      setPlaying(false);
       selectSlide(safeIndex + 1);
     } else if (event.key === "ArrowLeft" && multiple) {
       event.preventDefault();
+      setPlaying(false);
       selectSlide(safeIndex - 1);
+    } else if (event.key === " " && multiple && isPhoto) {
+      event.preventDefault();
+      setPlaying((prev) => !prev);
     } else if ((event.key === "+" || event.key === "=") && isPhoto) {
       event.preventDefault();
-      applyScale(view.scale + 0.5);
+      applyScale(zoomScale.get() + 0.5);
     } else if (event.key === "-" && isPhoto) {
       event.preventDefault();
-      applyScale(view.scale - 0.5);
+      applyScale(zoomScale.get() - 0.5);
     } else if (event.key === "0" && isPhoto) {
       event.preventDefault();
       applyScale(1);
@@ -286,28 +349,16 @@ function LightboxViewport({
   });
 
   useEffect(() => {
-    if (!open) return;
     window.addEventListener("keydown", onKeyShortcut);
     return () => window.removeEventListener("keydown", onKeyShortcut);
-  }, [open]);
-
-  function clearDismissDragStyles() {
-    if (mediaWrapRef.current) {
-      mediaWrapRef.current.style.transform = "";
-      mediaWrapRef.current.style.transition = "";
-    }
-    if (backdropRef.current) {
-      backdropRef.current.style.opacity = "";
-      backdropRef.current.style.transition = "";
-    }
-  }
+  }, []);
 
   function toggleDoubleZoom(clientX: number, clientY: number) {
     if (!isPhoto) return;
     const now = performance.now();
     if (now - lastDoubleTriggerRef.current < 380) return;
     lastDoubleTriggerRef.current = now;
-    if (view.scale > 1.05) {
+    if (zoomScale.get() > 1.05) {
       applyScale(1);
     } else {
       applyScale(DOUBLE_TAP_SCALE, clientX, clientY);
@@ -321,20 +372,20 @@ function LightboxViewport({
     const dist = Math.max(12, Math.hypot(b.x - a.x, b.y - a.y));
     pinchRef.current = {
       startDist: dist,
-      startScale: view.scale,
+      startScale: zoomScale.get(),
       startMidX: (a.x + b.x) / 2,
       startMidY: (a.y + b.y) / 2,
-      baseTx: view.tx,
-      baseTy: view.ty,
+      baseTx: panX.get(),
+      baseTy: panY.get(),
     };
     singleRef.current = null;
-    clearDismissDragStyles();
-    setInteracting(true);
+    wrapX.set(0);
+    wrapY.set(0);
+    setPlaying(false);
   }
 
   function onStagePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (
-      !open ||
       (event.pointerType === "mouse" && event.button !== 0) ||
       (event.target as HTMLElement).closest("button, a, video")
     ) {
@@ -353,18 +404,20 @@ function LightboxViewport({
     }
 
     if (pointersRef.current.size === 1) {
+      const zoomed = zoomScale.get() > 1.01;
       singleRef.current = {
         pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
+        lastX: event.clientX,
         lastY: event.clientY,
         lastTime: performance.now(),
+        velocityX: 0,
         velocityY: 0,
-        baseTx: view.tx,
-        baseTy: view.ty,
-        mode: view.scale > 1.01 ? "pan" : "undecided",
+        baseTx: panX.get(),
+        baseTy: panY.get(),
+        mode: zoomed ? "pan" : "undecided",
       };
-      if (view.scale > 1.01) setInteracting(true);
     }
   }
 
@@ -391,12 +444,10 @@ function LightboxViewport({
         pinchRef.current.baseTy + (midY - pinchRef.current.startMidY),
         nextScale,
       );
-      setTransform({
-        slideId: currentSlide.id,
-        scale: nextScale,
-        tx: panned.tx,
-        ty: panned.ty,
-      });
+      zoomScale.set(nextScale);
+      panX.set(panned.tx);
+      panY.set(panned.ty);
+      syncZoomPercent(nextScale);
       return;
     }
 
@@ -407,7 +458,9 @@ function LightboxViewport({
     const dy = event.clientY - session.startY;
     const now = performance.now();
     const dt = Math.max(1, now - session.lastTime);
-    session.velocityY = (event.clientY - session.lastY) / dt;
+    session.velocityX = ((event.clientX - session.lastX) / dt) * 1000;
+    session.velocityY = ((event.clientY - session.lastY) / dt) * 1000;
+    session.lastX = event.clientX;
     session.lastY = event.clientY;
     session.lastTime = now;
 
@@ -415,41 +468,36 @@ function LightboxViewport({
       const panned = clampPan(
         session.baseTx + dx,
         session.baseTy + dy,
-        view.scale,
+        zoomScale.get(),
       );
-      setTransform({
-        slideId: currentSlide.id,
-        scale: view.scale,
-        tx: panned.tx,
-        ty: panned.ty,
-      });
+      panX.set(panned.tx);
+      panY.set(panned.ty);
       return;
     }
 
     if (session.mode === "undecided") {
       if (Math.hypot(dx, dy) < 8) return;
-      if (multiple && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (multiple && Math.abs(dx) > Math.abs(dy) * 1.15) {
         session.mode = "swipe";
+        setPlaying(false);
       } else if (dy > 0 && Math.abs(dy) >= Math.abs(dx)) {
         session.mode = "dismiss";
+        setPlaying(false);
       } else {
         return;
       }
     }
 
+    if (session.mode === "swipe") {
+      // Hambatan karet saat di ujung slide pertama/terakhir.
+      const atEdge = (dx > 0 && safeIndex === 0) || (dx < 0 && safeIndex === total - 1);
+      wrapX.set(atEdge ? dx * 0.28 : dx);
+      return;
+    }
+
     if (session.mode === "dismiss") {
-      const clampedDy = Math.max(0, dy);
-      const shrink = 1 - Math.min(0.14, clampedDy / 900);
-      if (mediaWrapRef.current) {
-        mediaWrapRef.current.style.transition = "none";
-        mediaWrapRef.current.style.transform = `translate3d(${(dx * 0.25).toFixed(1)}px, ${clampedDy.toFixed(1)}px, 0) scale(${shrink.toFixed(3)})`;
-      }
-      if (backdropRef.current) {
-        backdropRef.current.style.transition = "none";
-        backdropRef.current.style.opacity = String(
-          Math.max(0.2, 1 - Math.min(0.8, clampedDy / 340)),
-        );
-      }
+      wrapX.set(dx * 0.25);
+      wrapY.set(Math.max(0, dy));
     }
   }
 
@@ -462,9 +510,8 @@ function LightboxViewport({
     if (pinchRef.current) {
       if (pointersRef.current.size < 2) {
         pinchRef.current = null;
-        setInteracting(false);
-        if (view.scale <= 1.03) {
-          setTransform({ slideId: currentSlide.id, scale: 1, tx: 0, ty: 0 });
+        if (zoomScale.get() <= 1.03) {
+          applyScale(1);
         }
       }
       return;
@@ -473,32 +520,33 @@ function LightboxViewport({
     const session = singleRef.current;
     if (!session || session.pointerId !== event.pointerId) return;
     singleRef.current = null;
-    setInteracting(false);
 
     const dx = event.clientX - session.startX;
     const dy = event.clientY - session.startY;
 
     if (session.mode === "dismiss") {
-      clearDismissDragStyles();
-      if (
-        dy > DISMISS_DISTANCE_PX ||
-        (dy > DISMISS_FLICK_PX && session.velocityY > DISMISS_VELOCITY)
-      ) {
+      const projected = projectMomentum(dy, session.velocityY, 0.18);
+      if (dy > DISMISS_DISTANCE_PX || (dy > 32 && projected > DISMISS_PROJECTED_PX)) {
         onClose();
+      } else {
+        void animate(wrapX, 0, SPRING_SHEET);
+        void animate(wrapY, 0, SPRING_SHEET);
       }
       return;
     }
 
     if (session.mode === "swipe" && multiple) {
-      if (dx < -SWIPE_SLIDE_PX && safeIndex < total - 1) {
+      const projectedX = projectMomentum(dx, session.velocityX, 0.14);
+      if ((dx < -SWIPE_SLIDE_PX || projectedX < -95) && safeIndex < total - 1) {
         selectSlide(safeIndex + 1);
-      } else if (dx > SWIPE_SLIDE_PX && safeIndex > 0) {
+      } else if ((dx > SWIPE_SLIDE_PX || projectedX > 95) && safeIndex > 0) {
         selectSlide(safeIndex - 1);
+      } else {
+        void animate(wrapX, 0, SPRING_SNAPPY);
       }
       return;
     }
 
-    // Ketuk dua kali untuk perangkat sentuh (mouse ditangani onDoubleClick).
     if (
       event.pointerType !== "mouse" &&
       Math.hypot(dx, dy) <= TAP_SLOP_PX &&
@@ -518,44 +566,35 @@ function LightboxViewport({
     }
   }
 
-  function onStageWheel(event: ReactWheelEvent<HTMLDivElement>) {
-    if (!isPhoto) return;
-    event.preventDefault();
-    const step = event.ctrlKey || event.metaKey ? -event.deltaY * 0.012 : -event.deltaY * 0.003;
-    if (Math.abs(step) < 0.01) return;
-    applyScale(view.scale + step, event.clientX, event.clientY);
-  }
-
-  const bypassOptimizer = shouldBypassNextImageOptimizer(
-    currentSlide.url,
-    unoptimized,
+  const bypassForUrl = useCallback(
+    (url: string) => shouldBypassNextImageOptimizer(url, unoptimized),
+    [unoptimized],
   );
+  const bypassOptimizer = bypassForUrl(currentSlide.url);
   const slideAlt = multiple
     ? `${label} — ${safeIndex + 1} dari ${total}`
     : label;
 
   return (
-    <div
+    <dialog
       ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
       aria-label={`Tampilan penuh: ${label}`}
-      tabIndex={-1}
-      data-open={active}
-      onTransitionEnd={(event) => {
-        if (event.target === event.currentTarget) finishExit();
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
       }}
-      className={cn(
-        "fixed inset-0 z-100 flex h-dvh w-full flex-col overflow-hidden text-white transition-opacity duration-200 ease-out focus:outline-none",
-        active ? "opacity-100" : "pointer-events-none opacity-0",
-      )}
+      className="fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-transparent p-0 text-white backdrop:bg-transparent open:flex"
     >
       {/* Latar teater gelap + proyeksi cahaya warna ambient dari foto aktif */}
-      <div
-        ref={backdropRef}
+      <m.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={TWEEN_FAST}
+        style={{ opacity: backdropOpacity }}
         onClick={onClose}
         aria-hidden="true"
-        className="absolute inset-0 bg-[#050507]/95 backdrop-blur-xl transition-opacity duration-200"
+        className="absolute inset-0 bg-[#050507]/95 backdrop-blur-xl"
       >
         {isPhoto && (
           <Image
@@ -570,71 +609,52 @@ function LightboxViewport({
             className="pointer-events-none scale-125 select-none object-cover opacity-35 blur-3xl saturate-175 transition-opacity duration-500 contrast-more:hidden"
           />
         )}
-      </div>
+      </m.div>
 
-      {/* Bar atas: penghitung/label + tombol tutup kaca */}
-      <header
-        className="pointer-events-none relative z-20 flex shrink-0 items-center justify-between gap-3 px-4 pb-2"
-        style={{ paddingTop: "max(0.75rem, var(--safe-top))" }}
-      >
-        <div className="pointer-events-auto flex min-w-0 items-center gap-2">
-          {multiple && (
-            <span className="rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-caption1 font-semibold tabular-nums backdrop-blur-xl">
-              {safeIndex + 1} / {total}
-            </span>
-          )}
-          <p className="hidden truncate rounded-full border border-white/12 bg-black/35 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl sm:block sm:max-w-md">
-            {label}
-          </p>
-        </div>
+      <LightboxHeader
+        label={label}
+        safeIndex={safeIndex}
+        total={total}
+        multiple={multiple}
+        playing={playing}
+        slideProgress={slideProgress}
+        detailHref={getSlideHref?.(currentSlide)}
+        onTogglePlay={() => setPlaying((prev) => !prev)}
+        onClose={onClose}
+      />
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Tutup tampilan layar penuh"
-          className="motion-pressable pointer-events-auto grid size-10 shrink-0 place-items-center rounded-full border border-white/18 bg-black/45 text-white backdrop-blur-xl hover:bg-white/15"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
-      </header>
-
-      {/* Panggung utama: zoom, pan, dan usap */}
-      <div
+      {/* Panggung utama: zoom, pan, dan usap real-time 120Hz */}
+      <m.div
         ref={stageRef}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.94 }}
+        transition={SPRING_SHEET}
         onPointerDown={onStagePointerDown}
         onPointerMove={onStagePointerMove}
         onPointerUp={onStagePointerEnd}
         onPointerCancel={onStagePointerEnd}
-        onWheel={onStageWheel}
         onDoubleClick={(event) => {
           if (!(event.target as HTMLElement).closest("button, a, video")) {
             toggleDoubleZoom(event.clientX, event.clientY);
           }
         }}
         onClick={(event) => {
-          if (event.target === event.currentTarget && view.scale <= 1.01) {
+          if (event.target === event.currentTarget && zoomPercent <= 101) {
             onClose();
           }
         }}
         className={cn(
           "relative z-10 flex min-h-0 flex-1 touch-none select-none items-center justify-center overflow-hidden px-2 sm:px-14",
-          isPhoto && (view.scale > 1.01 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"),
+          isPhoto && (zoomPercent > 101 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"),
         )}
       >
-        <div
-          ref={mediaWrapRef}
-          className={cn(
-            "relative flex h-full w-full max-w-6xl items-center justify-center",
-            !interacting && "transition-transform duration-300 ease-(--motion-spring)",
-          )}
+        <m.div
+          style={{ x: wrapX, y: wrapY, scale: wrapScale }}
+          className="relative flex h-full w-full max-w-6xl items-center justify-center"
         >
-          <div
-            style={{
-              transform: `translate3d(${view.tx.toFixed(1)}px, ${view.ty.toFixed(1)}px, 0) scale(${view.scale.toFixed(3)})`,
-              transition: interacting
-                ? "none"
-                : "transform 280ms var(--motion-spring)",
-            }}
+          <m.div
+            style={{ x: panX, y: panY, scale: zoomScale }}
             className="relative h-full w-full"
           >
             {!currentSlide.url ? (
@@ -671,15 +691,18 @@ function LightboxViewport({
                 className="pointer-events-none select-none object-contain"
               />
             )}
-          </div>
-        </div>
+          </m.div>
+        </m.div>
 
         {multiple && (
           <>
             <button
               type="button"
               disabled={safeIndex === 0}
-              onClick={() => selectSlide(safeIndex - 1)}
+              onClick={() => {
+                setPlaying(false);
+                selectSlide(safeIndex - 1);
+              }}
               aria-label="Media sebelumnya"
               className="motion-pressable absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 place-items-center rounded-full border border-white/18 bg-black/45 p-2.5 text-white backdrop-blur-xl hover:bg-white/15 disabled:pointer-events-none disabled:opacity-25 sm:grid"
             >
@@ -688,7 +711,10 @@ function LightboxViewport({
             <button
               type="button"
               disabled={safeIndex === total - 1}
-              onClick={() => selectSlide(safeIndex + 1)}
+              onClick={() => {
+                setPlaying(false);
+                selectSlide(safeIndex + 1);
+              }}
               aria-label="Media berikutnya"
               className="motion-pressable absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 place-items-center rounded-full border border-white/18 bg-black/45 p-2.5 text-white backdrop-blur-xl hover:bg-white/15 disabled:pointer-events-none disabled:opacity-25 sm:grid"
             >
@@ -696,75 +722,25 @@ function LightboxViewport({
             </button>
           </>
         )}
-      </div>
+      </m.div>
 
-      {/* Bar bawah: kontrol zoom kaca + navigasi slide di ponsel */}
-      <footer
-        className="pointer-events-none relative z-20 flex shrink-0 flex-wrap items-center justify-center gap-2.5 px-4 pt-2"
-        style={{ paddingBottom: "max(0.85rem, var(--safe-bottom))" }}
-      >
-        {multiple && (
-          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-xl sm:hidden">
-            <button
-              type="button"
-              disabled={safeIndex === 0}
-              onClick={() => selectSlide(safeIndex - 1)}
-              aria-label="Media sebelumnya"
-              className="motion-pressable grid size-8 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </button>
-            <span className="px-2 text-caption1 font-semibold tabular-nums">
-              {safeIndex + 1}/{total}
-            </span>
-            <button
-              type="button"
-              disabled={safeIndex === total - 1}
-              onClick={() => selectSlide(safeIndex + 1)}
-              aria-label="Media berikutnya"
-              className="motion-pressable grid size-8 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {isPhoto && (
-          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-xl">
-            <button
-              type="button"
-              disabled={view.scale <= MIN_SCALE + 0.01}
-              onClick={() => applyScale(view.scale - 0.5)}
-              aria-label="Perkecil tampilan"
-              className="motion-pressable grid size-8 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"
-            >
-              <Minus className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => applyScale(1)}
-              aria-label="Atur ulang perbesaran ke 100 persen"
-              className="motion-pressable min-w-14 rounded-full px-2.5 py-1 text-center text-caption1 font-semibold tabular-nums hover:bg-white/15"
-            >
-              {Math.round(view.scale * 100)}%
-            </button>
-            <button
-              type="button"
-              disabled={view.scale >= MAX_SCALE - 0.01}
-              onClick={() => applyScale(view.scale + 0.5)}
-              aria-label="Perbesar tampilan"
-              className="motion-pressable grid size-8 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        <span className="sr-only" aria-live="polite">
-          {multiple ? `Slide ${safeIndex + 1} dari ${total}, ` : ""}
-          perbesaran {Math.round(view.scale * 100)} persen
-        </span>
-      </footer>
-    </div>
+      <LightboxFooter
+        slides={slides}
+        safeIndex={safeIndex}
+        total={total}
+        multiple={multiple}
+        isPhoto={isPhoto}
+        zoomPercent={zoomPercent}
+        canZoomOut={zoomPercent > MIN_SCALE * 100 + 1}
+        canZoomIn={zoomPercent < MAX_SCALE * 100 - 1}
+        bypassForUrl={bypassForUrl}
+        onSelectSlide={(next) => {
+          setPlaying(false);
+          selectSlide(next);
+        }}
+        onZoomStep={(delta) => applyScale(zoomScale.get() + delta)}
+        onResetZoom={() => applyScale(1)}
+      />
+    </dialog>
   );
 }

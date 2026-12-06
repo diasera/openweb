@@ -75,6 +75,7 @@ export function MediaPostEditor({
   const [activeIndex, setActiveIndex] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>("idle");
+  const [savedCompleted, setSavedCompleted] = useState(false);
   const busy = state !== "idle";
   const addFiles = useAddMediaFiles(drafts, setActiveIndex);
   const getEditButton = useCallback(() => editButtonRef.current, []);
@@ -82,10 +83,11 @@ export function MediaPostEditor({
   const expected = media.items.map((item) => item.url);
   const occurredInitial = toZonedInputValue(media.created_at);
   const mediaChanged =
-    drafts.items.length !== expected.length ||
-    drafts.items.some(
-      (draft, index) => !draft.stored || draft.isEdited || draft.stored.url !== expected[index],
-    );
+    !savedCompleted &&
+    (drafts.items.length !== expected.length ||
+      drafts.items.some(
+        (draft, index) => !draft.stored || draft.isEdited || draft.stored.url !== expected[index],
+      ));
   const dirty = mediaChanged || detailsDirty;
   // Perubahan teks dijaga useFormDirty; perubahan media dijaga di sini.
   useUnsavedChangesGuard(mediaChanged);
@@ -154,6 +156,7 @@ export function MediaPostEditor({
         "Postingan gagal disimpan.",
       );
       uploads.forget();
+      setSavedCompleted(true);
       setDirty(false);
       toast.dismiss(notice);
       toast.success("Postingan diperbarui");

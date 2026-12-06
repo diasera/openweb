@@ -122,7 +122,16 @@ create table if not exists public.admins (
   last_login_at timestamptz,
   created_at timestamptz not null default now()
 );
--- Username unik tanpa peduli huruf besar/kecil.
+-- Username unik tanpa peduli huruf besar/kecil dan tersimpan dalam huruf kecil.
+update public.admins
+  set username = lower(btrim(username))
+  where username <> lower(btrim(username));
+alter table public.admins
+  drop constraint if exists admins_username_lowercase_check;
+alter table public.admins
+  add constraint admins_username_lowercase_check check (
+    username = lower(btrim(username)) and char_length(username) > 0
+  );
 create unique index if not exists admins_username_lower_idx
   on public.admins (lower(username));
 -- Setup owner pertama harus tetap tunggal walau dua request datang bersamaan.
@@ -709,6 +718,8 @@ create table if not exists public.blog_posts (
   category text,
   tags text[],
   content_html text not null default '',
+  content_text text not null default '',
+  reading_minutes smallint not null default 1 check (reading_minutes >= 1),
   content_json jsonb,
   cover_image_url text,
   status post_status not null default 'draft',
@@ -718,6 +729,84 @@ create table if not exists public.blog_posts (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.blog_posts
+  add column if not exists content_text text not null default '';
+alter table public.blog_posts
+  add column if not exists reading_minutes smallint not null default 1;
+alter table public.blog_posts
+  drop constraint if exists blog_posts_reading_minutes_check;
+alter table public.blog_posts
+  add constraint blog_posts_reading_minutes_check check (reading_minutes >= 1);
+
+-- Ekstrak teks polos dari HTML artikel untuk indeks FTS & estimasi waktu baca
+-- agar daftar kartu blog dan sitemap tidak perlu menarik content_html penuh.
+create or replace function public.blog_html_to_plain_text(p_html text)
+returns text
+language sql
+immutable
+parallel safe
+set search_path = ''
+as $$
+  select btrim(
+    regexp_replace(
+      replace(
+        replace(
+          replace(
+            replace(
+              replace(
+                regexp_replace(coalesce(p_html, ''), '<[^>]*>', ' ', 'g'),
+                '&nbsp;', ' '
+              ),
+              '&amp;', '&'
+            ),
+            '&quot;', '"'
+          ),
+          '&#39;', ''''
+        ),
+        '&apos;', ''''
+      ),
+      '\s+',
+      ' ',
+      'g'
+    )
+  );
+$$;
+revoke all on function public.blog_html_to_plain_text(text) from public, anon, authenticated;
+
+create or replace function public.sync_blog_post_derived_fields()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_words integer;
+begin
+  if tg_op = 'INSERT'
+    or new.content_html is distinct from old.content_html
+    or (new.content_html <> '' and coalesce(new.content_text, '') = '')
+  then
+    new.content_text := public.blog_html_to_plain_text(new.content_html);
+    v_words := case
+      when new.content_text = '' then 0
+      else coalesce(array_length(regexp_split_to_array(new.content_text, '\s+'), 1), 0)
+    end;
+    new.reading_minutes := greatest(1, round(v_words / 200.0)::integer)::smallint;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.sync_blog_post_derived_fields() from public, anon, authenticated;
+
+drop trigger if exists trg_blog_derived_fields on public.blog_posts;
+create trigger trg_blog_derived_fields
+  before insert or update of content_html, content_text, reading_minutes on public.blog_posts
+  for each row execute function public.sync_blog_post_derived_fields();
+
+-- Backfill idempoten untuk baris artikel dari skema lama.
+update public.blog_posts
+  set content_text = public.blog_html_to_plain_text(content_html)
+  where content_html <> '' and content_text = '';
+
 drop trigger if exists trg_blog_updated on public.blog_posts;
 create trigger trg_blog_updated before update on public.blog_posts
   for each row execute function public.set_updated_at();
@@ -751,6 +840,66 @@ create trigger trg_music_tracks_updated before update on public.music_tracks
   for each row execute function public.set_updated_at();
 create index if not exists music_tracks_active_sort_idx
   on public.music_tracks (is_active, sort_order, created_at);
+
+-- Geser urutan lagu secara atomik dalam satu transaksi (bebas race condition).
+create or replace function public.reorder_music_track(
+  p_track_id uuid,
+  p_delta smallint
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ids uuid[];
+  v_idx integer;
+  v_target integer;
+  v_swap uuid;
+begin
+  if p_delta not in (-1, 1) then
+    raise exception 'invalid reorder delta';
+  end if;
+
+  lock table public.music_tracks in share row exclusive mode;
+
+  select array_agg(id order by sort_order asc, created_at asc, id asc)
+  into v_ids
+  from public.music_tracks;
+
+  if v_ids is null then
+    return false;
+  end if;
+
+  v_idx := array_position(v_ids, p_track_id);
+  if v_idx is null then
+    return false;
+  end if;
+
+  v_target := v_idx + p_delta;
+  if v_target < 1 or v_target > array_length(v_ids, 1) then
+    return true;
+  end if;
+
+  v_swap := v_ids[v_idx];
+  v_ids[v_idx] := v_ids[v_target];
+  v_ids[v_target] := v_swap;
+
+  update public.music_tracks as track
+  set sort_order = ordered.new_order
+  from (
+    select id, (ordinality - 1)::integer as new_order
+    from unnest(v_ids) with ordinality as item(id, ordinality)
+  ) as ordered
+  where track.id = ordered.id
+    and track.sort_order is distinct from ordered.new_order;
+
+  return true;
+end;
+$$;
+revoke all on function public.reorder_music_track(uuid, smallint)
+  from public, anon, authenticated;
+grant execute on function public.reorder_music_track(uuid, smallint) to service_role;
 
 -- ---- member_mentions (indeks history tag anggota) -------------------------
 create table if not exists public.member_mentions (
@@ -862,8 +1011,12 @@ begin
     raise exception 'invalid rate limit arguments';
   end if;
 
-  delete from public.rate_limits
-  where reset_at < v_now - interval '1 day';
+  -- Pembersihan probabilistik (2%) agar hot-path rate limit tidak memicu write
+  -- amplification DELETE di tiap request; pembersihan penuh berjalan di retensi.
+  if random() < 0.02 then
+    delete from public.rate_limits
+    where reset_at < v_now - interval '1 day';
+  end if;
 
   insert into public.rate_limits as current_limit (
     scope, key_hash, request_count, reset_at, updated_at
@@ -988,8 +1141,9 @@ end;
 $$;
 
 -- Indeks GIN full-text search agar RPC search_site publik tetap cepat & tahan DoS.
-create index if not exists members_search_gin_idx on public.members using gin (
-  to_tsvector('public.app_search', name || ' ' || coalesce(position, ''))
+drop index if exists public.members_search_gin_idx;
+create index members_search_gin_idx on public.members using gin (
+  to_tsvector('public.app_search', name || ' ' || coalesce(position, '') || ' ' || coalesce(nim, ''))
 );
 create index if not exists media_search_gin_idx on public.media using gin (
   to_tsvector(
@@ -998,11 +1152,12 @@ create index if not exists media_search_gin_idx on public.media using gin (
     coalesce(category, '') || ' ' || coalesce(uploader_name, '')
   )
 ) where status = 'approved';
-create index if not exists blog_posts_search_gin_idx on public.blog_posts using gin (
+drop index if exists public.blog_posts_search_gin_idx;
+create index blog_posts_search_gin_idx on public.blog_posts using gin (
   (
     setweight(to_tsvector('public.app_search', title), 'A') ||
     setweight(to_tsvector('public.app_search', coalesce(excerpt, '')), 'B') ||
-    setweight(to_tsvector('public.app_search', content_html), 'C')
+    setweight(to_tsvector('public.app_search', content_text), 'C')
   )
 ) where status = 'published';
 create index if not exists albums_search_gin_idx on public.albums using gin (
@@ -1019,7 +1174,8 @@ create index if not exists events_search_gin_idx on public.events using gin (
   )
 ) where is_published = true;
 
--- Spotlight: awalan kata (ketik "kem" -> "kemah") + cadangan substring.
+-- Spotlight: FTS-first memakai GIN index penuh (awalan kata + stemming Indonesia);
+-- cadangan substring ILIKE hanya dijalankan bila hasil FTS belum memenuhi kuota.
 -- SECURITY INVOKER: RLS dan grant kolom anon tetap berlaku.
 create or replace function public.search_site(p_query text, p_limit integer default 5)
 returns table (kind text, id uuid, title text, subtitle text, slug text)
@@ -1056,92 +1212,191 @@ as $$
         else to_tsquery('public.app_search', prefix_query)
       end as ts
     from terms
-  ), member_hits as (
+  ), member_fts as (
     select 'member'::text as kind, l.id, l.name as title, l.position as subtitle,
-      l.slug, coalesce(ts_rank(d.doc, q.ts), 0) as rank, 1 as kind_order
+      l.slug, ts_rank(
+        to_tsvector('public.app_search', l.name || ' ' || coalesce(l.position, '') || ' ' || coalesce(l.nim, '')),
+        q.ts
+      ) as rank, 1 as kind_order
     from public.members as l
     cross join q
-    cross join lateral (
-      select to_tsvector('public.app_search',
-        l.name || ' ' || coalesce(l.position, '')) as doc
-    ) as d
-    where (q.ts is not null and d.doc @@ q.ts)
-      or l.name ilike q.pattern
-      or l.nim ilike q.pattern
+    where q.ts is not null
+      and to_tsvector('public.app_search', l.name || ' ' || coalesce(l.position, '') || ' ' || coalesce(l.nim, '')) @@ q.ts
     order by rank desc, l.name
     limit (select lim from q)
-  ), media_hits as (
+  ), member_sub as (
+    select 'member'::text as kind, l.id, l.name as title, l.position as subtitle,
+      l.slug, 0::real as rank, 1 as kind_order
+    from public.members as l
+    cross join q
+    where (select count(*) from member_fts) < q.lim
+      and not exists (select 1 from member_fts f where f.id = l.id)
+      and (l.name ilike q.pattern or l.nim ilike q.pattern)
+    order by l.name
+    limit (select lim from q)
+  ), member_hits as (
+    select * from (
+      select * from member_fts
+      union all
+      select * from member_sub
+    ) as combined
+    order by rank desc, title
+    limit (select lim from q)
+  ), media_fts as (
     select 'media'::text as kind, m.id, coalesce(nullif(m.title, ''), 'Media') as title,
       m.category as subtitle, null::text as slug,
-      coalesce(ts_rank(d.doc, q.ts), 0) as rank, 2 as kind_order
+      ts_rank(
+        to_tsvector(
+          'public.app_search',
+          coalesce(m.title, '') || ' ' || coalesce(m.caption, '') || ' ' ||
+          coalesce(m.category, '') || ' ' || coalesce(m.uploader_name, '')
+        ),
+        q.ts
+      ) as rank, 2 as kind_order, m.created_at as sort_at
     from public.media as m
     cross join q
-    cross join lateral (
-      select to_tsvector('public.app_search',
-        coalesce(m.title, '') || ' ' || coalesce(m.caption, '') || ' ' ||
-        coalesce(m.category, '') || ' ' || coalesce(m.uploader_name, '')) as doc
-    ) as d
     where m.status = 'approved'
-      and (
-        (q.ts is not null and d.doc @@ q.ts)
-        or m.title ilike q.pattern
-        or m.caption ilike q.pattern
-      )
+      and q.ts is not null
+      and to_tsvector(
+        'public.app_search',
+        coalesce(m.title, '') || ' ' || coalesce(m.caption, '') || ' ' ||
+        coalesce(m.category, '') || ' ' || coalesce(m.uploader_name, '')
+      ) @@ q.ts
     order by rank desc, m.created_at desc
     limit (select lim from q)
-  ), post_hits as (
-    select 'blog'::text as kind, p.id, p.title, p.category as subtitle, p.slug,
-      coalesce(ts_rank(d.doc, q.ts), 0) as rank, 3 as kind_order
-    from public.blog_posts as p
+  ), media_sub as (
+    select 'media'::text as kind, m.id, coalesce(nullif(m.title, ''), 'Media') as title,
+      m.category as subtitle, null::text as slug,
+      0::real as rank, 2 as kind_order, m.created_at as sort_at
+    from public.media as m
     cross join q
-    cross join lateral (
-      select
+    where m.status = 'approved'
+      and (select count(*) from media_fts) < q.lim
+      and not exists (select 1 from media_fts f where f.id = m.id)
+      and (m.title ilike q.pattern or m.caption ilike q.pattern)
+    order by m.created_at desc
+    limit (select lim from q)
+  ), media_hits as (
+    select kind, id, title, subtitle, slug, rank, kind_order from (
+      select * from media_fts
+      union all
+      select * from media_sub
+    ) as combined
+    order by rank desc, sort_at desc
+    limit (select lim from q)
+  ), post_fts as (
+    select 'blog'::text as kind, p.id, p.title, p.category as subtitle, p.slug,
+      ts_rank(
         setweight(to_tsvector('public.app_search', p.title), 'A') ||
         setweight(to_tsvector('public.app_search', coalesce(p.excerpt, '')), 'B') ||
-        setweight(to_tsvector('public.app_search', p.content_html), 'C') as doc
-    ) as d
+        setweight(to_tsvector('public.app_search', p.content_text), 'C'),
+        q.ts
+      ) as rank, 3 as kind_order, p.published_at as sort_at
+    from public.blog_posts as p
+    cross join q
     where p.status = 'published'
+      and q.ts is not null
       and (
-        (q.ts is not null and d.doc @@ q.ts)
-        or p.title ilike q.pattern
-        or p.excerpt ilike q.pattern
-      )
+        setweight(to_tsvector('public.app_search', p.title), 'A') ||
+        setweight(to_tsvector('public.app_search', coalesce(p.excerpt, '')), 'B') ||
+        setweight(to_tsvector('public.app_search', p.content_text), 'C')
+      ) @@ q.ts
     order by rank desc, p.published_at desc nulls last
     limit (select lim from q)
-  ), album_hits as (
+  ), post_sub as (
+    select 'blog'::text as kind, p.id, p.title, p.category as subtitle, p.slug,
+      0::real as rank, 3 as kind_order, p.published_at as sort_at
+    from public.blog_posts as p
+    cross join q
+    where p.status = 'published'
+      and (select count(*) from post_fts) < q.lim
+      and not exists (select 1 from post_fts f where f.id = p.id)
+      and (p.title ilike q.pattern or p.excerpt ilike q.pattern)
+    order by p.published_at desc nulls last
+    limit (select lim from q)
+  ), post_hits as (
+    select kind, id, title, subtitle, slug, rank, kind_order from (
+      select * from post_fts
+      union all
+      select * from post_sub
+    ) as combined
+    order by rank desc, sort_at desc nulls last
+    limit (select lim from q)
+  ), album_fts as (
     select 'album'::text as kind, a.id, a.title, a.description as subtitle, a.slug,
-      coalesce(ts_rank(d.doc, q.ts), 0) as rank, 4 as kind_order
+      ts_rank(
+        setweight(to_tsvector('public.app_search', a.title), 'A') ||
+        setweight(to_tsvector('public.app_search', coalesce(a.description, '')), 'B'),
+        q.ts
+      ) as rank, 4 as kind_order, a.created_at as sort_at
     from public.albums as a
     cross join q
-    cross join lateral (
-      select
+    where q.ts is not null
+      and (
         setweight(to_tsvector('public.app_search', a.title), 'A') ||
-        setweight(to_tsvector('public.app_search', coalesce(a.description, '')), 'B') as doc
-    ) as d
-    where (q.ts is not null and d.doc @@ q.ts)
-      or a.title ilike q.pattern
-      or a.description ilike q.pattern
+        setweight(to_tsvector('public.app_search', coalesce(a.description, '')), 'B')
+      ) @@ q.ts
     order by rank desc, a.created_at desc
     limit (select lim from q)
-  ), event_hits as (
-    select 'event'::text as kind, e.id, e.title, e.location as subtitle, null::text as slug,
-      coalesce(ts_rank(d.doc, q.ts), 0) as rank, 5 as kind_order
-    from public.events as e
+  ), album_sub as (
+    select 'album'::text as kind, a.id, a.title, a.description as subtitle, a.slug,
+      0::real as rank, 4 as kind_order, a.created_at as sort_at
+    from public.albums as a
     cross join q
-    cross join lateral (
-      select
+    where (select count(*) from album_fts) < q.lim
+      and not exists (select 1 from album_fts f where f.id = a.id)
+      and (a.title ilike q.pattern or a.description ilike q.pattern)
+    order by a.created_at desc
+    limit (select lim from q)
+  ), album_hits as (
+    select kind, id, title, subtitle, slug, rank, kind_order from (
+      select * from album_fts
+      union all
+      select * from album_sub
+    ) as combined
+    order by rank desc, sort_at desc
+    limit (select lim from q)
+  ), event_fts as (
+    select 'event'::text as kind, e.id, e.title, e.location as subtitle, null::text as slug,
+      ts_rank(
         setweight(to_tsvector('public.app_search', e.title), 'A') ||
         setweight(to_tsvector('public.app_search', coalesce(e.location, '')), 'B') ||
-        setweight(to_tsvector('public.app_search', coalesce(e.description, '')), 'C') as doc
-    ) as d
+        setweight(to_tsvector('public.app_search', coalesce(e.description, '')), 'C'),
+        q.ts
+      ) as rank, 5 as kind_order, e.starts_at as sort_at
+    from public.events as e
+    cross join q
     where e.is_published = true
+      and q.ts is not null
       and (
-        (q.ts is not null and d.doc @@ q.ts)
-        or e.title ilike q.pattern
+        setweight(to_tsvector('public.app_search', e.title), 'A') ||
+        setweight(to_tsvector('public.app_search', coalesce(e.location, '')), 'B') ||
+        setweight(to_tsvector('public.app_search', coalesce(e.description, '')), 'C')
+      ) @@ q.ts
+    order by rank desc, e.starts_at desc
+    limit (select lim from q)
+  ), event_sub as (
+    select 'event'::text as kind, e.id, e.title, e.location as subtitle, null::text as slug,
+      0::real as rank, 5 as kind_order, e.starts_at as sort_at
+    from public.events as e
+    cross join q
+    where e.is_published = true
+      and (select count(*) from event_fts) < q.lim
+      and not exists (select 1 from event_fts f where f.id = e.id)
+      and (
+        e.title ilike q.pattern
         or e.location ilike q.pattern
         or e.description ilike q.pattern
       )
-    order by rank desc, e.starts_at desc
+    order by e.starts_at desc
+    limit (select lim from q)
+  ), event_hits as (
+    select kind, id, title, subtitle, slug, rank, kind_order from (
+      select * from event_fts
+      union all
+      select * from event_sub
+    ) as combined
+    order by rank desc, sort_at desc
     limit (select lim from q)
   )
   select kind, id, title, subtitle, slug
@@ -1156,7 +1411,7 @@ as $$
 $$;
 
 -- "Kenangan hari ini": foto/video approved pada tanggal yang sama di tahun
--- sebelumnya, dihitung di zona waktu situs.
+-- sebelumnya, dihitung di zona waktu situs (jatuh aman ke Asia/Jakarta bila tak valid).
 drop function if exists public.media_on_this_day(text, integer);
 create or replace function public.media_on_this_day(
   p_time_zone text,
@@ -1174,8 +1429,14 @@ stable
 security invoker
 set search_path = ''
 as $$
-  with today as (
-    select (now() at time zone p_time_zone)::date as local_day
+  with tz as (
+    select coalesce(
+      (select name from pg_catalog.pg_timezone_names where name = p_time_zone),
+      'Asia/Jakarta'
+    ) as name
+  ), today as (
+    select tz.name as zone_name, (now() at time zone tz.name)::date as local_day
+    from tz
   )
   select m.id, m.type, m.title, m.category, m.url, m.mime_type,
     m.caption, m.uploader_name, m.status, m.is_pinned, m.allow_comments,
@@ -1183,9 +1444,9 @@ as $$
   from public.media as m
   cross join today as t
   where m.status = 'approved'
-    and extract(month from (m.created_at at time zone p_time_zone)) = extract(month from t.local_day)
-    and extract(day from (m.created_at at time zone p_time_zone)) = extract(day from t.local_day)
-    and extract(year from (m.created_at at time zone p_time_zone)) < extract(year from t.local_day)
+    and extract(month from (m.created_at at time zone t.zone_name)) = extract(month from t.local_day)
+    and extract(day from (m.created_at at time zone t.zone_name)) = extract(day from t.local_day)
+    and extract(year from (m.created_at at time zone t.zone_name)) < extract(year from t.local_day)
   order by m.created_at desc
   limit least(greatest(coalesce(p_limit, 12), 1), 30);
 $$;
@@ -1285,9 +1546,12 @@ begin
       where visitor.visitor_id = subscription.visitor_id
     );
 
-  -- Blokir IP ikut masa simpan data teknis yang dijanjikan halaman Privasi.
+  -- Blokir IP dan catatan rate limit kedaluwarsa ikut dibersihkan di sini.
   delete from public.banned_ips
   where created_at < v_cutoff;
+
+  delete from public.rate_limits
+  where reset_at < now() - interval '1 day';
 end;
 $$;
 
@@ -1577,9 +1841,9 @@ grant select (
   id, media_id, author_name, content, created_at
 ) on public.comments to anon, authenticated;
 grant select (
-  id, title, slug, excerpt, category, tags, content_html, cover_image_url,
-  status, author_name, published_at, created_at, updated_at,
-  previous_slugs
+  id, title, slug, excerpt, category, tags, content_html, content_text,
+  reading_minutes, cover_image_url, status, author_name, published_at,
+  created_at, updated_at, previous_slugs
 ) on public.blog_posts to anon, authenticated;
 grant select (
   id, title, body, url, created_at

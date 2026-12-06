@@ -157,7 +157,23 @@
   ) {
     background-color: rgb(var(--glass-fill, var(--glass-bg)));
     border-color: rgb(var(--glass-border));
-    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%);
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(190%);
+    background-image: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.22) 0%,
+      rgb(255 255 255 / 0.04) 26%,
+      transparent 55%
+    );
+
+    .dark & {
+      backdrop-filter: blur(var(--glass-blur, 24px)) saturate(165%) brightness(1.04);
+      background-image: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.09) 0%,
+        rgb(255 255 255 / 0.02) 24%,
+        transparent 52%
+      );
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -694,13 +710,13 @@
   --border: 56 56 60; /* iOS separator dark #38383A */
   --foreground: 245 245 247;
   --muted: 174 174 178; /* iOS secondaryLabel dark — kontras nyaman (~7:1) */
-  --primary: 240 43 76; /* merah sedikit lebih terang di gelap */
+  --primary: 225 18 55; /* merah cerah di gelap, tetap >= 4.8:1 (WCAG AA) dengan teks putih */
   --primary-readable: 243 83 110; /* teks AA & APCA di atas surface dark + tint primary */
   --primary-strong: 199 25 58;
   --primary-foreground: 255 255 255;
-  --accent: 240 43 76;
-  --primary-oklch: oklch(0.625 0.222 18.2);
-  --accent-oklch: oklch(0.625 0.222 18.2);
+  --accent: 225 18 55;
+  --primary-oklch: oklch(0.568 0.228 19.4);
+  --accent-oklch: oklch(0.568 0.228 19.4);
   --role: 199 164 111;
 
   --tone-red: 255 66 69;
@@ -845,15 +861,56 @@
     outline-offset: 2px;
   }
 
-  /* Hormati preferensi aksesibilitas OS: kurangi gerak. */
+  /* Hormati preferensi aksesibilitas OS: nonaktifkan smooth-scroll; animasi
+     dan transisi ditangani secara terarah di motion.css & MotionConfig agar
+     crossfade halus (120–160ms) tidak tertimpa oleh Cascade Layer `@layer base`. */
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    html {
+      scroll-behavior: auto;
     }
   }
+}
+
+@utility spatial-grid {
+  /* Grid spasial 6% halus untuk memberi ruang kedalaman bagi prismatik, foil 3D, dan figur teknis. */
+  background-image:
+    linear-gradient(to right, rgb(var(--foreground) / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--foreground) / 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@utility skip-link {
+  position: fixed;
+  top: max(0.75rem, var(--safe-top));
+  left: max(0.75rem, var(--safe-left));
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--primary-foreground));
+  background-color: rgb(var(--primary));
+  box-shadow: var(--shadow-glass-strong);
+  transform: translate3d(0, -160%, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 140ms ease;
+
+  &:focus-visible {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Native <dialog> top-layer scroll containment (Modern Web Guidance). */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* Windows High Contrast: pertahankan struktur kontrol tanpa bergantung pada efek kaca. */

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireFeature } from "@/lib/auth";
@@ -25,7 +25,7 @@ import {
 import {
   isManagedImageUrl,
   removeManagedImagesIfUnused,
-  uploadManagedImage,
+  resolveManagedImageFromForm,
   type ManagedImageAsset,
 } from "@/lib/assets/managed-images";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
@@ -71,11 +71,14 @@ function droppedInlineImages(previousHtml: string, nextHtml = ""): ManagedImageA
     .map((url) => ({ kind: "blog-inline" as const, url }));
 }
 
-/** Artikel tampil di admin, dasbor, /blog, detailnya, sitemap, dan feed. */
+/** Artikel tampil di admin, dasbor, beranda, /blog, detailnya, Kilas Balik, sitemap, dan feed. */
 function revalidateBlog(slugs: ReadonlyArray<string | null | undefined>) {
   revalidatePath(adminFeatureHref("blog"));
   revalidatePath("/profil");
+  revalidatePath("/");
   revalidatePath("/blog");
+  revalidatePath("/kilas-balik");
+  updateTag("wrapped");
   for (const slug of new Set(slugs)) if (slug) revalidatePath(`/blog/${slug}`);
   revalidateSeoIndexes();
 }
@@ -127,7 +130,7 @@ export async function savePost(formData: FormData): Promise<ActionResult & { id?
     "blog",
     slugify(d.title) || "artikel",
     id,
-    (candidate) => sb.from("blog_posts").select("id").eq("slug", candidate).maybeSingle(),
+    (pattern) => sb.from("blog_posts").select("id, slug").like("slug", pattern).limit(200),
     current?.data.slug,
   );
   if (!slugResult.ok) return { error: slugResult.error };
@@ -140,21 +143,22 @@ export async function savePost(formData: FormData): Promise<ActionResult & { id?
       : undefined;
   const tags = parseTags(d.tags);
 
-  // Upload dilakukan terakhir setelah semua validasi/query awal lolos agar
-  // file baru tidak menjadi yatim bila ID atau konten artikel bermasalah.
-  let uploadedCover: ManagedImageAsset | undefined;
-  const cover = formData.get("cover");
-  if (cover instanceof File && cover.size > 0) {
-    const uploaded = await uploadManagedImage("blog-cover", cover, {
-      adminId: admin.id,
-    });
-    if (!uploaded.ok) return { error: uploaded.error };
-    uploadedCover = uploaded.asset;
-  }
+  // Verifikasi tiket cover dilakukan terakhir setelah semua validasi/query awal lolos
+  // agar file baru tidak menjadi yatim bila ID atau konten artikel bermasalah.
+  const uploaded = await resolveManagedImageFromForm(
+    "blog-cover",
+    formData,
+    "cover",
+    admin.id,
+  );
+  if (!uploaded.ok) return { error: uploaded.error };
+  const uploadedCover: ManagedImageAsset | undefined = uploaded.asset;
   const removeCover = !uploadedCover && formData.get("cover_remove") === "1";
   const coverChanged = Boolean(uploadedCover || removeCover);
 
   const contentHtml = normalizeArticleHtml(d.content_html);
+  // content_text & reading_minutes dihitung otomatis oleh trigger DB saat content_html disimpan,
+  // sehingga instalasi lama sebelum migrasi schema.sql tetap bisa menyimpan artikel tanpa error.
   const payload = {
     title: d.title,
     slug,

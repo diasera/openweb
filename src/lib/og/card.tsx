@@ -24,15 +24,20 @@ export function renderOgCard({
   title,
   description,
   primaryHex = DEFAULT_THEME_HEX.primary,
+  logoUrl,
+  eyebrow,
 }: {
   siteName: string;
   title: string;
   description?: string | null;
   primaryHex?: string;
+  logoUrl?: string | null;
+  eyebrow?: string | null;
 }) {
   const safeTitle = truncate(title, 110) || siteName;
   const safeDescription = description ? truncate(description, 180) : "";
   const initial = siteName.trim().charAt(0).toLocaleUpperCase() || "·";
+  const safeLogo = logoUrl && /^https:\/\//i.test(logoUrl) ? logoUrl : null;
 
   return (
     <div
@@ -48,26 +53,61 @@ export function renderOgCard({
         fontFamily: "sans-serif",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <div
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: 9999,
-            background: primaryHex,
-            color: "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 38,
-            fontWeight: 700,
-          }}
-        >
-          {initial}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+          {safeLogo ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={safeLogo}
+              alt=""
+              width={72}
+              height={72}
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 9999,
+                objectFit: "cover",
+                border: "2px solid rgba(255,255,255,0.2)",
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 9999,
+                background: primaryHex,
+                color: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 38,
+                fontWeight: 700,
+              }}
+            >
+              {initial}
+            </div>
+          )}
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontSize: 34, fontWeight: 600 }}>{siteName}</span>
+          </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: 34, fontWeight: 600 }}>{siteName}</span>
-        </div>
+        {eyebrow ? (
+          <div
+            style={{
+              display: "flex",
+              padding: "10px 22px",
+              borderRadius: 9999,
+              background: "rgba(255,255,255,0.1)",
+              border: "1px solid rgba(255,255,255,0.18)",
+              fontSize: 22,
+              fontWeight: 700,
+              color: "#f4f4f5",
+            }}
+          >
+            {truncate(eyebrow, 28)}
+          </div>
+        ) : null}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

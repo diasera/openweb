@@ -142,16 +142,13 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
       style={{ viewTransitionName: "chrome-tabbar" }}
       className={cn(
         "motion-tabbar-shell safe-bottom safe-inline fixed inset-x-0 bottom-0 z-40 flex justify-center",
-        compact && "translate-y-1 opacity-[0.96]",
+        compact && "translate-y-1.5 scale-[0.97] opacity-[0.95]",
       )}
       aria-label="Navigasi utama"
     >
       <div
         ref={listRef}
-        className={cn(
-          "motion-tabbar-body floating-tabbar relative flex items-center gap-0.5 px-2.5 py-2",
-          compact && "py-1.5",
-        )}
+        className="motion-tabbar-body floating-tabbar relative flex items-center gap-0.5 px-2.5 py-2"
       >
         <span
           aria-hidden="true"

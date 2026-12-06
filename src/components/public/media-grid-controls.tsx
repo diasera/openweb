@@ -1,6 +1,8 @@
 "use client";
 
+import { useId } from "react";
 import { Grid2x2, Grid3x3 } from "lucide-react";
+import { LayoutPill } from "@/components/motion";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 import { cn } from "@/lib/utils/cn";
 
@@ -47,6 +49,8 @@ export function MediaGridControls({
   showAspectFilter?: boolean;
   className?: string;
 }) {
+  const id = useId();
+
   return (
     <div className={cn("flex flex-wrap items-center justify-between gap-2", className)}>
       {showAspectFilter && aspect && onAspectChange ? (
@@ -64,13 +68,19 @@ export function MediaGridControls({
                 aria-pressed={selected}
                 onClick={() => onAspectChange(opt.value)}
                 className={cn(
-                  "motion-pressable shrink-0 rounded-full px-3 py-1 text-caption1 font-semibold transition-colors",
+                  "motion-pressable relative shrink-0 rounded-full px-3 py-1 text-caption1 font-semibold transition-colors",
                   selected
-                    ? "bg-foreground text-bg"
+                    ? "text-bg"
                     : "bg-surface-2 text-muted hover:text-foreground",
                 )}
               >
-                {opt.label}
+                {selected && (
+                  <LayoutPill
+                    layoutId={`media-aspect-${id}`}
+                    className="bg-foreground shadow-none"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
               </button>
             );
           })}
@@ -90,13 +100,16 @@ export function MediaGridControls({
           aria-pressed={density === "comfortable"}
           onClick={() => onDensityChange("comfortable")}
           className={cn(
-            "grid size-7 place-items-center rounded-full transition-colors",
+            "relative grid size-7 place-items-center rounded-full transition-colors",
             density === "comfortable"
-              ? "bg-surface text-foreground shadow-2xs"
+              ? "text-foreground"
               : "text-muted hover:text-foreground",
           )}
         >
-          <Grid2x2 className="size-3.75" aria-hidden="true" />
+          {density === "comfortable" && (
+            <LayoutPill layoutId={`media-density-${id}`} className="shadow-2xs" />
+          )}
+          <Grid2x2 className="relative z-10 size-3.75" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -104,13 +117,16 @@ export function MediaGridControls({
           aria-pressed={density === "compact"}
           onClick={() => onDensityChange("compact")}
           className={cn(
-            "grid size-7 place-items-center rounded-full transition-colors",
+            "relative grid size-7 place-items-center rounded-full transition-colors",
             density === "compact"
-              ? "bg-surface text-foreground shadow-2xs"
+              ? "text-foreground"
               : "text-muted hover:text-foreground",
           )}
         >
-          <Grid3x3 className="size-3.75" aria-hidden="true" />
+          {density === "compact" && (
+            <LayoutPill layoutId={`media-density-${id}`} className="shadow-2xs" />
+          )}
+          <Grid3x3 className="relative z-10 size-3.75" aria-hidden="true" />
         </button>
       </div>
     </div>

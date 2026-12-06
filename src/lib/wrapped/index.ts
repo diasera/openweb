@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import {
   getAlbumSummaries,
   getApprovedMedia,
@@ -113,7 +114,7 @@ function monthOf(iso: string | null | undefined): number | null {
  * paralel lewat `optionalRead` sehingga satu modul kosong tidak menjatuhkan
  * halaman. Mendukung filter per tahun (`?tahun=YYYY`) atau sepanjang masa.
  */
-export async function getCommunityWrapped(
+async function computeCommunityWrapped(
   requestedYear?: number | null,
 ): Promise<CommunityWrappedData> {
   const [media, posts, members, upcoming, past, albums, messages, tracks] =
@@ -329,8 +330,19 @@ export async function getCommunityWrapped(
   const photos = periodMedia.filter((m) => m.type === "photo").length;
   const videos = periodMedia.length - photos;
 
+  // Urutkan media unggulan: utamakan yang dipin & punya judul/foto sebelum sisanya.
   const featuredMedia: WrappedFeaturedMedia[] = periodMedia
-    .slice(0, 4)
+    .toSorted((a, b) => {
+      const score = (item: (typeof periodMedia)[number]) =>
+        (item.is_pinned ? 4 : 0) +
+        (item.type === "photo" ? 2 : 0) +
+        (item.title ? 1 : 0);
+      return (
+        score(b) - score(a) ||
+        Date.parse(b.created_at) - Date.parse(a.created_at)
+      );
+    })
+    .slice(0, 6)
     .map((m) => ({
       id: m.id,
       type: m.type,
@@ -364,4 +376,18 @@ export async function getCommunityWrapped(
     topSong,
     featuredMedia,
   };
+}
+
+const cachedCommunityWrapped = unstable_cache(
+  async (yearKey: string) =>
+    computeCommunityWrapped(yearKey === "all" ? null : Number(yearKey)),
+  ["community-wrapped"],
+  { revalidate: 300, tags: ["wrapped"] },
+);
+
+export async function getCommunityWrapped(
+  requestedYear?: number | null,
+): Promise<CommunityWrappedData> {
+  const key = requestedYear ? String(requestedYear) : "all";
+  return cachedCommunityWrapped(key);
 }

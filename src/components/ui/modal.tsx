@@ -1,33 +1,51 @@
 "use client";
 
-import { useRef, type PointerEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import { AnimatePresence, animate, useMotionValue, useTransform } from "motion/react";
+import * as m from "motion/react-m";
 import { X } from "lucide-react";
-import { useMotionPresence } from "@/components/motion";
+import {
+  SPRING_SHEET,
+  TWEEN_FAST,
+  projectMomentum,
+  rubberBand,
+} from "@/components/motion";
 import { IconButton } from "@/components/ui/icon-button";
-import { useDialogFocusTrap } from "@/lib/hooks/use-dialog-focus-trap";
 
 const DISMISS_DISTANCE_PX = 110;
-const DISMISS_FLICK_DISTANCE_PX = 36;
-const DISMISS_VELOCITY_PX_PER_MS = 0.55;
+const DISMISS_PROJECTED_PX = 135;
 
 interface SheetDragSession {
   pointerId: number;
   startY: number;
   lastY: number;
   lastTime: number;
-  velocity: number;
+  velocityPxPerSec: number;
   dragging: boolean;
 }
 
-function rubberBandOffset(dy: number): number {
-  if (dy >= 0) return dy;
-  return -Math.min(28, Math.sqrt(-dy) * 2.2);
+function isOutsideRect(clientX: number, clientY: number, rect: DOMRect): boolean {
+  return (
+    clientX < rect.left ||
+    clientX > rect.right ||
+    clientY < rect.top ||
+    clientY > rect.bottom
+  );
 }
 
 /**
- * Dialog iOS: bottom sheet di mobile, modal terpusat di desktop. Memakai material
- * .sheet-panel (adaptif light/dark), grabber sentuh dengan fisika rubber-band
- * drag-to-dismiss, tombol tutup glass, serta kunci fokus & Escape terpusat.
+ * Dialog iOS berbasis elemen native `<dialog>` (`showModal()` top-layer +
+ * inertness otomatis + Escape & fokus kembali ke pemicu bawaan browser)
+ * dengan fisika Motion v15 `useMotionValue` rubber-band & projected momentum exit
+ * (tanpa snap-back saat dilepas).
  */
 export function Modal({
   open,
@@ -40,35 +58,92 @@ export function Modal({
   title: string;
   children: ReactNode;
 }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const [rendered, setRendered] = useState(open);
+
+  if (open && !rendered) {
+    setRendered(true);
+  }
+
+  return (
+    <AnimatePresence onExitComplete={() => setRendered(false)}>
+      {open && (
+        <NativeModalDialog
+          key="modal-dialog"
+          title={title}
+          titleId={titleId}
+          onClose={onClose}
+        >
+          {children}
+        </NativeModalDialog>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function NativeModalDialog({
+  title,
+  titleId,
+  onClose,
+  children,
+}: {
+  title: string;
+  titleId: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<SheetDragSession | null>(null);
-  const { active, finishExit, present } = useMotionPresence(open);
+  const pressedOutsideRef = useRef(false);
+  const dragY = useMotionValue(0);
+  const backdropDragOpacity = useTransform(dragY, [0, 340], [1, 0.22]);
 
-  useDialogFocusTrap({
-    dialogRef,
-    open,
-    present,
-    active,
-    onClose,
-  });
-
-  function clearDragStyles() {
-    const sheet = dialogRef.current;
-    const backdrop = backdropRef.current;
-    if (sheet) {
-      sheet.style.transform = "";
-      sheet.style.transition = "";
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      dialog.showModal();
     }
-    if (backdrop) {
-      backdrop.style.opacity = "";
-      backdrop.style.transition = "";
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, []);
+
+  // Pastikan dragY selalu mulai di 0 saat dialog baru dipasang.
+  useEffect(() => {
+    dragY.set(0);
+  }, [dragY]);
+
+  function onDialogPointerDown(event: PointerEvent<HTMLDialogElement>) {
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    pressedOutsideRef.current = isOutsideRect(
+      event.clientX,
+      event.clientY,
+      sheet.getBoundingClientRect(),
+    );
+  }
+
+  function onDialogPointerUp(event: PointerEvent<HTMLDialogElement>) {
+    const sheet = sheetRef.current;
+    if (!sheet || !pressedOutsideRef.current) return;
+    pressedOutsideRef.current = false;
+    if (
+      isOutsideRect(
+        event.clientX,
+        event.clientY,
+        sheet.getBoundingClientRect(),
+      )
+    ) {
+      onClose();
     }
   }
 
   function onHeaderPointerDown(event: PointerEvent<HTMLElement>) {
     if (
-      !open ||
       (event.pointerType === "mouse" && event.button !== 0) ||
       (event.target as HTMLElement).closest("button, a, input, select, textarea")
     ) {
@@ -79,7 +154,7 @@ export function Modal({
       startY: event.clientY,
       lastY: event.clientY,
       lastTime: performance.now(),
-      velocity: 0,
+      velocityPxPerSec: 0,
       dragging: false,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -95,21 +170,11 @@ export function Modal({
 
     const now = performance.now();
     const dt = Math.max(1, now - session.lastTime);
-    session.velocity = (event.clientY - session.lastY) / dt;
+    session.velocityPxPerSec = ((event.clientY - session.lastY) / dt) * 1000;
     session.lastY = event.clientY;
     session.lastTime = now;
 
-    const offset = rubberBandOffset(dy);
-    const sheet = dialogRef.current;
-    const backdrop = backdropRef.current;
-    if (sheet) {
-      sheet.style.transition = "none";
-      sheet.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
-    }
-    if (backdrop && dy > 0) {
-      backdrop.style.transition = "none";
-      backdrop.style.opacity = String(Math.max(0.2, 1 - Math.min(0.8, dy / 340)));
-    }
+    dragY.set(rubberBand(dy, 28));
   }
 
   function onHeaderPointerEnd(event: PointerEvent<HTMLElement>) {
@@ -122,37 +187,47 @@ export function Modal({
     if (!session.dragging) return;
 
     const dy = event.clientY - session.startY;
+    const projected = projectMomentum(dy, session.velocityPxPerSec, 0.18);
     const shouldDismiss =
-      dy > DISMISS_DISTANCE_PX ||
-      (dy > DISMISS_FLICK_DISTANCE_PX && session.velocity > DISMISS_VELOCITY_PX_PER_MS);
+      dy > DISMISS_DISTANCE_PX || (dy > 32 && projected > DISMISS_PROJECTED_PX);
 
-    clearDragStyles();
-    if (shouldDismiss) onClose();
+    if (shouldDismiss) {
+      // Pertahankan posisi dragY saat exit agar sheet meluncur kontinu tanpa snap-back.
+      onClose();
+    } else {
+      void animate(dragY, 0, SPRING_SHEET);
+    }
   }
 
-  if (!present) return null;
-
   return (
-    <div
-      className="motion-modal-root fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-      data-open={active}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onPointerDown={onDialogPointerDown}
+      onPointerUp={onDialogPointerUp}
+      className="fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none items-end justify-center overflow-hidden bg-transparent p-0 text-inherit backdrop:bg-transparent open:flex sm:items-center sm:p-4"
     >
-      <div
-        ref={backdropRef}
-        className="motion-modal-backdrop absolute inset-0 bg-black/50 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-hidden
+      <m.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={TWEEN_FAST}
+        style={{ opacity: backdropDragOpacity }}
+        className="pointer-events-none fixed inset-0 bg-black/50 backdrop-blur-[2px]"
       />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        onTransitionEnd={(event) => {
-          if (event.target === event.currentTarget) finishExit();
-        }}
-        className="sheet-panel motion-sheet rounded-t-ios-lg sm:rounded-ios-lg relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden"
+      <m.div
+        ref={sheetRef}
+        initial={{ opacity: 0, y: 28, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 40, scale: 0.98 }}
+        transition={SPRING_SHEET}
+        style={{ y: dragY }}
+        className="sheet-panel rounded-t-ios-lg sm:rounded-ios-lg relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden"
       >
         <header
           onPointerDown={onHeaderPointerDown}
@@ -166,7 +241,9 @@ export function Modal({
             className="bg-foreground/18 mx-auto mb-2 h-1.25 w-9 rounded-full sm:hidden"
           />
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-bold">{title}</h2>
+            <h2 id={titleId} className="font-display text-lg font-bold">
+              {title}
+            </h2>
             <IconButton onClick={onClose} aria-label="Tutup">
               <X className="h-5 w-5" aria-hidden="true" />
             </IconButton>
@@ -175,7 +252,7 @@ export function Modal({
         <div className="motion-scroll-region overflow-y-auto p-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:pb-5">
           {children}
         </div>
-      </div>
-    </div>
+      </m.div>
+    </dialog>
   );
 }

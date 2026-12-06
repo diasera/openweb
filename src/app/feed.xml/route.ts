@@ -27,6 +27,12 @@ export async function GET() {
         entry.category
           ? `      <category>${xmlEscape(entry.category)}</category>`
           : "",
+        entry.authorName
+          ? `      <dc:creator>${xmlEscape(entry.authorName)}</dc:creator>`
+          : "",
+        entry.coverImageUrl
+          ? `      <enclosure url="${xmlEscape(entry.coverImageUrl)}" length="0" type="image/jpeg"/>`
+          : "",
         entry.summary
           ? `      <description>${xmlEscape(entry.summary)}</description>`
           : "",
@@ -38,7 +44,7 @@ export async function GET() {
     .join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>${xmlEscape(feed.title)}</title>
     <link>${xmlEscape(feed.siteUrl)}</link>

@@ -7,6 +7,7 @@ import {
 } from "@/components/public/event-countdown";
 import { AddToCalendar } from "@/components/public/add-to-calendar";
 import { ShareButton } from "@/components/public/share-save";
+import { StoryShareButton } from "@/components/public/story-share-button";
 import type { PublicEvent } from "@/lib/data";
 import {
   eventAnchor,
@@ -127,6 +128,20 @@ export function EventCard({
           href={relativePath}
           variant="outlineSm"
           label="Bagikan"
+        />
+        <StoryShareButton
+          variant="outlineSm"
+          label="Kartu Story"
+          spec={{
+            kind: "event",
+            siteName: new URL(siteUrl).hostname.replace(/^www\./, ""),
+            title: event.title,
+            scheduleLabel: formatEventSchedule(event.starts_at, event.ends_at),
+            location: event.location,
+            description: event.description,
+            qrUrl: pageUrl,
+            filename: `agenda-${event.id.slice(0, 8)}`,
+          }}
         />
         {safeHref && (
           <a

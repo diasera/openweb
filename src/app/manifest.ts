@@ -20,6 +20,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     start_url: "/",
     scope: "/",
     display: "standalone",
+    orientation: "portrait-primary",
+    categories: ["social", "lifestyle", "photo"],
     background_color: background,
     theme_color: background,
     lang: settings.locale,

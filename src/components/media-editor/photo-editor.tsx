@@ -39,6 +39,8 @@ import {
 } from "@/lib/media-editor";
 import { SkeletonOverlay } from "@/components/ui/skeleton";
 import { CropStage } from "./crop-stage";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
 import {
   PhotoEditorControls,
   type PhotoEditorTool,
@@ -167,6 +169,7 @@ function PhotoEditorSession({
   );
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const [comparing, setComparing] = useState(false);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -267,7 +270,10 @@ function PhotoEditorSession({
 
   const cancel = useCallback(() => {
     if (exporting) return;
-    if (dirty && !window.confirm("Buang semua perubahan pada foto ini?")) return;
+    if (dirty) {
+      setConfirmDiscardOpen(true);
+      return;
+    }
     onCancel();
   }, [dirty, exporting, onCancel]);
 
@@ -654,6 +660,36 @@ function PhotoEditorSession({
           />
         )}
       </footer>
+      <Modal
+        open={confirmDiscardOpen}
+        onClose={() => setConfirmDiscardOpen(false)}
+        title="Buang perubahan foto?"
+      >
+        <div className="space-y-4">
+          <p className="text-muted text-sm leading-relaxed">
+            Potongan, rotasi, dan penyesuaian warna yang belum disimpan pada foto
+            ini akan hilang.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="secondary"
+              autoFocus
+              onClick={() => setConfirmDiscardOpen(false)}
+            >
+              Lanjut mengedit
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setConfirmDiscardOpen(false);
+                onCancel();
+              }}
+            >
+              Buang perubahan
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>,
     document.body,
   );

@@ -132,13 +132,18 @@ export function MemberBrowser({
               ? `Bergabung ${formatSiteDate(member.created_at, "monthYear")}`
               : null;
 
+            const reveal = listReveal(index);
+
             return (
               <article
                 key={member.id}
-                {...listReveal(index)}
-                className={cardClass(
-                  "elevated",
-                  "flex flex-col overflow-hidden rounded-3xl",
+                style={reveal.style}
+                className={cn(
+                  cardClass(
+                    "elevated",
+                    "flex flex-col overflow-hidden rounded-3xl",
+                  ),
+                  reveal.className,
                 )}
               >
                 <div

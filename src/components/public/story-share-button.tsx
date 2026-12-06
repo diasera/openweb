@@ -5,10 +5,7 @@ import { LoaderCircle, Sparkles } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { useToast } from "@/components/ui/toast";
-import {
-  shareOrDownloadStoryCard,
-  type StoryCardSpec,
-} from "@/lib/story-card";
+import type { StoryCardSpec } from "@/lib/story-card";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -33,6 +30,7 @@ export function StoryShareButton({
     if (busy) return;
     setBusy(true);
     try {
+      const { shareOrDownloadStoryCard } = await import("@/lib/story-card");
       const outcome = await shareOrDownloadStoryCard(spec);
       if (outcome === "downloaded") {
         toast.success("Kartu Story 9:16 diunduh", {

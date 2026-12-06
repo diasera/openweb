@@ -70,7 +70,7 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: siteName,
     publisher: siteName,
     category: settings.site_type,
-    referrer: "origin-when-cross-origin",
+    referrer: "strict-origin-when-cross-origin",
     formatDetection: { telephone: false, address: false, email: false },
     openGraph: {
       title,
@@ -145,6 +145,9 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body>
+        <a href="#main-content" className="skip-link">
+          Loncat ke konten utama
+        </a>
         <ThemeScript />
         {theme && <style dangerouslySetInnerHTML={{ __html: theme }} />}
         <MotionProvider>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,7 +12,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { Hero } from "@/components/public/hero";
+import { PhonePreviewFrame } from "@/components/ui/phone-preview-frame";
 import { fieldClass } from "@/components/ui/input";
+import { notifyFormChange } from "@/lib/hooks/use-form-dirty";
 import { useNow } from "@/lib/hooks/use-now";
 import {
   hasReadableText,
@@ -89,8 +91,12 @@ export function HomeSection({
   const syncHeroImage = useCallback((next: ImageFieldPreview) => {
     setHeroImage((current) => (samePreview(current, next) ? current : next));
   }, []);
-  const [missions, setMissions] = useState<string[]>(() =>
-    settings.misi && settings.misi.length > 0 ? [...settings.misi] : [""],
+  const missionSeqRef = useRef(0);
+  const nextMissionId = () => `m-${++missionSeqRef.current}`;
+  const [missions, setMissions] = useState<Array<{ id: string; text: string }>>(() =>
+    settings.misi && settings.misi.length > 0
+      ? settings.misi.map((text, idx) => ({ id: `init-${idx}`, text }))
+      : [{ id: "init-0", text: "" }],
   );
   const [footer, setFooter] = useState(settings.footer_text ?? "");
   // Tahun kolofon dihitung seperti halaman publik (zona situs), hanya di klien.
@@ -99,28 +105,29 @@ export function HomeSection({
   const content = resolveHeroContent({ site_name: settings.site_name, ...hero });
   const backfill = Boolean(settings.hero_image_url && !initialDimensions);
 
-  const notifyFormDirty = () => {
-    // Memicu event input pada form sehingga deteksi dirty SettingsTabForm aktif.
-    formRef.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  const markFormDirty = () => {
+    notifyFormChange(formRef.current);
   };
 
-  function updateMission(index: number, value: string) {
-    setMissions((prev) => prev.map((item, i) => (i === index ? value : item)));
-    notifyFormDirty();
+  function updateMission(id: string, value: string) {
+    setMissions((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, text: value } : item)),
+    );
+    markFormDirty();
   }
 
   function addMission() {
     if (missions.length >= SITE_CONFIG_LIMITS.missions) return;
-    setMissions((prev) => [...prev, ""]);
-    notifyFormDirty();
+    setMissions((prev) => [...prev, { id: nextMissionId(), text: "" }]);
+    markFormDirty();
   }
 
-  function removeMission(index: number) {
+  function removeMission(id: string) {
     setMissions((prev) => {
-      const next = prev.filter((_, i) => i !== index);
-      return next.length > 0 ? next : [""];
+      const next = prev.filter((item) => item.id !== id);
+      return next.length > 0 ? next : [{ id: nextMissionId(), text: "" }];
     });
-    notifyFormDirty();
+    markFormDirty();
   }
 
   function moveMission(index: number, delta: -1 | 1) {
@@ -132,11 +139,11 @@ export function HomeSection({
       next.splice(target, 0, item!);
       return next;
     });
-    notifyFormDirty();
+    markFormDirty();
   }
 
   const serializedMissions = missions
-    .map((line) => line.trim())
+    .map((line) => line.text.trim())
     .filter(Boolean)
     .join("\n");
 
@@ -194,24 +201,38 @@ export function HomeSection({
             </div>
           </div>
 
-          <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none select-none transition-all duration-300",
-              previewViewport === "mobile" &&
-                "border-border bg-bg mx-auto max-w-[360px] rounded-[2rem] border p-2.5 shadow-sm",
-            )}
-          >
-            <Hero
-              {...content}
-              imageUrl={heroImage.url}
-              imageWidth={heroImage.dimensions?.width}
-              imageHeight={heroImage.dimensions?.height}
-              priority={false}
-              scrollMotion={false}
-              headingLevel="p"
-            />
-          </div>
+          {previewViewport === "mobile" ? (
+            <div aria-hidden="true" className="pointer-events-none select-none">
+              <PhonePreviewFrame aspect="auto" className="max-w-[21rem]">
+                <div className="p-2.5 pt-8 pb-5">
+                  <Hero
+                    {...content}
+                    imageUrl={heroImage.url}
+                    imageWidth={heroImage.dimensions?.width}
+                    imageHeight={heroImage.dimensions?.height}
+                    priority={false}
+                    scrollMotion={false}
+                    headingLevel="p"
+                  />
+                </div>
+              </PhonePreviewFrame>
+            </div>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none transition-all duration-300"
+            >
+              <Hero
+                {...content}
+                imageUrl={heroImage.url}
+                imageWidth={heroImage.dimensions?.width}
+                imageHeight={heroImage.dimensions?.height}
+                priority={false}
+                scrollMotion={false}
+                headingLevel="p"
+              />
+            </div>
+          )}
           <figcaption className="text-muted text-caption1">
             {content.title
               ? "Judul tampil di atas foto dan menjadi judul utama (h1) halaman depan."
@@ -311,25 +332,25 @@ export function HomeSection({
         />
 
         {/* Builder daftar Misi interaktif (sinkron ke input tersembunyi `name="misi"`) */}
-        <div className="space-y-2.5">
+        <fieldset className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-sm font-semibold">Misi / prinsip</label>
+            <legend className="text-sm font-semibold">Misi / prinsip</legend>
             <span className="text-muted text-caption2 tabular-nums">
-              {missions.filter((m) => m.trim()).length}/
+              {missions.filter((m) => m.text.trim()).length}/
               {SITE_CONFIG_LIMITS.missions} poin
             </span>
           </div>
           <input type="hidden" name="misi" value={serializedMissions} />
           <div className="space-y-2">
             {missions.map((mission, index) => (
-              <div key={index} className="flex items-center gap-1.5">
+              <div key={mission.id} className="flex items-center gap-1.5">
                 <span className="text-muted w-5 shrink-0 text-center font-mono text-xs">
                   {index + 1}.
                 </span>
                 <input
                   type="text"
-                  value={mission}
-                  onChange={(event) => updateMission(index, event.target.value)}
+                  value={mission.text}
+                  onChange={(event) => updateMission(mission.id, event.target.value)}
                   placeholder={`Poin misi ${index + 1}…`}
                   aria-label={`Poin misi ${index + 1}`}
                   maxLength={220}
@@ -343,7 +364,7 @@ export function HomeSection({
                     type="button"
                     disabled={index === 0}
                     onClick={() => moveMission(index, -1)}
-                    aria-label="Naikkan urutan misi"
+                    aria-label={`Naikkan urutan misi ${index + 1}`}
                     className="text-muted hover:bg-surface-2 hover:text-foreground grid size-8 place-items-center rounded-lg disabled:opacity-30"
                   >
                     <ArrowUp className="size-3.5" aria-hidden="true" />
@@ -352,15 +373,15 @@ export function HomeSection({
                     type="button"
                     disabled={index === missions.length - 1}
                     onClick={() => moveMission(index, 1)}
-                    aria-label="Turunkan urutan misi"
+                    aria-label={`Turunkan urutan misi ${index + 1}`}
                     className="text-muted hover:bg-surface-2 hover:text-foreground grid size-8 place-items-center rounded-lg disabled:opacity-30"
                   >
                     <ArrowDown className="size-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeMission(index)}
-                    aria-label="Hapus poin misi"
+                    onClick={() => removeMission(mission.id)}
+                    aria-label={`Hapus poin misi ${index + 1}`}
                     className="text-muted hover:bg-danger/10 hover:text-danger grid size-8 place-items-center rounded-lg"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
@@ -382,7 +403,7 @@ export function HomeSection({
               Tambah poin misi
             </button>
           )}
-        </div>
+        </fieldset>
 
         <FieldGroup title="Footer">
           <TextField

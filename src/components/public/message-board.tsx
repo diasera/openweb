@@ -8,6 +8,7 @@ import { listReveal } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
 import { MessageComposer } from "./message-composer";
 import { MessageCard } from "./message-card";
+import { MessageFeedBrowser } from "./message-feed-browser";
 import type { PublicMessage } from "@/lib/data";
 
 const TITLE = "Pesan Anonim";
@@ -60,7 +61,12 @@ export function MessageBoard({
           <MessageComposer successNote={composerSuccessNote} />
         </div>
       )}
-      {messages.length > 0 ? (
+      {variant === "page" ? (
+        <MessageFeedBrowser
+          messages={messages}
+          emptyDescription={emptyDescription}
+        />
+      ) : messages.length > 0 ? (
         <Masonry>
           {messages.map((m, index) => (
             <div key={m.id} {...listReveal(index)}>
@@ -70,6 +76,7 @@ export function MessageBoard({
         </Masonry>
       ) : (
         <EmptyState
+          illustration="messages"
           icon={<MessageSquare className="h-8 w-8" />}
           title="Belum ada pesan"
           description={emptyDescription}

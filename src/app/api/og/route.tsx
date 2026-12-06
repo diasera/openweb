@@ -19,6 +19,7 @@ export async function GET() {
       title: getHomeSeoTitle(settings),
       description: getHomeSeoDescription(settings),
       primaryHex,
+      logoUrl: settings.logo_url,
     }),
     { width: OG_CARD_WIDTH, height: OG_CARD_HEIGHT },
   );

@@ -74,7 +74,7 @@ const ICONS = {
   info: <Info className="text-muted size-5" aria-hidden="true" />,
 } satisfies Record<CheckState, React.ReactNode>;
 
-function EndpointRow({ label, url }: { label: string; url: string }) {
+export function EndpointRow({ label, url }: { label: string; url: string }) {
   return (
     <div className="bg-surface flex items-center gap-2 rounded-xl border border-border/70 py-1 pl-3 pr-1">
       <div className="min-w-0 flex-1">

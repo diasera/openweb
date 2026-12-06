@@ -3,10 +3,16 @@ import { ArrowUpRight, AtSign, Mail, MapPin, Phone } from "lucide-react";
 import {
   getApprovedMediaCount,
   getMembers,
+  getPastEvents,
+  getPublicMessages,
   getPublishedPostCount,
   getSettings,
+  getUpcomingEvents,
 } from "@/lib/data";
+import { getPublicMusicTracks } from "@/lib/data/music";
+import { optionalRead } from "@/lib/data/read";
 import { eventMapsUrl } from "@/lib/agenda/calendar";
+import { EcosystemFigure } from "@/components/illustrations/anatomy/ecosystem-figure";
 import { PageShell } from "@/components/public/page-shell";
 import { ShareButton } from "@/components/public/share-save";
 import { SiteIdentityCard } from "@/components/public/site-identity-card";
@@ -23,7 +29,7 @@ import {
   SOCIAL_NETWORKS,
   toDisplayLabel,
 } from "@/lib/site-config";
-import { listReveal } from "@/components/motion";
+import { listReveal, MotionLink } from "@/components/motion";
 
 export const revalidate = 30;
 
@@ -51,11 +57,24 @@ function toTelHref(phone: string): string {
 }
 
 export default async function TentangPage() {
-  const [settings, members, mediaCount, postCount] = await Promise.all([
+  const [
+    settings,
+    members,
+    mediaCount,
+    postCount,
+    upcomingEvents,
+    pastEvents,
+    messages,
+    tracks,
+  ] = await Promise.all([
     getSettings(),
     getMembers(),
     getApprovedMediaCount(),
     getPublishedPostCount(),
+    optionalRead("tentang-events-up", () => getUpcomingEvents(50), []),
+    optionalRead("tentang-events-past", () => getPastEvents(50), []),
+    optionalRead("tentang-messages", () => getPublicMessages({ limit: 100 }), []),
+    optionalRead("tentang-music", () => getPublicMusicTracks(), []),
   ]);
   const coreMembers = members.filter((member) => member.is_pengurus);
   const labels = getContentLabels(settings);
@@ -116,6 +135,19 @@ export default async function TentangPage() {
           ))}
         </dl>
 
+        <EcosystemFigure
+          siteName={settings.site_name}
+          memberLabel={memberPlural}
+          counts={{
+            members: members.length,
+            media: mediaCount,
+            posts: postCount,
+            events: upcomingEvents.length + pastEvents.length,
+            messages: messages.length,
+            tracks: tracks.length,
+          }}
+        />
+
         {settings.visi && (
           <Card className="p-5">
             <h2 className="font-display font-bold">Visi / tujuan</h2>
@@ -153,6 +185,42 @@ export default async function TentangPage() {
             </div>
           </section>
         )}
+
+        <Card className="p-5">
+          <h2 className="font-display font-bold">Ikut Berkontribusi</h2>
+          <p className="text-muted mt-1 text-sm">
+            Ruang ini tumbuh dari cerita, foto, dan apresiasi seluruh {labels.memberPlural}.
+          </p>
+          <div className="mt-3.5 grid gap-2.5 sm:grid-cols-3">
+            <MotionLink
+              href="/buat"
+              className="border-border/70 bg-surface-2/45 hover:bg-surface-2 rounded-2xl border p-3.5 transition-colors"
+            >
+              <p className="font-display text-sm font-bold">Kirim Pin Galeri</p>
+              <p className="text-muted mt-0.5 text-xs leading-relaxed">
+                Unggah foto atau video momen terbaik untuk masuk kurasi galeri.
+              </p>
+            </MotionLink>
+            <MotionLink
+              href="/pesan"
+              className="border-border/70 bg-surface-2/45 hover:bg-surface-2 rounded-2xl border p-3.5 transition-colors"
+            >
+              <p className="font-display text-sm font-bold">Tulis Pesan &amp; Songfess</p>
+              <p className="text-muted mt-0.5 text-xs leading-relaxed">
+                Kirim salam anonim lengkap dengan pilihan lagu dari playlist situs.
+              </p>
+            </MotionLink>
+            <MotionLink
+              href="/kilas-balik"
+              className="border-border/70 bg-surface-2/45 hover:bg-surface-2 rounded-2xl border p-3.5 transition-colors"
+            >
+              <p className="font-display text-sm font-bold">Jelajahi Kilas Balik</p>
+              <p className="text-muted mt-0.5 text-xs leading-relaxed">
+                Lihat perjalanan setahun penuh &amp; unduh kartu Story untuk dibagikan.
+              </p>
+            </MotionLink>
+          </div>
+        </Card>
 
         {hasContact && (
           <Card className="p-5">

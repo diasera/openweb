@@ -30,7 +30,7 @@ export function AlbumBrowser({ albums }: { albums: AlbumSummaryRow[] }) {
     });
 
     if (mode === "count") {
-      return [...list].sort(
+      return list.toSorted(
         (a, b) =>
           b.media_count - a.media_count ||
           Date.parse(b.latest_media_at ?? b.created_at) -
@@ -43,6 +43,7 @@ export function AlbumBrowser({ albums }: { albums: AlbumSummaryRow[] }) {
   if (albums.length === 0) {
     return (
       <EmptyState
+        illustration="gallery"
         icon={<FolderOpen className="h-8 w-8" />}
         title="Belum ada album"
         description="Album acara akan tampil di sini."

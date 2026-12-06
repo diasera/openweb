@@ -106,6 +106,7 @@ export default async function BlogListPage({
 
       {posts.length === 0 ? (
         <EmptyState
+          illustration={isFiltered ? "search" : "articles"}
           icon={<Newspaper className="h-8 w-8" />}
           title={isFiltered ? "Tidak ada artikel yang cocok" : "Belum ada artikel"}
           description={

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import {
-  getAlbumSummaries,
+  getAlbumForEvent,
   getApprovedMedia,
   getMembers,
   getMemoriesToday,
@@ -53,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [settings, members, media, messages, memories, nextEvent, latestPosts, albums] =
+  const [settings, members, media, messages, memories, nextEvent, latestPosts] =
     await Promise.all([
       getSettings(),
       getMembers(),
@@ -62,13 +62,12 @@ export default async function Home() {
       getMemoriesToday(),
       getNextEvent(),
       optionalRead("home-posts", () => getPublishedPosts(3), []),
-      optionalRead("home-albums", () => getAlbumSummaries(), []),
     ]);
+  const nextEventAlbum = nextEvent
+    ? await optionalRead("home-next-event-album", () => getAlbumForEvent(nextEvent.id), null)
+    : null;
   const labels = getContentLabels(settings);
   const memberLabel = toDisplayLabel(labels.memberPlural, settings.locale);
-  const nextEventAlbum = nextEvent
-    ? albums.find((album) => album.event_id === nextEvent.id) ?? null
-    : null;
 
   return (
     <PageShell>

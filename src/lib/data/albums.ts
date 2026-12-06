@@ -13,7 +13,7 @@ const PUBLIC_ALBUM_COLUMNS =
 
 function demoSummaries(): AlbumSummaryRow[] {
   return DEMO_ALBUMS.map((album) => {
-    const media = DEMO_MEDIA.filter((item) => item.album_id === album.id).sort(
+    const media = DEMO_MEDIA.filter((item) => item.album_id === album.id).toSorted(
       (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
     );
     const cover = media[0];
@@ -89,7 +89,7 @@ export const getAlbumBySlug = cache(async (slug: string): Promise<PublicAlbum | 
   );
 });
 
-const getAlbumById = cache(async (id: string): Promise<PublicAlbum | null> => {
+export const getAlbumById = cache(async (id: string): Promise<PublicAlbum | null> => {
   if (!isSupabaseConfigured()) {
     return DEMO_ALBUMS.find((album) => album.id === id) ?? null;
   }
@@ -104,3 +104,24 @@ const getAlbumById = cache(async (id: string): Promise<PublicAlbum | null> => {
     null,
   );
 });
+
+/** Album tertaut untuk satu acara (1 query ringan tanpa scan seluruh ringkasan album). */
+export const getAlbumForEvent = cache(
+  async (eventId: string): Promise<PublicAlbum | null> => {
+    if (!isSupabaseConfigured()) {
+      return DEMO_ALBUMS.find((album) => album.event_id === eventId) ?? null;
+    }
+    if (!isUuid(eventId)) return null;
+    return unwrapFeature(
+      "album-by-event",
+      await createPublicSupabase()
+        .from("albums")
+        .select(PUBLIC_ALBUM_COLUMNS)
+        .eq("event_id", eventId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      null,
+    );
+  },
+);

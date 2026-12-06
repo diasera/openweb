@@ -8,10 +8,11 @@ import {
   Play,
   RefreshCw,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { Masonry } from "@/components/ui/masonry";
 import { EmptyState } from "@/components/ui/empty-state";
-import { MediaLightbox } from "@/components/ui/media-lightbox";
+import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -33,6 +34,7 @@ import {
   buildSavedExportJson,
   clearSaved,
   forgetSaved,
+  importSavedFromJson,
   useSavedItems,
 } from "@/lib/hooks/use-saved-items";
 import type { MediaSlide, MediaWithSlideCount } from "@/lib/media/slides";
@@ -182,7 +184,7 @@ export function SavedBrowser() {
           .toLocaleLowerCase()
           .includes(q),
     );
-    return [...list].sort((a, b) => {
+    return list.toSorted((a, b) => {
       const ta = savedAtMap.get(`pin:${a.id}`) ?? 0;
       const tb = savedAtMap.get(`pin:${b.id}`) ?? 0;
       return sort === "newest" ? tb - ta : ta - tb;
@@ -198,7 +200,7 @@ export function SavedBrowser() {
           .toLocaleLowerCase()
           .includes(q),
     );
-    return [...list].sort((a, b) => {
+    return list.toSorted((a, b) => {
       const ta = savedAtMap.get(`post:${a.id}`) ?? 0;
       const tb = savedAtMap.get(`post:${b.id}`) ?? 0;
       return sort === "newest" ? tb - ta : ta - tb;
@@ -217,6 +219,31 @@ export function SavedBrowser() {
       })),
     [filteredPins],
   );
+
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleImportFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 1024 * 1024) {
+        toast.error("Ukuran berkas JSON terlalu besar (maks 1 MB).");
+        return;
+      }
+      const text = await file.text();
+      const result = importSavedFromJson(text);
+      if (result.added > 0) {
+        toast.success(`${result.added} item ditambahkan ke koleksi tersimpan`);
+      } else {
+        toast.info("Semua item dari cadangan sudah tersimpan.");
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mengimpor koleksi.",
+      );
+    }
+  }
 
   function handleExport() {
     try {
@@ -246,6 +273,7 @@ export function SavedBrowser() {
   if (hydrated && empty) {
     return (
       <EmptyState
+        illustration="saved"
         icon={<Bookmark className="h-8 w-8" />}
         title="Belum ada yang tersimpan"
         description="Ketuk Simpan di pin atau artikel mana pun; koleksinya tersimpan di perangkat ini."
@@ -352,6 +380,23 @@ export function SavedBrowser() {
                 showAspectFilter={false}
               />
             )}
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={(event) => void handleImportFile(event)}
+              className="hidden"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              title="Impor cadangan JSON"
+              className="bg-surface-2 text-muted hover:text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+            >
+              <Upload className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Impor</span>
+            </button>
             <button
               type="button"
               onClick={handleExport}
@@ -389,7 +434,7 @@ export function SavedBrowser() {
               <Masonry density={density}>
                 {filteredPins.map((pin, index) => (
                   <div key={pin.id} {...listReveal(index)}>
-                    <MediaCard media={pin} showMeta />
+                    <MediaCard media={pin} showMeta={density === "comfortable"} />
                   </div>
                 ))}
               </Masonry>
@@ -411,11 +456,12 @@ export function SavedBrowser() {
         </div>
       )}
 
-      <MediaLightbox
+      <LazyMediaLightbox
         open={slideshowOpen}
         onClose={() => setSlideshowOpen(false)}
         slides={pinSlides}
         label="Koleksi Pin Tersimpan"
+        getSlideHref={(slide) => `/pin/${slide.id}`}
       />
 
       <Modal

@@ -75,7 +75,7 @@ export async function saveAlbum(formData: FormData): Promise<ActionResult> {
     "albums",
     slugify(title) || "album",
     id || null,
-    (candidate) => sb.from("albums").select("id").eq("slug", candidate).maybeSingle(),
+    (pattern) => sb.from("albums").select("id, slug").like("slug", pattern).limit(200),
     current?.data.slug,
   );
   if (!slug.ok) return { error: slug.error };

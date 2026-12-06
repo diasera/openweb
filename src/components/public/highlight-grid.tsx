@@ -10,6 +10,7 @@ export function HighlightGrid({ media }: { media: MediaWithSlideCount[] }) {
   if (media.length === 0) {
     return (
       <EmptyState
+        illustration="gallery"
         icon={<ImageIcon className="h-8 w-8" />}
         title="Belum ada sorotan"
         description="Foto & video yang dipin admin akan tampil di sini."

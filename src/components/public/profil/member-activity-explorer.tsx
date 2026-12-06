@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { LayoutGrid, List, X } from "lucide-react";
+import { LayoutPill } from "@/components/motion";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Segmented } from "@/components/ui/segmented";
 import { MemberHeatmap } from "@/components/public/profil/member-heatmap";
@@ -35,6 +36,7 @@ export function MemberActivityExplorer({
   memberName: string;
   memberLabel: string;
 }) {
+  const viewSwitchId = useId();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<ActivityKindFilter>("all");
   const [viewMode, setViewMode] = useState<MemberTimelineViewMode>("timeline");
@@ -97,28 +99,34 @@ export function MemberActivityExplorer({
                 aria-pressed={viewMode === "timeline"}
                 onClick={() => setViewMode("timeline")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+                  "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
                   viewMode === "timeline"
-                    ? "bg-surface text-foreground shadow-2xs"
+                    ? "text-foreground"
                     : "text-muted hover:text-foreground",
                 )}
               >
-                <List className="size-3.5" aria-hidden="true" />
-                Linimasa
+                {viewMode === "timeline" && (
+                  <LayoutPill layoutId={`member-view-${viewSwitchId}`} className="shadow-2xs" />
+                )}
+                <List className="relative z-10 size-3.5" aria-hidden="true" />
+                <span className="relative z-10">Linimasa</span>
               </button>
               <button
                 type="button"
                 aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
+                  "relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption1 font-semibold transition-colors",
                   viewMode === "grid"
-                    ? "bg-surface text-foreground shadow-2xs"
+                    ? "text-foreground"
                     : "text-muted hover:text-foreground",
                 )}
               >
-                <LayoutGrid className="size-3.5" aria-hidden="true" />
-                Grid
+                {viewMode === "grid" && (
+                  <LayoutPill layoutId={`member-view-${viewSwitchId}`} className="shadow-2xs" />
+                )}
+                <LayoutGrid className="relative z-10 size-3.5" aria-hidden="true" />
+                <span className="relative z-10">Grid</span>
               </button>
             </div>
           </div>

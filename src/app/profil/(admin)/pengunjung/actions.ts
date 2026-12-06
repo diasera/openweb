@@ -133,6 +133,25 @@ export async function setVisitorIpBlocked(blocked: boolean, id: string): Promise
   return {};
 }
 
+/** Buka blokir langsung dari baris `banned_ips` (mencakup IP tanpa riwayat visitors). */
+export async function unbanIpById(id: string): Promise<ActionResult> {
+  await requireFeature("pengunjung");
+  if (!isValidId(id)) return INVALID_INPUT;
+  const deleted = await checkedMutation(
+    "banned_ips.delete",
+    "Gagal membuka blokir IP.",
+    createAdminSupabase()
+      .from("banned_ips")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .maybeSingle(),
+  );
+  if (!deleted.ok) return { error: deleted.error };
+  revalidateVisitors();
+  return {};
+}
+
 export async function deleteNotification(id: string): Promise<ActionResult> {
   await requireFeature("pengunjung");
   if (!isValidId(id)) return INVALID_INPUT;

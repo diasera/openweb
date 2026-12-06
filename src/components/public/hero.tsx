@@ -3,6 +3,7 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import { normalizeMediaDimensions } from "@/lib/media/display";
 import { cn } from "@/lib/utils/cn";
 import { KineticWords, blurDelay, wordsDelay } from "@/components/motion";
+import { LazyLiquidGlassLens } from "@/components/ui/lazy-liquid-glass-lens";
 import styles from "./hero.module.css";
 
 export interface HeroProps {
@@ -123,6 +124,7 @@ export function Hero({
                 <span className={styles.blob} />
                 <span className={styles.blob} />
                 <span className={styles.blob} />
+                {scrollMotion && <LazyLiquidGlassLens />}
               </div>
             )}
           </div>

@@ -1,4 +1,6 @@
-export type DirectUploadKind = "media" | "music";
+import type { ManagedImageKind } from "@/lib/assets/managed-image-specs";
+
+export type DirectUploadKind = "media" | "music" | ManagedImageKind;
 
 export interface UploadDescriptor {
   kind: DirectUploadKind;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type Ref } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type Ref } from "react";
 import {
   EditorContent,
   useEditor,
@@ -43,6 +43,7 @@ import { PhotoEditor } from "@/components/media-editor";
 import { SkeletonEditor, SkeletonScreen } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { requestJson } from "@/lib/api/client";
+import { uploadManagedImageDirect } from "@/lib/uploads/form-images";
 import {
   CALLOUT_LABELS,
   CALLOUT_TONES,
@@ -98,28 +99,48 @@ function toolbarState(editor: Editor) {
   };
 }
 
+export type RichEditorSnapshot = { html: string; json: string };
+
 /**
  * Editor artikel admin (TipTap): toolbar kaca menempel saat digulir, bilah
  * tautan inline (pengganti prompt browser), gambar lewat PhotoEditor bersama,
- * dan hitungan kata/waktu baca. onChange mengirim HTML (render) + JSON (edit).
+ * dan hitungan kata/waktu baca.
+ *
+ * `onDirty` dipanggil segera agar tombol Simpan muncul tanpa lag, sementara
+ * `onChange` (serialisasi HTML+JSON untuk pratinjau/cadangan) di-debounce 250ms.
+ * `snapshotRef` menyediakan pembacaan sinkron langsung saat pengguna menekan Simpan.
  */
 export function RichEditor({
   initialContent,
   onChange,
+  onDirty,
+  onUploadingChange,
+  snapshotRef,
 }: {
   initialContent?: unknown;
   onChange: (html: string, json: string) => void;
+  onDirty?: () => void;
+  onUploadingChange?: (uploading: boolean) => void;
+  snapshotRef?: MutableRefObject<(() => RichEditorSnapshot) | null>;
 }) {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const imageButtonRef = useRef<HTMLButtonElement>(null);
   const linkInputRef = useRef<HTMLInputElement>(null);
   const operationControllerRef = useRef<AbortController | null>(null);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onChangeRef = useRef(onChange);
+  const onDirtyRef = useRef(onDirty);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [linkDraft, setLinkDraft] = useState<string | null>(null);
   const returnImageButton = useCallback(() => imageButtonRef.current, []);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onDirtyRef.current = onDirty;
+  }, [onChange, onDirty]);
 
   const beginImageOperation = useCallback(() => {
     operationControllerRef.current?.abort();
@@ -143,6 +164,10 @@ export function RichEditor({
     },
     [],
   );
+
+  useEffect(() => {
+    onUploadingChange?.(uploading);
+  }, [onUploadingChange, uploading]);
 
   useEffect(() => {
     if (linkDraft !== null) linkInputRef.current?.focus();
@@ -169,9 +194,38 @@ export function RichEditor({
           "prose prose-sm sm:prose-base max-w-none min-h-[22rem] px-5 py-5 focus:outline-hidden prose-headings:font-display prose-a:text-primary-readable prose-img:rounded-2xl",
       },
     },
-    onUpdate: ({ editor: current }) =>
-      onChange(current.getHTML(), JSON.stringify(current.getJSON())),
+    onUpdate: ({ editor: current }) => {
+      onDirtyRef.current?.();
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(() => {
+        syncTimerRef.current = null;
+        if (current.isDestroyed) return;
+        onChangeRef.current(current.getHTML(), JSON.stringify(current.getJSON()));
+      }, 250);
+    },
   });
+
+  useEffect(() => {
+    if (!snapshotRef) return;
+    if (!editor) {
+      snapshotRef.current = null;
+      return;
+    }
+    snapshotRef.current = () => ({
+      html: editor.getHTML(),
+      json: JSON.stringify(editor.getJSON()),
+    });
+    return () => {
+      snapshotRef.current = null;
+    };
+  }, [editor, snapshotRef]);
+
+  useEffect(
+    () => () => {
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    },
+    [],
+  );
   const watched = useEditorState({
     editor,
     selector: ({ editor: current }) => (current ? toolbarState(current) : null),
@@ -195,11 +249,16 @@ export function RichEditor({
   async function uploadAndInsertImage(file: File, signal: AbortSignal) {
     const validation = validateImageFile(file);
     if (!validation.ok) throw new Error(validation.error);
-    const form = new FormData();
-    form.set("file", file);
+    const ticket = await uploadManagedImageDirect("blog-inline", file);
+    if (signal.aborted) return;
     const data = await requestJson<{ url?: string }>(
       "/api/blog-image",
-      { method: "POST", body: form, signal },
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ticket }),
+        signal,
+      },
       "Gambar gagal diunggah.",
     );
     if (!data.url) throw new Error("Respons unggahan gambar tidak lengkap.");
@@ -327,7 +386,11 @@ export function RichEditor({
                 value={linkDraft}
                 onChange={(event) => setLinkDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") {
+                  if (
+                    event.key === "Enter" &&
+                    !event.nativeEvent.isComposing &&
+                    event.keyCode !== 229
+                  ) {
                     event.preventDefault();
                     applyLink();
                   }

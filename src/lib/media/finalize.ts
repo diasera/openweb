@@ -1,5 +1,6 @@
 import "server-only";
 
+import { NextResponse } from "next/server";
 import { canAccess, getCurrentAdmin } from "@/lib/auth";
 import { guardPublicInteraction } from "@/lib/api/public-mutation";
 import { rateLimitResponse } from "@/lib/api/responses";
@@ -295,4 +296,42 @@ export async function finalizeMediaUpload(
     admin: context.admin,
     publicIp: context.publicIp,
   };
+}
+
+/**
+ * Satu sumber pemetaan respons HTTP kegagalan finalisasi direct-upload media
+ * (dipakai bersama oleh POST /api/media dan POST /api/media/[id]/edit).
+ */
+export function mediaFinalizeErrorResponse(
+  failure: Extract<CreateFinalizeResult | EditFinalizeResult, { ok: false }>,
+  retryVerb = "finalisasi",
+): Response {
+  if (failure.reason === "guard") return failure.response;
+  if (failure.reason === "invalid-ticket") {
+    return NextResponse.json(
+      { error: "Tiket unggahan tidak valid." },
+      { status: 401 },
+    );
+  }
+  if (failure.reason === "invalid-descriptor") {
+    return NextResponse.json(
+      { error: "File media tidak valid." },
+      { status: 400 },
+    );
+  }
+  if (failure.reason === "invalid-admin-session") {
+    return NextResponse.json(
+      { error: "Sesi admin tidak valid." },
+      { status: 403 },
+    );
+  }
+  return NextResponse.json(
+    {
+      error:
+        failure.reason === "stored-invalid"
+          ? "Unggahan belum lengkap atau tipe file berubah. Silakan coba lagi."
+          : `Penyimpanan belum dapat memverifikasi file. Coba ${retryVerb} lagi.`,
+    },
+    { status: failure.reason === "stored-invalid" ? 409 : 503 },
+  );
 }

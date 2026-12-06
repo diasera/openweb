@@ -7,10 +7,12 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MouseEvent,
 } from "react";
 import { SharedMorph } from "@/components/motion";
-import { MediaLightbox } from "@/components/ui/media-lightbox";
+import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
+import { useToast } from "@/components/ui/toast";
 import type { MediaSlide } from "@/lib/media/slides";
 import { cn } from "@/lib/utils/cn";
 
@@ -81,7 +83,7 @@ export function ArticleCover({
         </div>
       </SharedMorph>
 
-      <MediaLightbox
+      <LazyMediaLightbox
         open={open}
         onClose={() => setOpen(false)}
         slides={slides}
@@ -107,6 +109,7 @@ export function ArticleContent({
   className?: string;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
   const markup = useMemo(() => ({ __html: html }), [html]);
   const [lightboxState, setLightboxState] = useState<{
     slides: MediaSlide[];
@@ -119,6 +122,19 @@ export function ArticleContent({
 
     const timers = new Set<ReturnType<typeof setTimeout>>();
     const cleanups: Array<() => void> = [];
+
+    // Buat gambar inline dapat difokuskan dan dibuka dengan keyboard (Enter/Spasi).
+    root.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+      if (img.closest("a[href]")) return;
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      if (!img.getAttribute("aria-label")) {
+        img.setAttribute(
+          "aria-label",
+          img.alt ? `Perbesar gambar: ${img.alt}` : `Perbesar gambar di ${title}`,
+        );
+      }
+    });
 
     root.querySelectorAll<HTMLPreElement>("pre").forEach((pre) => {
       if (pre.querySelector("[data-article-copy]")) return;
@@ -139,6 +155,7 @@ export function ArticleContent({
           await navigator.clipboard.writeText(codeText.trimEnd());
           button.dataset.articleCopy = "copied";
           button.textContent = "Disalin";
+          toast.success("Potongan kode disalin");
           const timer = setTimeout(() => {
             timers.delete(timer);
             button.dataset.articleCopy = "idle";
@@ -146,7 +163,7 @@ export function ArticleContent({
           }, 1800);
           timers.add(timer);
         } catch {
-          // Abaikan bila izin clipboard ditolak browser.
+          toast.error("Tidak dapat mengakses clipboard browser.");
         }
       };
 
@@ -162,10 +179,9 @@ export function ArticleContent({
       timers.forEach((timer) => clearTimeout(timer));
       cleanups.forEach((fn) => fn());
     };
-  }, [html]);
+  }, [html, title, toast]);
 
-  function handleContentClick(event: MouseEvent<HTMLDivElement>) {
-    const target = event.target as HTMLElement | null;
+  function openImageInLightbox(target: HTMLElement | null) {
     if (!target || target.tagName !== "IMG" || target.closest("a[href]")) return;
 
     const root = rootRef.current;
@@ -189,11 +205,25 @@ export function ArticleContent({
     setLightboxState({ slides, index: clickedIndex });
   }
 
+  function handleContentClick(event: MouseEvent<HTMLDivElement>) {
+    openImageInLightbox(event.target as HTMLElement | null);
+  }
+
+  function handleContentKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target as HTMLElement | null;
+    if (target?.tagName === "IMG" && !target.closest("a[href]")) {
+      event.preventDefault();
+      openImageInLightbox(target);
+    }
+  }
+
   return (
     <>
       <div
         ref={rootRef}
         onClick={handleContentClick}
+        onKeyDown={handleContentKeyDown}
         className={cn(
           "article-content prose prose-sm sm:prose-base prose-headings:font-display prose-a:text-primary-readable mt-6 max-w-none",
           className,
@@ -201,7 +231,7 @@ export function ArticleContent({
         dangerouslySetInnerHTML={markup}
       />
 
-      <MediaLightbox
+      <LazyMediaLightbox
         open={lightboxState !== null}
         onClose={() => setLightboxState(null)}
         slides={lightboxState?.slides ?? []}

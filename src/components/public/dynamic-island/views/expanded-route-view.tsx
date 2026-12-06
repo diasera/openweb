@@ -10,7 +10,7 @@ import {
   DESTINATION_ICONS,
   destinationIcon,
 } from "@/components/public/destination-icons";
-import { MotionLink, useAppMotion } from "@/components/motion";
+import { LayoutPill, MotionLink, useAppMotion } from "@/components/motion";
 import { iconButtonClass } from "@/components/ui/icon-button";
 import { Skeleton, SkeletonScreen, skeletonWave } from "@/components/ui/skeleton";
 import { ApiError, requestJson } from "@/lib/api/client";
@@ -32,6 +32,7 @@ import styles from "../dynamic-island.module.css";
 /** Rute ekstra di luar tab utama; label mengikuti kosakata tab yang sama. */
 const EXTRA_LINKS: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/buat", label: "Buat Pin" },
+  { href: "/pesan", label: "Pesan" },
   { href: "/agenda", label: "Agenda" },
   { href: "/album", label: "Album" },
   { href: "/kilas-balik", label: "Kilas Balik" },
@@ -256,6 +257,9 @@ export function ExpandedRouteView({
         <input
           ref={inputRef}
           type="search"
+          role="combobox"
+          aria-expanded={spotlightActive}
+          aria-autocomplete="list"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleSearchKeyDown}
@@ -290,10 +294,17 @@ export function ExpandedRouteView({
             onClick={() => setKindFilter("all")}
             className={cn(
               styles.spotlightFilterChip,
+              "relative",
               effectiveKind === "all" && styles.spotlightFilterChipActive,
             )}
           >
-            Semua ({rawResults.length})
+            {effectiveKind === "all" && (
+              <LayoutPill
+                layoutId="spotlight-filter-pill"
+                className="bg-foreground/10 shadow-none"
+              />
+            )}
+            <span className="relative z-10">Semua ({rawResults.length})</span>
           </button>
           {availableKinds.map(({ kind, count }) => (
             <button
@@ -304,10 +315,19 @@ export function ExpandedRouteView({
               onClick={() => setKindFilter(kind)}
               className={cn(
                 styles.spotlightFilterChip,
+                "relative",
                 effectiveKind === kind && styles.spotlightFilterChipActive,
               )}
             >
-              {KIND_LABEL[kind]} ({count})
+              {effectiveKind === kind && (
+                <LayoutPill
+                  layoutId="spotlight-filter-pill"
+                  className="bg-foreground/10 shadow-none"
+                />
+              )}
+              <span className="relative z-10">
+                {KIND_LABEL[kind]} ({count})
+              </span>
             </button>
           ))}
         </div>

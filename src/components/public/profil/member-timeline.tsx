@@ -100,17 +100,14 @@ export function MemberTimeline({
       />
     ) : viewMode === "grid" ? (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {items.map((item, index) => {
-          const reveal = listReveal(index);
-          return (
+        {items.map((item, index) => (
+          <div key={`${item.kind}-${item.id}`} {...listReveal(index)}>
             <MotionLink
-              key={`${item.kind}-${item.id}`}
               href={item.href}
               prefetch={false}
-              style={reveal.style}
-              className={cn(
-                cardClass("interactive", "group flex flex-col overflow-hidden"),
-                reveal.className,
+              className={cardClass(
+                "interactive",
+                "group flex h-full flex-col overflow-hidden",
               )}
             >
               <span className="relative aspect-[4/3] w-full overflow-hidden">
@@ -136,8 +133,8 @@ export function MemberTimeline({
                 </span>
               </span>
             </MotionLink>
-          );
-        })}
+          </div>
+        ))}
       </div>
     ) : (
       <div className="space-y-6">

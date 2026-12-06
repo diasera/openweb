@@ -13,6 +13,8 @@
 /out/
 /build/
 /coverage/
+/playwright-report/
+/test-results/
 
 # Environment (jangan pernah commit kunci atau kredensial asli)
 .env
@@ -39,3 +41,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Referensi desain lokal (aset pihak ketiga, jangan ikut ter-commit)
+/Liquid Glass Artifact/

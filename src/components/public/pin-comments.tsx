@@ -72,8 +72,7 @@ export function PinComments({
   const hiddenOlder = totalCount - initialComments.length;
 
   const sortedComments = useMemo(
-    () =>
-      sort === "newest" ? [...initialComments].reverse() : initialComments,
+    () => (sort === "newest" ? initialComments.toReversed() : initialComments),
     [initialComments, sort],
   );
 

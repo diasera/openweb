@@ -1,28 +1,23 @@
 import "server-only";
 
-import { STORAGE_BUCKETS } from "@/lib/constants";
+import {
+  MANAGED_IMAGE_SPECS,
+  type ManagedImageKind,
+} from "./managed-image-specs";
 import {
   consumeRateLimit,
   RATE_LIMITS,
 } from "@/lib/security/rate-limit";
 import {
   extractStorageObjectPath,
+  getStoragePublicUrl,
   removeStorageObject,
   uploadToBucket,
 } from "@/lib/supabase/storage";
+import { finalizeStoredUpload } from "@/lib/uploads/finalize";
 import { UUID_REGEX_SOURCE } from "@/lib/utils/id";
 
-const MANAGED_IMAGE_SPECS = {
-  "site-hero": { bucket: STORAGE_BUCKETS.site, prefix: "hero-" },
-  "site-logo": { bucket: STORAGE_BUCKETS.site, prefix: "logo-" },
-  "site-favicon": { bucket: STORAGE_BUCKETS.site, prefix: "favicon-" },
-  "site-seo": { bucket: STORAGE_BUCKETS.site, prefix: "seo-" },
-  "member-photo": { bucket: STORAGE_BUCKETS.members, prefix: "" },
-  "blog-cover": { bucket: STORAGE_BUCKETS.blog, prefix: "cover-" },
-  "blog-inline": { bucket: STORAGE_BUCKETS.blog, prefix: "in-" },
-} as const;
-
-export type ManagedImageKind = keyof typeof MANAGED_IMAGE_SPECS;
+export type { ManagedImageKind } from "./managed-image-specs";
 
 export type ManagedImageAsset = {
   kind: ManagedImageKind;
@@ -31,6 +26,10 @@ export type ManagedImageAsset = {
 
 type UploadManagedImageResult =
   | { ok: true; asset: ManagedImageAsset }
+  | { ok: false; error: string };
+
+type ResolveManagedImageResult =
+  | { ok: true; asset?: ManagedImageAsset }
   | { ok: false; error: string };
 
 function escapeRegExp(value: string): string {
@@ -83,6 +82,80 @@ export async function uploadManagedImage(
     return { ok: false, error: uploaded.error ?? "Gagal mengunggah gambar" };
   }
   return { ok: true, asset: { kind, url: uploaded.url } };
+}
+
+/**
+ * Verifikasi tiket direct signed upload untuk gambar admin: memastikan tiket
+ * milik admin aktif, cocok bucket/kind/prefix, dan signature magic-bytes di
+ * Storage benar-benar gambar yang valid.
+ */
+export async function finalizeManagedImageTicket(
+  kind: ManagedImageKind,
+  ticketToken: string,
+  adminId: string,
+): Promise<UploadManagedImageResult> {
+  const spec = MANAGED_IMAGE_SPECS[kind];
+  const finalized = await finalizeStoredUpload({
+    kind,
+    bucket: spec.bucket,
+    token: ticketToken,
+    acceptTicket: (ticket) =>
+      ticket.source === "admin" &&
+      ticket.adminId === adminId &&
+      ticket.path.startsWith(spec.prefix) &&
+      !ticket.path.includes("/"),
+    acceptDescriptor: (policy) => policy.mediaType === "photo",
+    cleanup: async (ticket) => {
+      await removeStorageObject(ticket.bucket, ticket.path);
+    },
+  });
+  if (!finalized.ok) {
+    if (finalized.reason === "invalid-ticket") {
+      return { ok: false, error: "Tiket unggahan gambar tidak valid atau kedaluwarsa." };
+    }
+    if (finalized.reason === "invalid-descriptor") {
+      return {
+        ok: false,
+        error: finalized.policy.ok ? "File harus berupa gambar yang didukung." : finalized.policy.error,
+      };
+    }
+    if (finalized.reason === "stored-invalid") {
+      return { ok: false, error: "Isi file gambar tidak valid atau gagal diverifikasi." };
+    }
+    return {
+      ok: false,
+      error: "Penyimpanan belum dapat memverifikasi gambar. Coba simpan lagi.",
+    };
+  }
+  return {
+    ok: true,
+    asset: {
+      kind,
+      url: getStoragePublicUrl(spec.bucket, finalized.ticket.path),
+    },
+  };
+}
+
+/**
+ * Resolusi satu pintu gambar dari FormData Server Action: utamakan tiket
+ * direct upload (`${formKey}_ticket`) agar byte besar tidak lewat Server Action,
+ * dengan fallback file kecil demi kompatibilitas.
+ */
+export async function resolveManagedImageFromForm(
+  kind: ManagedImageKind,
+  formData: FormData,
+  formKey: string,
+  adminId: string,
+): Promise<ResolveManagedImageResult> {
+  const rawTicket = formData.get(`${formKey}_ticket`);
+  if (typeof rawTicket === "string" && rawTicket.trim().length > 0) {
+    return finalizeManagedImageTicket(kind, rawTicket.trim(), adminId);
+  }
+  const file = formData.get(formKey);
+  if (file instanceof File && file.size > 0) {
+    return uploadManagedImage(kind, file, { adminId });
+  }
+  return { ok: true };
 }
 
 /**

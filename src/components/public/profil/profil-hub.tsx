@@ -13,6 +13,7 @@ import { cardClass } from "@/components/ui/card";
 import { CountUp } from "@/components/ui/count-up";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ProfilPreferences } from "./profil-preferences";
+import { PwaInstallCard } from "@/components/public/pwa-install-card";
 
 /** Kelas tone ditulis literal agar terbaca pemindai Tailwind. */
 const DESTINATIONS: ReadonlyArray<{
@@ -200,6 +201,9 @@ export function ProfilHub({
             subtitle="Tersimpan di perangkat ini saja, tanpa akun."
           />
           <ProfilPreferences initialBell={initialBell} />
+          <div className="mt-3">
+            <PwaInstallCard siteName={siteName} />
+          </div>
         </section>
 
         {/* ---- Pintu admin ------------------------------------------------ */}

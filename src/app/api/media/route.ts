@@ -7,6 +7,7 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import {
   cleanupRejectedMediaFinalization,
   finalizeMediaUpload,
+  mediaFinalizeErrorResponse,
 } from "@/lib/media/finalize";
 import {
   revalidateMediaAdminPages,
@@ -60,34 +61,7 @@ export async function POST(request: Request) {
     tokens: parsed.data.items.map((item) => item.ticket),
   });
   if (!finalized.ok) {
-    if (finalized.reason === "guard") return finalized.response;
-    if (finalized.reason === "invalid-ticket") {
-      return NextResponse.json(
-        { error: "Tiket unggahan tidak valid." },
-        { status: 401 },
-      );
-    }
-    if (finalized.reason === "invalid-descriptor") {
-      return NextResponse.json(
-        { error: "File media tidak valid." },
-        { status: 400 },
-      );
-    }
-    if (finalized.reason === "invalid-admin-session") {
-      return NextResponse.json(
-        { error: "Sesi admin tidak valid." },
-        { status: 403 },
-      );
-    }
-    return NextResponse.json(
-      {
-        error:
-          finalized.reason === "stored-invalid"
-            ? "Unggahan belum lengkap atau tipe file berubah. Silakan coba lagi."
-            : "Penyimpanan belum dapat memverifikasi file. Coba finalisasi lagi.",
-      },
-      { status: finalized.reason === "stored-invalid" ? 409 : 503 },
-    );
+    return mediaFinalizeErrorResponse(finalized, "finalisasi");
   }
 
   const approved = finalized.source === "admin";

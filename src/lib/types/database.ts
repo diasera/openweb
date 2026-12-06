@@ -220,6 +220,8 @@ export type BlogPostRow = {
   category: string | null;
   tags: string[] | null;
   content_html: string;
+  content_text: string;
+  reading_minutes: number;
   content_json: unknown | null;
   cover_image_url: string | null;
   status: PostStatus;
@@ -442,6 +444,10 @@ export interface Database {
       apply_data_retention: {
         Args: { p_days: number };
         Returns: undefined;
+      };
+      reorder_music_track: {
+        Args: { p_track_id: string; p_delta: number };
+        Returns: boolean;
       };
       update_media_post: {
         Args: {

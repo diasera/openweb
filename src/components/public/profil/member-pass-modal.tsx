@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { IdCard, QrCode, RotateCw, ShieldCheck, ZoomIn } from "lucide-react";
+import { Download, IdCard, LoaderCircle, QrCode, RotateCw, ShieldCheck, ZoomIn } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { MediaLightbox } from "@/components/ui/media-lightbox";
+import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
 import { Modal } from "@/components/ui/modal";
 import { QrCodeSvg } from "@/components/ui/qr-code";
+import { useToast } from "@/components/ui/toast";
 import { StoryShareButton } from "@/components/public/story-share-button";
 import { memberProfilePath } from "@/lib/members/slug";
 import type { MemberRow } from "@/lib/types/database";
@@ -57,11 +58,42 @@ export function MemberPassModal({
   data: MemberPassData;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const [downloadingPng, setDownloadingPng] = useState(false);
+  const { toast } = useToast();
   const { member, siteName, roleLabel, mediaCount, blogCount } = data;
   const profileUrl = resolveProfileUrl(member, data.profileUrl);
   const joinedLabel = member.created_at
     ? `Bergabung ${formatSiteDate(member.created_at, "monthYear")}`
     : null;
+
+  const memberStorySpec = {
+    kind: "member" as const,
+    siteName,
+    name: member.name,
+    role: roleLabel,
+    identifier: member.nim,
+    bio: member.bio,
+    joinedLabel,
+    photoUrl: member.photo_url,
+    qrUrl: profileUrl,
+    filename: `kartu-${member.slug ?? member.id.slice(0, 8)}`,
+  };
+
+  async function handleDownloadPng() {
+    if (downloadingPng) return;
+    setDownloadingPng(true);
+    try {
+      const { downloadStoryCardPng } = await import("@/lib/story-card");
+      await downloadStoryCardPng(memberStorySpec);
+      toast.success("Kartu ID Digital PNG diunduh");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal mengunduh Kartu ID PNG.",
+      );
+    } finally {
+      setDownloadingPng(false);
+    }
+  }
 
   function handleClose() {
     setFlipped(false);
@@ -72,28 +104,28 @@ export function MemberPassModal({
     <Modal open={open} onClose={handleClose} title="Kartu ID Digital">
       <div className="space-y-4">
         <div className="holo-card-scene mx-auto w-full max-w-[21rem]">
-          <div
-            data-depth-tilt
-            onClick={() => setFlipped((prev) => !prev)}
-            role="button"
-            tabIndex={0}
-            aria-pressed={flipped}
-            aria-label={
-              flipped
-                ? "Tampilkan sisi depan Kartu ID Digital"
-                : "Balik Kartu ID Digital untuk menampilkan kode QR"
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                setFlipped((prev) => !prev);
+          <div data-depth-tilt className="holo-card-tilt rounded-[1.75rem]">
+            <div
+              onClick={() => setFlipped((prev) => !prev)}
+              role="button"
+              tabIndex={0}
+              aria-pressed={flipped}
+              aria-label={
+                flipped
+                  ? "Tampilkan sisi depan Kartu ID Digital"
+                  : "Balik Kartu ID Digital untuk menampilkan kode QR"
               }
-            }}
-            className="holo-card-inner cursor-pointer rounded-[1.75rem] outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            data-flipped={flipped}
-          >
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setFlipped((prev) => !prev);
+                }
+              }}
+              className="holo-card-inner cursor-pointer rounded-[1.75rem] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              data-flipped={flipped}
+            >
             {/* Sisi Depan: Kartu Identitas Holografik */}
-            <div className="holo-card-face liquid-gradient grain relative overflow-hidden rounded-[1.75rem] border border-white/25 p-5 text-white shadow-xl">
+            <div className="holo-card-face liquid-gradient spatial-grid grain relative overflow-hidden rounded-[1.75rem] border border-white/25 p-5 text-white shadow-xl">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-linear-to-br from-black/25 via-black/35 to-black/60"
@@ -200,6 +232,7 @@ export function MemberPassModal({
                 Pindai dengan kamera ponsel untuk membuka profil lengkap
               </p>
             </div>
+            </div>
           </div>
         </div>
 
@@ -228,19 +261,22 @@ export function MemberPassModal({
           <StoryShareButton
             variant="outlineSm"
             label="Kartu Story"
-            spec={{
-              kind: "member",
-              siteName,
-              name: member.name,
-              role: roleLabel,
-              identifier: member.nim,
-              bio: member.bio,
-              joinedLabel,
-              photoUrl: member.photo_url,
-              qrUrl: profileUrl,
-              filename: `kartu-${member.slug ?? member.id.slice(0, 8)}`,
-            }}
+            spec={memberStorySpec}
           />
+
+          <button
+            type="button"
+            disabled={downloadingPng}
+            onClick={() => void handleDownloadPng()}
+            className={buttonClass({ variant: "outline", size: "sm" })}
+          >
+            {downloadingPng ? (
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="size-3.5" aria-hidden="true" />
+            )}
+            Unduh PNG
+          </button>
         </div>
       </div>
     </Modal>
@@ -278,9 +314,7 @@ export function MemberPassButton({
         <span>Kartu ID</span>
       </button>
 
-      {open && (
-        <MemberPassModal open={open} onClose={() => setOpen(false)} data={data} />
-      )}
+      <MemberPassModal open={open} onClose={() => setOpen(false)} data={data} />
     </>
   );
 }
@@ -316,7 +350,7 @@ export function MemberAvatarZoom({
         </span>
       </button>
 
-      <MediaLightbox
+      <LazyMediaLightbox
         open={open}
         onClose={() => setOpen(false)}
         label={`Foto profil ${name}`}

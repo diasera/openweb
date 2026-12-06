@@ -9,6 +9,7 @@ import {
   type ActivityHeatmapMonthMark,
   type MemberActivityItem,
 } from "./activity-shared";
+import { isMissingRelationError } from "@/lib/database/errors";
 import { textMentionsMember } from "./name-match";
 import { blogMentionValues, mediaMentionValues } from "./mention-values";
 import { ensureMemberSlugs } from "./slug";
@@ -114,8 +115,11 @@ async function fallbackScan(member: MemberRow): Promise<MemberActivityItem[]> {
   return sortActivity([...media, ...posts]);
 }
 
-/** Feed profil membaca indeks kecil; pemindaian teks dipakai bila indeks
- *  bermasalah ATAU belum terisi (konten lama sebelum indeks menyala). */
+/**
+ * Feed profil membaca indeks `member_mentions`. Pemindaian penuh hanya dipakai
+ * jika tabel indeks belum ada (instalasi lama), bukan saat anggota memang belum
+ * disebut di konten mana pun.
+ */
 export async function getMemberActivity(
   member: MemberRow,
 ): Promise<MemberActivityItem[]> {
@@ -126,8 +130,11 @@ export async function getMemberActivity(
     .select("media_id, blog_post_id")
     .eq("member_id", member.id)
     .limit(120);
-  if (error || !mentions || mentions.length === 0) {
-    return fallbackScan(member);
+  if (error) {
+    return isMissingRelationError(error) ? fallbackScan(member) : [];
+  }
+  if (!mentions || mentions.length === 0) {
+    return [];
   }
 
   const mediaIds = [
@@ -203,25 +210,27 @@ async function resolveMentionedMembers(
     .eq(source.column, source.id)
     .limit(60);
 
-  if (!error && mentions && mentions.length > 0) {
-    const memberIds = [...new Set(mentions.map((item) => item.member_id))];
-    const { data: members } = await sb
+  if (error) {
+    if (!isMissingRelationError(error)) return [];
+    const { data: allMembers } = await sb
       .from("members")
       .select("*")
-      .in("id", memberIds)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true })
       .order("id", { ascending: true });
-    return ensureMemberSlugs(members ?? []);
+    return matchMembersByText(allMembers ?? [], source.values);
   }
 
-  const { data: allMembers } = await sb
+  if (!mentions || mentions.length === 0) return [];
+  const memberIds = [...new Set(mentions.map((item) => item.member_id))];
+  const { data: members } = await sb
     .from("members")
     .select("*")
+    .in("id", memberIds)
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
-  return matchMembersByText(allMembers ?? [], source.values);
+  return ensureMemberSlugs(members ?? []);
 }
 
 /** Anggota yang disebut pada pin admin; kiriman pengunjung tidak menandai profil. */

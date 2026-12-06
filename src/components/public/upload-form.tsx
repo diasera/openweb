@@ -17,8 +17,9 @@ import { MEDIA_METADATA_LIMITS } from "@/lib/media/metadata";
 import { isRetryableApiError, postJson } from "@/lib/api/client";
 import { UPLOAD_LIMITS } from "@/lib/constants";
 import { useDraftUploads } from "@/lib/hooks/use-draft-uploads";
+import { useUnsavedChangesGuard } from "@/lib/hooks/use-form-dirty";
 import { useMediaDrafts } from "@/lib/hooks/use-media-drafts";
-import { SHARE_TARGET, takeSharedFiles } from "@/lib/pwa/share-target";
+import { SHARE_TARGET, takeSharedPayload } from "@/lib/pwa/share-target";
 import { cn } from "@/lib/utils/cn";
 import { DraftPhotoEditor, MediaComposer, useAddMediaFiles } from "./media-composer";
 import styles from "./media-composer.module.css";
@@ -36,6 +37,7 @@ export function UploadForm() {
   const router = useRouter();
   const { toast } = useToast();
   const drafts = useMediaDrafts(UPLOAD_LIMITS.mediaPerPost);
+  const formRef = useRef<HTMLFormElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -46,6 +48,9 @@ export function UploadForm() {
   const [note, setNote] = useState("");
   const uploads = useDraftUploads();
   const busy = state === "uploading" || state === "saving";
+  const hasUnsavedDraft =
+    state !== "sent" && (drafts.items.length > 0 || captionLength > 0);
+  useUnsavedChangesGuard(hasUnsavedDraft);
   const getEditButton = useCallback(() => editButtonRef.current, []);
   const addFiles = useAddMediaFiles(drafts, setActiveIndex);
 
@@ -60,10 +65,27 @@ export function UploadForm() {
       toast.error("File dari galeri belum bisa diterima. Pilih manual lewat tombol Galeri.");
       return;
     }
-    void takeSharedFiles()
-      .then((files) => {
+    void takeSharedPayload()
+      .then(({ files, title, text }) => {
+        const form = formRef.current;
+        if (form && title) {
+          const titleEl = form.querySelector<HTMLInputElement>("[name=title]");
+          if (titleEl && !titleEl.value) {
+            titleEl.value = title.slice(0, MEDIA_METADATA_LIMITS.title);
+          }
+        }
+        if (form && text) {
+          const captionEl = form.querySelector<HTMLTextAreaElement>("[name=caption]");
+          if (captionEl && !captionEl.value) {
+            const clipped = text.slice(0, CAPTION_MAX);
+            captionEl.value = clipped;
+            setCaptionLength(clipped.length);
+          }
+        }
         if (files.length > 0) return addFiles(files);
-        toast.error("File dari galeri tidak ditemukan. Coba bagikan ulang.");
+        if (!title && !text) {
+          toast.error("File dari galeri tidak ditemukan. Coba bagikan ulang.");
+        }
       })
       .catch(() => toast.error("File dari galeri gagal dibaca."));
     // Hanya sekali saat halaman dibuka dari share target.
@@ -156,7 +178,7 @@ export function UploadForm() {
 
   return (
     <>
-      <form onSubmit={onSubmit} className="space-y-6 pb-4">
+      <form ref={formRef} onSubmit={onSubmit} className="space-y-6 pb-4">
         <MediaComposer
           drafts={drafts}
           activeIndex={activeIndex}

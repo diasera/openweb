@@ -37,6 +37,7 @@ import {
 } from "@/lib/database/errors";
 import {
   ADMIN_FEATURES,
+  isAdminAuthRoute,
   isAdminProfileRoute,
 } from "@/lib/constants";
 import {
@@ -282,9 +283,18 @@ async function login(formData: FormData): Promise<AuthState> {
 
   await startAdminSession(admin);
 
-  // Cegah open redirect: hanya izinkan route pengelolaan di bawah profil.
-  const next = String(formData.get("next") ?? "");
-  redirect((isAdminProfileRoute(next) ? next : "/profil") as Route);
+  // Cegah open redirect & loop ke halaman auth: hanya izinkan route kelola profil kanonis.
+  const next = String(formData.get("next") ?? "").trim();
+  const safeNext =
+    next.startsWith("/") &&
+    !next.startsWith("//") &&
+    !next.includes("..") &&
+    !next.includes("\\") &&
+    isAdminProfileRoute(next) &&
+    !isAdminAuthRoute(next)
+      ? next
+      : "/profil";
+  redirect(safeNext as Route);
 }
 
 export async function logoutAction(): Promise<void> {

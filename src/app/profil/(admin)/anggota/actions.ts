@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { requireFeature } from "@/lib/auth";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -21,7 +22,7 @@ import { withPreviousSlug } from "@/lib/utils/slug";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 import {
   removeManagedImageIfUnused,
-  uploadManagedImage,
+  resolveManagedImageFromForm,
   type ManagedImageAsset,
 } from "@/lib/assets/managed-images";
 
@@ -49,6 +50,8 @@ function revalidateMembers(paths: ReadonlyArray<string | null | undefined> = [])
   revalidatePath("/");
   revalidatePath("/anggota");
   revalidatePath("/tentang");
+  revalidatePath("/kilas-balik");
+  updateTag("wrapped");
   for (const path of new Set(paths)) if (path) revalidatePath(path);
   revalidateSeoIndexes();
 }
@@ -71,7 +74,7 @@ export async function saveMember(formData: FormData): Promise<ActionResult> {
   const { data: currentMember, error: currentMemberError } = id
     ? await sb
         .from("members")
-        .select("id, slug, previous_slugs, photo_url")
+        .select("id, name, slug, previous_slugs, photo_url")
         .eq("id", id)
         .maybeSingle()
     : { data: null, error: null };
@@ -92,16 +95,15 @@ export async function saveMember(formData: FormData): Promise<ActionResult> {
     currentMember?.slug,
   );
 
-  // Foto opsional — diunggah terakhir, setelah semua pemeriksaan lolos.
-  let uploadedPhoto: ManagedImageAsset | undefined;
-  const photo = formData.get("photo");
-  if (photo instanceof File && photo.size > 0) {
-    const uploaded = await uploadManagedImage("member-photo", photo, {
-      adminId: admin.id,
-    });
-    if (!uploaded.ok) return { error: uploaded.error };
-    uploadedPhoto = uploaded.asset;
-  }
+  // Foto opsional — diverifikasi terakhir, setelah semua pemeriksaan lolos.
+  const uploaded = await resolveManagedImageFromForm(
+    "member-photo",
+    formData,
+    "photo",
+    admin.id,
+  );
+  if (!uploaded.ok) return { error: uploaded.error };
+  const uploadedPhoto: ManagedImageAsset | undefined = uploaded.asset;
   const removePhoto = !uploadedPhoto && formData.get("photo_remove") === "1";
   const payload = {
     name: parsed.data.name,
@@ -161,7 +163,14 @@ export async function saveMember(formData: FormData): Promise<ActionResult> {
     );
   }
 
-  await rebuildMentionsForMember(saved.data.id, parsed.data.name);
+  const nameChanged = !currentMember || currentMember.name !== parsed.data.name;
+  if (nameChanged) {
+    const memberId = saved.data.id;
+    const memberName = parsed.data.name;
+    after(async () => {
+      await rebuildMentionsForMember(memberId, memberName);
+    });
+  }
   revalidateMembers([
     currentMember?.slug && currentMember.slug !== saved.data.slug
       ? `/profil/${currentMember.slug}`

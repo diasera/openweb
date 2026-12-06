@@ -47,6 +47,7 @@ export async function generateMetadata({
     description:
       album.description || `Album ${album.title} dari ${settings.site_name}.`,
     path: `/album/${album.slug}`,
+    image: `/api/og/album/${album.slug}`,
   });
 }
 

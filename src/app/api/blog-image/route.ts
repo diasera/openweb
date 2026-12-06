@@ -1,22 +1,28 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getCurrentAdmin, canAccess } from "@/lib/auth";
-import { uploadManagedImage } from "@/lib/assets/managed-images";
-import { UPLOAD_LIMITS } from "@/lib/constants";
-import {
-  invalidMutationResponse,
-  rateLimitResponse,
-} from "@/lib/api/responses";
-import { validateMutationOrigin } from "@/lib/api/request";
+import { finalizeManagedImageTicket } from "@/lib/assets/managed-images";
+import { mutationPrerequisiteResponse } from "@/lib/api/public-mutation";
+import { invalidJsonResponse, rateLimitResponse } from "@/lib/api/responses";
+import { readJsonBody } from "@/lib/api/request";
 import {
   consumeRateLimit,
   RATE_LIMITS,
   requestRateLimitIdentity,
 } from "@/lib/security/rate-limit";
 
-/** POST /api/blog-image — upload gambar di dalam editor artikel (khusus admin blog). */
+const ticketSchema = z.object({
+  ticket: z.string().trim().min(1).max(4096),
+});
+
+/**
+ * POST /api/blog-image — finalisasi gambar inline artikel (khusus admin blog).
+ * Byte gambar dikirim browser langsung ke Supabase Storage via /api/uploads/sign;
+ * route ini hanya memverifikasi tiket dan magic-bytes objek di Storage.
+ */
 export async function POST(req: Request) {
-  const originError = validateMutationOrigin(req);
-  if (originError) return invalidMutationResponse(originError);
+  const prerequisite = mutationPrerequisiteResponse(req);
+  if (prerequisite) return prerequisite;
 
   const admin = await getCurrentAdmin();
   if (!admin || !canAccess(admin, "blog")) {
@@ -29,25 +35,21 @@ export async function POST(req: Request) {
   );
   if (!limited.ok || !limited.allowed) return rateLimitResponse(limited);
 
-  const contentLength = Number(req.headers.get("content-length"));
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > UPLOAD_LIMITS.imageMaxBytes + 1024 * 1024
-  ) {
-    return NextResponse.json(
-      { error: "Body unggahan terlalu besar." },
-      { status: 413 },
-    );
-  }
-
-  const form = await req.formData().catch(() => null);
-  const file = form?.get("file");
-  if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: "Tidak ada file" }, { status: 400 });
+  const body = await readJsonBody(req, 8 * 1024);
+  if (!body.ok) return invalidJsonResponse(body);
+  const parsed = ticketSchema.safeParse(body.data);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Tiket unggahan gambar tidak valid." }, { status: 400 });
   }
 
   // Objek inline ikut siklus hidup artikel: dibersihkan saat tak lagi dirujuk.
-  const uploaded = await uploadManagedImage("blog-inline", file);
-  if (!uploaded.ok) return NextResponse.json({ error: uploaded.error }, { status: 400 });
-  return NextResponse.json({ url: uploaded.asset.url });
+  const finalized = await finalizeManagedImageTicket(
+    "blog-inline",
+    parsed.data.ticket,
+    admin.id,
+  );
+  if (!finalized.ok) {
+    return NextResponse.json({ error: finalized.error }, { status: 400 });
+  }
+  return NextResponse.json({ url: finalized.asset.url });
 }

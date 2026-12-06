@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
+import { LazyMotion, MotionConfig, domMax } from "motion/react";
 import { getRouteMotion, type RouteMotionKind } from "./route-motion";
 import { useDepthPointer } from "./use-depth-pointer";
 
@@ -149,7 +150,13 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     [goBack, markPageReady, navigate, pathname, transition],
   );
 
-  return <MotionContext value={value}>{children}</MotionContext>;
+  return (
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <MotionContext value={value}>{children}</MotionContext>
+      </MotionConfig>
+    </LazyMotion>
+  );
 }
 
 export function useAppMotion() {

@@ -1,18 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ListTree } from "lucide-react";
 import type { ArticleHeading } from "@/lib/blog/toc";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Bilah progres baca tipis (2.5px) di tepi atas layar. Digerakkan murni oleh
- * CSS Scroll-Driven Animation (`animation-timeline: scroll(root)`) di GPU
- * compositor tanpa listener JavaScript.
+ * Bilah progres baca tipis (2.5px) di tepi atas layar. Pada browser yang
+ * mendukung CSS Scroll-Driven Animation (`animation-timeline: scroll()`),
+ * animasi dijalankan murni di compositor tanpa listener JS; di browser lama
+ * (Safari/Firefox tanpa dukungan), fallback pasif berbasis rAF menulis
+ * `--reading-progress` langsung pada ref tanpa React re-render.
  */
 export function ReadingProgressBar() {
+  const barRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    if (
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("animation-timeline", "scroll()")
+    ) {
+      return;
+    }
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const scrollable =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio =
+        scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      bar.style.setProperty("--reading-progress", ratio.toFixed(4));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
   return (
     <div
+      ref={barRef}
       aria-hidden="true"
       className="motion-reading-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] bg-primary"
     />

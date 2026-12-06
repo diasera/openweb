@@ -1,6 +1,11 @@
 import "server-only";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import type { VisitorRow, NotificationRow } from "@/lib/types/database";
+import type {
+  BannedIpRow,
+  DeviceInfo,
+  VisitorRow,
+  NotificationRow,
+} from "@/lib/types/database";
 import { getBlockedIpSet } from "@/lib/admin/ip-bans";
 import { eventPagePath } from "@/lib/agenda/calendar";
 import { countPushSubscriptions } from "@/lib/push/subscriptions";
@@ -11,6 +16,12 @@ export type VisitorFilter = "all" | "bell" | "banned";
 export type AdminVisitorRow = Omit<VisitorRow, "visitor_id" | "user_agent"> & {
   is_banned: boolean;
 };
+
+export interface AdminBannedIpRow extends BannedIpRow {
+  device: DeviceInfo | null;
+  visit_count: number | null;
+  last_seen_at: string | null;
+}
 
 export interface QuickNotificationTarget {
   kind: "blog" | "event" | "album";
@@ -28,36 +39,64 @@ export function parseVisitorFilter(raw?: string): VisitorFilter {
   return "all";
 }
 
+/** Daftar IP diblokir langsung dari tabel `banned_ips` (termasuk IP tanpa baris visitors). */
+export async function getBannedIps(
+  page = 1,
+): Promise<Paged<AdminBannedIpRow>> {
+  const sb = createAdminSupabase();
+  const { from, to } = pageBounds(page, ADMIN_VISITORS_PAGE_SIZE);
+  const { data, count } = await sb
+    .from("banned_ips")
+    .select("id, ip_address, reason, created_by, created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  const bans = data ?? [];
+  const ips = bans.map((row) => row.ip_address);
+  const visitorByIp = new Map<
+    string,
+    { device: DeviceInfo | null; visit_count: number; last_seen_at: string }
+  >();
+  if (ips.length > 0) {
+    const { data: visitors } = await sb
+      .from("visitors")
+      .select("ip_address, device, visit_count, last_seen_at")
+      .in("ip_address", ips)
+      .order("last_seen_at", { ascending: false });
+    for (const visitor of visitors ?? []) {
+      if (visitor.ip_address && !visitorByIp.has(visitor.ip_address)) {
+        visitorByIp.set(visitor.ip_address, {
+          device: visitor.device,
+          visit_count: visitor.visit_count,
+          last_seen_at: visitor.last_seen_at,
+        });
+      }
+    }
+  }
+
+  return toPaged(
+    bans.map((ban) => {
+      const meta = visitorByIp.get(ban.ip_address);
+      return {
+        ...ban,
+        device: meta?.device ?? null,
+        visit_count: meta?.visit_count ?? null,
+        last_seen_at: meta?.last_seen_at ?? null,
+      };
+    }),
+    count,
+    page,
+    ADMIN_VISITORS_PAGE_SIZE,
+  );
+}
+
 /** Data pengunjung untuk halaman pengelolaan admin (tanpa kunci internal `visitor_id`). */
 export async function getVisitors(
   page = 1,
-  filter: VisitorFilter = "all",
+  filter: Exclude<VisitorFilter, "banned"> = "all",
 ): Promise<Paged<AdminVisitorRow>> {
   const sb = createAdminSupabase();
   const { from, to } = pageBounds(page, ADMIN_VISITORS_PAGE_SIZE);
-
-  if (filter === "banned") {
-    const { data: banRows } = await sb
-      .from("banned_ips")
-      .select("ip_address")
-      .limit(500);
-    const bannedList = (banRows ?? []).map((row) => row.ip_address);
-    if (bannedList.length === 0) {
-      return toPaged([], 0, page, ADMIN_VISITORS_PAGE_SIZE);
-    }
-    const { data, count } = await sb
-      .from("visitors")
-      .select(ADMIN_VISITOR_COLUMNS, { count: "exact" })
-      .in("ip_address", bannedList)
-      .order("last_seen_at", { ascending: false })
-      .range(from, to);
-    return toPaged(
-      (data ?? []).map((visitor) => ({ ...visitor, is_banned: true })),
-      count,
-      page,
-      ADMIN_VISITORS_PAGE_SIZE,
-    );
-  }
 
   let query = sb
     .from("visitors")

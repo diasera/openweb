@@ -338,7 +338,7 @@ export async function updateMediaPost(params: {
   /** `null` = susunan media tidak berubah (hanya detail). */
   items: readonly MediaItemPlan[] | null;
   details: MediaDetails;
-}): Promise<ActionResult> {
+}): Promise<ActionResult & { status?: number }> {
   const plan = params.items ?? [];
   const uploads = plan.flatMap((item) => ("upload" in item ? [item.upload] : []));
   const newUrls = uploads.map((item) => getStoragePublicUrl(STORAGE_BUCKETS.media, item.path));
@@ -347,7 +347,12 @@ export async function updateMediaPost(params: {
   const current = await loadMediaItems(params.id);
   if (!current?.found) {
     await discardUploads();
-    return { error: current ? "Postingan tidak ditemukan." : "Gagal membaca postingan. Coba lagi." };
+    return {
+      error: current
+        ? "Postingan tidak ditemukan."
+        : "Gagal membaca postingan. Coba lagi.",
+      status: current ? 404 : 503,
+    };
   }
   const currentUrls = current.items.map((item) => item.url);
   if (
@@ -355,7 +360,7 @@ export async function updateMediaPost(params: {
     currentUrls.some((url, index) => url !== params.expected[index])
   ) {
     await discardUploads();
-    return { error: STALE_MEDIA_MESSAGE };
+    return { error: STALE_MEDIA_MESSAGE, status: 409 };
   }
 
   const byUrl = new Map(current.items.map((item) => [item.url, item]));
@@ -368,16 +373,21 @@ export async function updateMediaPost(params: {
       kept.some((url) => !byUrl.has(url)))
   ) {
     await discardUploads();
-    return { error: "Susunan media tidak valid. Muat ulang lalu coba lagi." };
+    return {
+      error: "Susunan media tidak valid. Muat ulang lalu coba lagi.",
+      status: 400,
+    };
   }
 
   // Tiket yang sudah pernah dipakai (replay) tidak boleh mengambil alih objek.
   const referenced = await Promise.all(newUrls.map(mediaObjectReferenced));
   if (referenced.some((value) => value !== false)) {
+    const unavailable = referenced.includes(null);
     return {
-      error: referenced.includes(null)
+      error: unavailable
         ? "Gagal memeriksa unggahan baru. Silakan coba lagi."
         : "Tiket unggahan ini sudah digunakan.",
+      status: unavailable ? 503 : 409,
     };
   }
   // Item baru mengikuti visibilitas pin agar invarian moderasi tetap utuh.
@@ -387,7 +397,7 @@ export async function updateMediaPost(params: {
     !(await setMediaObjectsPublic(newUrls, true))
   ) {
     await discardUploads();
-    return { error: "Gagal memublikasikan media baru. Coba lagi." };
+    return { error: "Gagal memublikasikan media baru. Coba lagi.", status: 503 };
   }
 
   let uploadIndex = 0;
@@ -415,9 +425,9 @@ export async function updateMediaPost(params: {
     await discardUploads();
     if (error) {
       console.error("[media-upload:update-post]", { code: error.code, message: error.message });
-      return { error: updatePostErrorMessage(error) };
+      return { error: updatePostErrorMessage(error), status: 500 };
     }
-    return { error: STALE_MEDIA_MESSAGE };
+    return { error: STALE_MEDIA_MESSAGE, status: 409 };
   }
 
   // DB sudah menunjuk susunan baru; objek yang dibuang kini aman dibersihkan.

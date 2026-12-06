@@ -1,5 +1,6 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
+import { isManagedImageKind } from "@/lib/assets/managed-image-specs";
 import { getAuthSecretKey } from "@/lib/auth/session";
 import type { DirectUploadKind } from "./types";
 
@@ -39,8 +40,12 @@ export async function verifyUploadTicket(
       issuer: ISSUER,
       audience: AUDIENCE,
     });
+    const validKind =
+      payload.kind === "media" ||
+      payload.kind === "music" ||
+      isManagedImageKind(payload.kind);
     if (
-      (payload.kind !== "media" && payload.kind !== "music") ||
+      !validKind ||
       typeof payload.bucket !== "string" ||
       typeof payload.path !== "string" ||
       typeof payload.mime !== "string" ||
@@ -50,7 +55,7 @@ export async function verifyUploadTicket(
       return null;
     }
     return {
-      kind: payload.kind,
+      kind: payload.kind as DirectUploadKind,
       bucket: payload.bucket,
       path: payload.path,
       mime: payload.mime,

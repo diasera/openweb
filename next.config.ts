@@ -28,6 +28,67 @@ function supabaseRemotePatterns(): RemotePattern[] {
   }
 }
 
+function supabaseConnectOrigins(): string[] {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  if (!raw || /your[-_]|YOUR-PROJECT-REF/i.test(raw)) return [];
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return [];
+    const origins = [url.origin];
+    // Endpoint TUS Supabase berada di subdomain `.storage.supabase.*`.
+    if (
+      /\.supabase\.(?:co|in|red)$/i.test(url.hostname) &&
+      !url.hostname.includes(".storage.supabase.")
+    ) {
+      const storageUrl = new URL(url.origin);
+      storageUrl.hostname = url.hostname.replace(
+        ".supabase.",
+        ".storage.supabase.",
+      );
+      origins.push(storageUrl.origin);
+    }
+    return origins;
+  } catch {
+    return [];
+  }
+}
+
+function buildContentSecurityPolicy(): string {
+  const isDev = process.env.NODE_ENV !== "production";
+  const connectSources = [
+    "'self'",
+    ...supabaseConnectOrigins(),
+    "https://www.google-analytics.com",
+    "https://region1.google-analytics.com",
+    "https://pagead2.googlesyndication.com",
+    "https://googleads.g.doubleclick.net",
+  ];
+  const scriptSources = [
+    "'self'",
+    "'unsafe-inline'",
+    "'wasm-unsafe-eval'",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+    "https://www.googletagmanager.com",
+    "https://pagead2.googlesyndication.com",
+    "https://fundingchoicesmessages.google.com",
+  ];
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSources.join(" ")}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    `connect-src ${connectSources.join(" ")}`,
+    "frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
@@ -51,8 +112,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value:
-              "base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self'",
+            value: buildContentSecurityPolicy(),
           },
           {
             key: "Referrer-Policy",
@@ -111,14 +171,12 @@ const nextConfig: NextConfig = {
     // Native Rust port dari React Compiler di dalam Turbopack (tanpa Babel).
     turbopackRustReactCompiler: true,
     optimizePackageImports: ["lucide-react"],
-    // Server Action hanya membawa gambar (cover blog, hero/logo/favicon/SEO,
-    // foto anggota). Batasnya = UPLOAD_LIMITS.imageMaxBytes (100 MB) + 10 MB
-    // untuk field lain; dicek `npm run check:media-formats`. Body diparse
-    // SEBELUM sesi admin diperiksa, jadi jangan dibesarkan melebihi kebutuhan
-    // gambar. Video/audio dikirim langsung browser ke Supabase (signed URL/TUS)
-    // dan tidak pernah melewati Function.
+    // Seluruh aset gambar, video, dan audio kini dikirim browser langsung ke
+    // Supabase Storage (signed URL / TUS) dan Server Action hanya menerima teks
+    // + tiket JWT. Batas 2 MB mencegah DoS memori pra-autentikasi dan tetap
+    // aman di bawah batas fungsi Vercel (4,5 MB); dicek `npm run check:media-formats`.
     serverActions: {
-      bodySizeLimit: "110mb",
+      bodySizeLimit: "2mb",
     },
   },
 };

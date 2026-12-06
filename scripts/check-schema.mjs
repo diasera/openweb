@@ -83,13 +83,17 @@ await rows("select * from public.like_message($1, 'v1')", [messageId]);
 const liked = await rows("select * from public.like_message($1, 'v2')", [messageId]);
 assert.equal(liked[0].total_likes, 2);
 
-// Versi sesi admin naik hanya saat password/aktif berubah.
+// Versi sesi admin naik hanya saat password/aktif berubah; username wajib lowercase.
 await db.exec(`
   insert into public.admins (name, username, password_hash, role) values ('Owner', 'owner', 'x', 'owner');
   update public.admins set name = 'Owner 2' where username = 'owner';
   update public.admins set password_hash = 'y' where username = 'owner';`);
 const [{ session_version }] = await rows("select session_version from public.admins where username = 'owner'");
 assert.equal(session_version, 2);
+await assert.rejects(
+  rows("insert into public.admins (name, username, password_hash) values ('Admin', 'AdminBesar', 'x')"),
+  /admins_username_lowercase_check/,
+);
 
 // Data uji konten publik.
 await db.exec(`
@@ -113,9 +117,42 @@ const byNim = await asRole("anon", "select kind from public.search_site('2301', 
 assert.deepEqual(byNim.map((r) => r.kind), ["member"]);
 await asRole("anon", "select * from public.search_site($1, 5)", ["100% & (a|b) :* '"]);
 
-// Kenangan hari ini: hanya approved dari tahun sebelumnya.
+// Kenangan hari ini: hanya approved dari tahun sebelumnya; zona waktu tak valid jatuh aman.
 const memories = await asRole("anon", "select title from public.media_on_this_day('Asia/Jakarta', 12)");
 assert.deepEqual(memories.map((r) => r.title), ["Kemah Bakti"]);
+const memoriesInvalidTz = await asRole("anon", "select title from public.media_on_this_day('Invalid/Zone', 12)");
+assert.deepEqual(memoriesInvalidTz.map((r) => r.title), ["Kemah Bakti"]);
+
+// Kolom turunan blog_posts (content_text & reading_minutes) terisi otomatis oleh trigger.
+const [derivedPost] = await asRole(
+  "anon",
+  "select content_text, reading_minutes from public.blog_posts where slug = 'berkemah-di-gunung'",
+);
+assert.equal(derivedPost.content_text, "Kegiatan berkemah");
+assert.equal(derivedPost.reading_minutes, 1);
+
+// Reorder lagu musik secara atomik lewat RPC (hanya service_role).
+await db.exec(`
+  insert into public.music_tracks (title, audio_url, storage_path, sort_order) values
+    ('Lagu A', 'https://x/music/a.mp3', 'a.mp3', 0),
+    ('Lagu B', 'https://x/music/b.mp3', 'b.mp3', 1);`);
+const [{ id: trackBId }] = await rows("select id from public.music_tracks where storage_path = 'b.mp3'");
+await rejects("anon", `select public.reorder_music_track('${trackBId}', -1::smallint)`, /permission denied/);
+const [reordered] = await asRole(
+  "service_role",
+  "select public.reorder_music_track($1, -1::smallint) as ok",
+  [trackBId],
+);
+assert.equal(reordered.ok, true);
+const trackOrder = await rows("select title, sort_order from public.music_tracks order by sort_order asc");
+assert.deepEqual(
+  trackOrder,
+  [
+    { title: "Lagu B", sort_order: 0 },
+    { title: "Lagu A", sort_order: 1 },
+  ],
+  "urutan lagu bertukar secara atomik",
+);
 
 // Agenda & album: anon hanya melihat yang terbit, tanpa kolom internal.
 await db.exec(`

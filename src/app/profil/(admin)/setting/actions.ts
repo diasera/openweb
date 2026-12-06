@@ -17,7 +17,7 @@ import {
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   removeManagedImagesIfUnused,
-  uploadManagedImage,
+  resolveManagedImageFromForm,
   type ManagedImageAsset,
 } from "@/lib/assets/managed-images";
 import { UPLOAD_LIMITS } from "@/lib/constants";
@@ -55,7 +55,11 @@ async function planHeroDimensions(
   current: { hero_image_url: string | null; hero_image_width: number | null; hero_image_height: number | null },
 ): Promise<HeroDimensionPlan> {
   const heroFile = formData.get(SITE_HERO_IMAGE_FIELD.formKey);
-  const hasNewHero = heroFile instanceof File && heroFile.size > 0;
+  const heroTicket = formData.get(`${SITE_HERO_IMAGE_FIELD.formKey}_ticket`);
+  const hasHeroFile = heroFile instanceof File && heroFile.size > 0;
+  const hasHeroTicket =
+    typeof heroTicket === "string" && heroTicket.trim().length > 0;
+  const hasNewHero = hasHeroFile || hasHeroTicket;
   const removesHero = formData.get(`${SITE_HERO_IMAGE_FIELD.formKey}_remove`) === "1";
   const rawWidth = formData.get(SITE_HERO_IMAGE_FIELD.widthColumn);
   const rawHeight = formData.get(SITE_HERO_IMAGE_FIELD.heightColumn);
@@ -66,7 +70,7 @@ async function planHeroDimensions(
   );
   let dimensions = normalizeMediaDimensions(rawWidth, rawHeight, UPLOAD_LIMITS.mediaMaxDimension);
 
-  if (hasNewHero) {
+  if (hasHeroFile) {
     try {
       const measured = await readPhotoDimensions(heroFile);
       dimensions = normalizeMediaDimensions(
@@ -152,16 +156,18 @@ async function persistSiteSection(
   const sectionFields = SECTION_IMAGE_FIELDS[section];
 
   for (const field of sectionFields) {
-    const file = formData.get(field.formKey);
     const isHero = field === SITE_HERO_IMAGE_FIELD;
-    if (file instanceof File && file.size > 0) {
-      const uploaded = await uploadManagedImage(field.kind, file, {
-        adminId: admin.id,
-      });
-      if (!uploaded.ok) {
-        await removeManagedImagesIfUnused(uploadedAssets, isSiteImageReferenced);
-        return { error: uploaded.error };
-      }
+    const uploaded = await resolveManagedImageFromForm(
+      field.kind,
+      formData,
+      field.formKey,
+      admin.id,
+    );
+    if (!uploaded.ok) {
+      await removeManagedImagesIfUnused(uploadedAssets, isSiteImageReferenced);
+      return { error: uploaded.error };
+    }
+    if (uploaded.asset) {
       uploadedAssets.push(uploaded.asset);
       images[field.column] = uploaded.asset.url;
       if (isHero) {
@@ -206,9 +212,10 @@ async function persistSiteSection(
 
   // Identitas, tema, dan hero dibaca root layout: seluruh halaman ikut segar.
   revalidatePath("/", "layout");
-  // Canonical URL dan sakelar indexing menentukan isi robots/sitemap/feed.
+  // Canonical URL dan sakelar indexing menentukan isi robots/sitemap/feed/ads.txt.
   revalidatePath("/robots.txt");
   revalidatePath("/manifest.webmanifest");
+  revalidatePath("/ads.txt");
   revalidateSeoIndexes();
   return {};
 }

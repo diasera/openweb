@@ -48,7 +48,7 @@ Aturan praktis saat menambah atau mengubah fitur:
 
 1. **Cari sebelum membuat** — perluas modul pusat yang sudah ada alih-alih menyalin logika ke komponen baru.
 2. **Satu kontrak validasi** — batas karakter, MIME, dan skema dipakai bersama oleh klien, API/Server Action, dan SQL.
-3. **Folder sesuai kategori** — file di root `src/lib/` hanya untuk primitif lintas-domain murni (`action-result.ts`, `categories.ts`, `constants.ts`, `env.ts`, `theme.ts`); selebihnya wajib berada di folder kategorinya.
+3. **Folder sesuai kategori** — file di root `src/lib/` hanya untuk primitif lintas-domain murni (`action-result.ts`, `categories.ts`, `constants.ts`, `env.ts`); selebihnya wajib berada di folder kategorinya (`theme/`, `data/`, `uploads/`, dst.).
 
 ---
 
@@ -65,50 +65,54 @@ src/
 │  │  └─ (admin)/                # dashboard, settings, media, albums, blog, agenda, members, messages, comments, music, visitors, accounts
 │  └─ api/                       # agenda, bell, blog-image, comments, media, og, pesan, push, pwa, reactions, search, tersimpan, track, uploads
 ├─ components/
-│  ├─ ui/                        # primitif desain (Button, Card, Chip, Avatar, MediaCarousel, MediaLightbox, Modal, Skeleton, ...)
-│  ├─ motion/                    # motion.css, SharedMorph (<ViewTransition>), KineticWords, depth pointer, dan RouteSkeleton
-│  ├─ public/                    # shell publik, Dynamic Island, tab bar, Spotlight, komposer media, pemutar musik, artikel & TOC
-│  ├─ admin/                     # kit admin bersama (AdminPage, AdminTabs, AdminList, AdminFormDialog, IslandSave, ...)
-│  ├─ media-editor/              # editor foto/video non-destruktif berbasis WebGL/Canvas
+│  ├─ ui/                        # primitif desain (Button, Card, Chip, Avatar, MediaCarousel, LazyMediaLightbox, Modal <dialog>, LiquidGlassLens, PrismaticDisplay, PhonePreviewFrame, CountUp, ...)
+│  ├─ motion/                    # motion.css, MotionProvider (LazyMotion/domMax), springs.ts, LayoutPill, SharedMorph (<ViewTransition>), KineticWords, depth pointer, dan RouteSkeleton
+│  ├─ illustrations/             # Hairline (7 varian isometrik empty/offline) & Anatomy (figur arsitektur RSC+Client)
+│  ├─ public/                    # shell publik, Dynamic Island, tab bar, Spotlight, komposer media, pemutar musik, artikel & TOC, Kilas Balik Story Deck, PwaInstallCard
+│  ├─ admin/                     # kit admin bersama (AdminPage, AdminTabs, AdminList, AdminFormDialog, ImageField, SerpPreview, IslandSave, ...)
+│  ├─ media-editor/              # editor foto/video non-destruktif berbasis WebGL/Canvas (lazy-loaded)
 │  ├─ auth/                      # formulir autentikasi & setup owner
 │  └─ seo/                       # injeksi JSON-LD terstruktur
-└─ lib/
-   ├─ action-result.ts           # kontrak hasil Server Action (ok / fail)
-   ├─ categories.ts              # daftar kategori & warna kategori terpusat
-   ├─ constants.ts               # konstanta global (batas unggah, bucket, rute editor, retensi data)
-   ├─ env.ts                     # pembacaan environment variables aman
-   ├─ theme.ts                   # mesin tema OKLCH + kontras ganda WCAG/APCA & 5 preset atmosfer
-   ├─ admin/                     # query berhalaman, guard validasi action, audit/IP ban
-   ├─ agenda/                    # kalkulasi fase acara, file .ics, tautan Google/Outlook Calendar & Peta
-   ├─ api/                       # helper request, origin check, rate-limited public mutation
-   ├─ assets/                    # pengelolaan gambar terkelola (logo, hero, avatar, cover)
-   ├─ auth/                      # sesi cookie HMAC/scrypt, matriks izin fitur per akun
-   ├─ blog/                      # sanitasi HTML, ekstensi Callout TipTap, ekstraktor Daftar Isi (TOC) & validator dokumen
-   ├─ data/                      # pembacaan data publik ber-cache + fallback data demo
-   ├─ database/                  # pembungkus mutasi DB & pemetaan pesan error ramah pengguna
-   ├─ feedback/                  # antrean toast & umpan balik antarmuka
-   ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useMediaDrafts, useSavedItems, useNow, ...)
-   ├─ media/                     # kontrak slide carousel, metadata pin, upload/moderasi, revalidasi ISR
-   ├─ media-editor/              # geometri crop, filter warna, pipeline render ekspor
-   ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
-   ├─ members/                   # pembuatan slug unik anggota & agregasi aktivitas/mention dua arah
-   ├─ messages/                  # encoder & parser Songfess untuk pesan anonim
-   ├─ music/                     # state pemutar musik latar lintas-navigasi, antrean & MediaSession
-   ├─ navigation/                # registry rute aplikasi & pemetaan layout skeleton
-   ├─ og/                        # komponen kartu Open Graph 1200×630 (Satori/ImageResponse)
-   ├─ push/                      # langganan & pengiriman Web Push (VAPID)
-   ├─ pwa/                       # registrasi Service Worker & protokol Web Share Target
-   ├─ qr/                        # encoder QR Code Byte-mode offline murni TypeScript (SVG & Canvas)
-   ├─ reactions/                 # definisi kunci reaksi emoji cepat & skema validasi Zod
-   ├─ security/                  # moderasi IP, rate-limit Postgres atomik, jadwal pembersihan retensi data
-   ├─ seo/                       # metadata halaman, JSON-LD, feed RSS/JSON, dan revalidasi sitemap
-   ├─ site-config/               # skema, normalisasi, defaults, dan resolver hero konfigurasi situs
-   ├─ story-card/                # generator kanvas Kartu Story 9:16 (1080×1920 PNG) untuk pesan, anggota, pin & kilas balik
-   ├─ supabase/                  # client publik (RLS), browser, service-role admin, dan operasi Storage
-   ├─ types/                     # definisi tipe TypeScript selaras supabase/schema.sql
-   ├─ uploads/                   # kebijakan ukuran/tipe, tiket tanda tangan unggah, finalisasi & penyapuan yatim
-   ├─ utils/                     # cn (tailwind-merge), warna OKLCH/WCAG/APCA, parser perangkat MIT, format waktu, localStorage aman
-   └─ wrapped/                   # agregator data Kilas Balik komunitas lintas tabel (zero-migration)
+├─ lib/
+│  ├─ action-result.ts           # kontrak hasil Server Action (ok / fail)
+│  ├─ categories.ts              # daftar kategori & warna kategori terpusat
+│  ├─ constants.ts               # konstanta global (batas unggah, bucket, rute editor, retensi data)
+│  ├─ env.ts                     # pembacaan environment variables aman
+│  ├─ theme/                     # presets.ts (5 preset atmosfer), engine.ts (OKLCH + kontras ganda WCAG/APCA), index.ts
+│  ├─ admin/                     # query berhalaman, guard validasi action, audit/IP ban
+│  ├─ agenda/                    # kalkulasi fase acara, file .ics, tautan Google/Outlook Calendar & Peta
+│  ├─ api/                       # helper request, origin check, rate-limited public mutation
+│  ├─ assets/                    # spesifikasi & pengelolaan 7 jenis gambar terkelola (logo, favicon, hero, avatar, cover)
+│  ├─ auth/                      # sesi cookie HMAC, scrypt OWASP (N=32768), matriks izin fitur per akun
+│  ├─ blog/                      # sanitasi HTML, ekstensi Callout TipTap, ekstraktor Daftar Isi (TOC) & validator dokumen
+│  ├─ data/                      # modul pembacaan data publik ber-cache per domain (settings, members, media, blog, messages, notifications, search, reactions, albums, events, music) + demo fallback
+│  ├─ database/                  # pembungkus mutasi DB, unique-slug satu-query & pemetaan pesan error ramah pengguna
+│  ├─ feedback/                  # antrean toast & umpan balik antarmuka
+│  ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useFormDirty, useMediaDrafts, useSavedItems + impor/ekspor JSON, useNow, ...)
+│  ├─ media/                     # kontrak slide carousel, metadata pin, upload/moderasi, finalisasi terpadu, revalidasi ISR
+│  ├─ media-editor/              # geometri crop, filter warna, pipeline render ekspor
+│  ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
+│  ├─ members/                   # pembuatan slug unik anggota & agregasi aktivitas/mention dua arah
+│  ├─ messages/                  # encoder & parser Songfess untuk pesan anonim
+│  ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession
+│  ├─ navigation/                # registry rute aplikasi & pemetaan layout skeleton
+│  ├─ og/                        # komponen kartu Open Graph 1200×630 (Satori/ImageResponse) + logo situs
+│  ├─ push/                      # langganan (anti-SSRF) & pengiriman Web Push (VAPID)
+│  ├─ pwa/                       # registrasi Service Worker & protokol Web Share Target (file + title/text)
+│  ├─ qr/                        # encoder QR Code Byte-mode offline murni TypeScript (SVG & Canvas, quiet zone 4 modul)
+│  ├─ reactions/                 # definisi kunci reaksi emoji cepat & skema validasi Zod
+│  ├─ security/                  # moderasi IP, rate-limit Postgres atomik, jadwal pembersihan retensi data
+│  ├─ seo/                       # metadata halaman, JSON-LD, feed RSS/JSON (author + cover), dan revalidasi sitemap
+│  ├─ site-config/               # skema, normalisasi, defaults, dan resolver hero konfigurasi situs
+│  ├─ story-card/                # generator kanvas Kartu Story 9:16 (PNG untuk pesan, anggota, pin, acara, artikel & kilas balik) + ekspor Video Recap 9:16 MIT (Canvas 2D + MediaRecorder)
+│  ├─ supabase/                  # client publik (RLS), browser, service-role admin, dan operasi Storage
+│  ├─ types/                     # definisi tipe TypeScript selaras supabase/schema.sql
+│  ├─ uploads/                   # kebijakan ukuran/tipe, tiket tanda tangan unggah, form-images terpadu, finalisasi & penyapuan yatim
+│  ├─ utils/                     # cn (tailwind-merge), warna OKLCH/WCAG/APCA, parser perangkat MIT, format waktu, localStorage aman
+│  └─ wrapped/                   # agregator data Kilas Balik komunitas ber-cache (tag "wrapped")
+└─ tests/
+   ├─ unit/                      # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug
+   └─ e2e/                       # Playwright + @axe-core/playwright: smoke demo-mode, dialog keyboard, audit WCAG 2.2 AA Light/Dark
 ```
 
 ---
@@ -116,7 +120,7 @@ src/
 ## 3. Pusat logika utama (`src/lib/`)
 
 - **Konfigurasi situs (`src/lib/site-config/`)** — Satu sumber kebenaran untuk identitas situs, label istilah anggota, hero beranda (`resolveHeroContent` di `hero.ts`), kontak, dan SEO. Sub-entry `client.ts` mengekspor opsi & batas yang aman dipakai komponen klien tanpa menarik kode khusus server.
-- **Tema & kontras warna (`src/lib/theme.ts` + `src/lib/utils/color.ts`)** — Konversi perseptual **OKLCH**, token wide-gamut Display P3, serta perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** dipusatkan di `utils/color.ts` dan dipakai bersama oleh 5 preset atmosfer tema (`themeCss`), sehingga setiap warna merek yang dipilih admin otomatis menurunkan `--primary-readable` yang nyaman dibaca di mode terang maupun gelap.
+- **Tema & kontras warna (`src/lib/theme/` + `src/lib/utils/color.ts`)** — Konversi perseptual **OKLCH**, token wide-gamut Display P3, serta perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** dipusatkan di `utils/color.ts` dan dipakai bersama oleh 5 preset atmosfer tema (`theme/presets.ts` & `theme/engine.ts`), sehingga setiap warna merek yang dipilih admin otomatis menurunkan `--primary-readable` yang nyaman dibaca di mode terang maupun gelap.
 - **Pembacaan data & mode demo (`src/lib/data/`)** — Bila variabel Supabase kosong, seluruh fungsi pembacaan otomatis mengembalikan data demo generik sehingga repository dapat langsung dicoba setelah `git clone` tanpa setup eksternal.
 - **Aktivitas & sebutan anggota dua arah (`src/lib/members/activity.ts`)** — Profil anggota menampilkan karya yang diunggah sekaligus pin/artikel yang menyebut mereka, sementara halaman pin dan artikel menampilkan chip anggota yang disebut (dicocokkan terhadap nama lengkap maupun token nama panggilan ≥ 3 karakter).
 - **Penyimpanan lokal aman (`src/lib/utils/storage.ts` & `src/lib/hooks/use-saved-items.ts`)** — Seluruh kunci `localStorage` didaftarkan di satu tempat dengan penanganan mode privat browser, kuota penuh, dan JSON rusak; fitur **Tersimpan** menyinkronkan bookmark lokal lintas-tab via `useSyncExternalStore`.
@@ -127,7 +131,11 @@ src/
 ## 4. Sistem UI, Motion, dan Skeleton (`src/components/`)
 
 - **Token desain kustom (`src/app/globals.css` + `src/lib/utils/cn.ts`)** — Tipografi (`text-display`, `text-title-1`, `text-footnote`, dll.), radius (`rounded-pin`, `rounded-card`, `rounded-island`), dan warna semantik (`text-tone-blue-text`, dll.) didefinisikan di CSS dan didaftarkan pada konfigurasi `tailwind-merge` di `cn.ts` agar penggabungan class tidak saling menghapus.
-- **Motion CSS murni & View Transitions (`src/components/motion/`)** — Animasi memakai `transform` dan `opacity` dengan kurva pegas (`--motion-spring`, `--motion-spring-snappy`, `--motion-spring-bouncy`) tanpa pustaka animasi JS berat. `SharedMorph` membungkus `<ViewTransition>` React 19.3 untuk morph elemen bersama antar rute, sementara `useDepthPointer` menggerakkan efek tilt 3D (`.motion-card`) dan sorotan tepi (`[data-spotlight]`).
+- **Arsitektur Motion 3 lapis (`src/components/motion/`)** — Seluruh runtime tetap **100% MIT** dan bebas layout thrashing:
+  1. **Route morph:** `SharedMorph` membungkus `<ViewTransition>` React 19.3 untuk transisi elemen bersama antar rute.
+  2. **CSS compositor-only:** `motion.css` & `globals.css` menggunakan `transform`, `opacity`, dan `clip-path` dengan kurva pegas (`--motion-spring*`), material specular Liquid Glass Day/Night, `.spatial-grid`, serta `.holo-foil` pada kartu anggota.
+  3. **Interaksi 120Hz (`motion` v15):** `MotionProvider` memuat `<LazyMotion features={domMax} strict>` + `<MotionConfig reducedMotion="user">`. `Modal`, `MediaLightbox`, dan `WrappedStoryDeck` memanfaatkan elemen native `<dialog>` (top-layer browser, `showModal()`, dan fokus otomatis) dipadukan `useMotionValue` rubber-band/pan-zoom 120Hz serta `LayoutPill` (`layoutId`).
+- **Visual Craft & Code-Splitting** — Tujuh varian ilustrasi isometrik **Hairline** (`src/components/illustrations/hairline/`) mengisi seluruh empty/offline state; **LiquidGlassLens** (shader WebGL2 MIT orisinal, inisialisasi *post-idle*, otomatis jeda saat offscreen) memperkaya Hero tanpa foto; **PrismaticDisplay** menghadirkan tipografi kaca pecah iridesen pada 404 & tahun Kilas Balik; dan figur **Anatomy** (`src/components/illustrations/anatomy/`) memisahkan vektor RSC dari kontrol klien tipis di `/tentang`. Komponen berat (`LazyPhotoEditor`, `LazyMediaLightbox`, `RichEditor`, `LazyLiquidGlassLens`, `story-card`) dimuat secara malas (`next/dynamic` / dynamic `import()`), dan waktu putar musik dipisahkan ke `MusicPlaybackTimeContext` agar progres audio 4×/detik tidak memicu re-render global.
 - **Skeleton per rute (`src/components/motion/route-skeleton.tsx`)** — Setiap rute di `src/lib/navigation/app-routes.ts` dan `ADMIN_FEATURE_META` mendeklarasikan jenis layout skeleton-nya; `loading.tsx` di root maupun admin langsung merender kerangka halaman yang sesuai.
 - **Kit Admin terpadu (`src/components/admin/`)** — Semua halaman kelola dibangun dari primitif yang sama (`AdminPage`, `AdminTabs`, `AdminList`, `AdminFormDialog`, `ImageField`, `SerpPreview`, `IslandSave` dengan pintasan `Ctrl/⌘+S`), sementara validasi argumen Server Action dijaga oleh `src/lib/admin/guard.ts`.
 
@@ -145,16 +153,15 @@ Pembuatan pin publik (`/buat`) dan pengeditan postingan admin memakai komposer c
 - **Video:** MP4/M4V, WebM, MOV/QuickTime, dan 3GP.
 - **Audio:** MP3, M4A/AAC, Ogg/Opus/Vorbis, WebM Audio, FLAC, dan WAV (file M4P ber-DRM ditolak dengan pesan jelas).
 
-### Sinkronisasi batas ukuran
+### Sinkronisasi batas ukuran & direct signed upload
 
-Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`: foto **100 MB**, video & audio **500 MB**):
+Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gambar terkelola** (logo, favicon, hero, avatar anggota, cover artikel, cover album, dan gambar isi blog) — menggunakan **direct signed upload** langsung dari browser ke Supabase Storage dengan tiket terverifikasi (`src/lib/assets/managed-image-specs.ts`, `src/lib/uploads/form-images.ts`, `/api/uploads/sign`, `/api/blog-image`). Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`: foto **100 MB**, video & audio **500 MB**):
 
 - `file_size_limit` bucket di `supabase/schema.sql` mengikuti angka yang sama.
-- `serverActions.bodySizeLimit` di `next.config.ts` disetel ke batas foto + 10 MB (video & audio diunggah langsung ke Storage lewat signed URL dan tidak melewati server aplikasi).
-- `src/proxy.ts` mengecualikan request dengan header `next-action` agar tidak terpotong di batas default proxy Next.js (10 MB).
-- Skrip `npm run check:media-formats` memverifikasi bahwa kode TypeScript dan `supabase/schema.sql` tidak pernah drift.
+- `serverActions.bodySizeLimit` di `next.config.ts` diperketat menjadi **`2mb`** karena Server Actions hanya menerima metadata dan tiket unggah (bukan payload biner besar), sehingga aman dari penyalahgunaan memori dan sepenuhnya kompatibel dengan batas 4,5 MB Vercel Functions.
+- Skrip `npm run check:media-formats` memverifikasi bahwa kode TypeScript, `next.config.ts`, `src/proxy.ts`, dan `supabase/schema.sql` tidak pernah drift.
 
-> **Catatan batas platform:** Paket Supabase Free membatasi ukuran global 50 MB per file (dapat dinaikkan di paket Pro), dan Vercel Functions membatasi body request 4,5 MB untuk Server Actions (foto biasa sudah dikompresi editor ke WebP ≤ 2048 px, namun GIF animasi besar di Vercel sebaiknya memperhatikan batas ini).
+> **Catatan batas platform:** Paket Supabase Free membatasi ukuran global 50 MB per file (dapat dinaikkan di paket Pro). Karena file biner diunggah langsung ke Storage, batas 4,5 MB Vercel Functions tidak lagi menghalangi foto resolusi tinggi maupun GIF animasi besar.
 
 ---
 
@@ -164,7 +171,8 @@ Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`:
 - **Karantina media publik** — Kiriman publik masuk lebih dulu ke bucket privat `media-inbox` dan baru dipindahkan ke bucket publik `media` ketika disetujui moderator (`src/lib/media/upload.ts`).
 - **Verifikasi magic-bytes** — Signature biner awal setiap objek diverifikasi ulang langsung dari byte di Storage saat finalisasi (`src/lib/uploads/finalize.ts`), tidak mempercayai klaim MIME atau ekstensi dari klien.
 - **Rate-limit atomik di Postgres** — Pembatasan laju permintaan (`src/lib/security/rate-limit.ts`) dijalankan secara atomik di database sehingga konsisten di lingkungan serverless multi-instance, dengan perilaku *fail-closed* bila skema keamanan belum terpasang.
-- **Autentikasi & sesi admin** — Password di-hash menggunakan `scrypt` dengan salt acak; sesi disimpan di cookie `HttpOnly`, `Secure`, `SameSite=Lax` bertanda tangan HMAC (`AUTH_SECRET`). Mengganti password atau menonaktifkan akun langsung mencabut sesi aktif di semua perangkat.
+- **Content-Security-Policy (CSP) & header keamanan** — `next.config.ts` menetapkan header keamanan ketat termasuk `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, dan `Permissions-Policy`.
+- **Autentikasi & sesi admin** — Password di-hash menggunakan `scrypt` berparameter OWASP (`N=32768, r=8, p=1`) dengan dukungan verifikasi mundur untuk hash lama; `getCurrentAdmin()` di-deduplikasi per request lewat `React.cache()`; sesi disimpan di cookie `HttpOnly`, `Secure`, `SameSite=Lax` bertanda tangan HMAC (`AUTH_SECRET`), sementara `DEVICE_COOKIE` dipertahankan saat logout agar perangkat pemilik tetap terlindungi dari lockout brute-force. Mengganti password atau menonaktifkan akun langsung mencabut sesi aktif di semua perangkat via `session_version`.
 - **Header IP tepercaya (`TRUSTED_PROXY`)** — Pembacaan header proxy pada deployment mandiri hanya aktif bila `TRUSTED_PROXY` dikonfigurasi eksplisit (`cloudflare`, `x-real-ip`, atau `x-forwarded-for`), mencegah pemalsuan IP.
 - **Minimisasi & retensi data (`src/lib/security/maintenance.ts`)** — Alamat IP dan metadata perangkat pada log pengunjung, komentar, pesan, dan media dibersihkan/dianonimkan otomatis setelah **180 hari** (`DATA_RETENTION_DAYS`), serta tiket unggah yatim disapu berkala.
 
@@ -173,9 +181,9 @@ Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`:
 ## 7. SEO, Feed, dan Open Graph
 
 - **Pusat metadata (`src/lib/seo/index.ts`)** — `buildPageMetadata` menyusun judul, deskripsi, canonical URL, robots, Open Graph, dan Twitter Card secara seragam untuk seluruh halaman.
-- **Kartu sosial otomatis (`src/lib/og/card.tsx` + `/api/og/*`)** — Beranda (`/api/og`), artikel tanpa cover (`/api/og/blog/[slug]`), dan profil anggota tanpa foto (`/api/og/anggota/[slug]`) dirender otomatis berukuran `1200×630` menggunakan warna tema situs.
+- **Kartu sosial otomatis (`src/lib/og/card.tsx` + `/api/og/*`)** — Beranda (`/api/og`), artikel (`/api/og/blog/[slug]`), profil anggota (`/api/og/anggota/[slug]`), album (`/api/og/album/[slug]`), dan Kilas Balik (`/api/og/kilas-balik`) dirender otomatis berukuran `1200×630` menggunakan warna tema serta logo situs.
 - **Structured data (`src/lib/seo/structured-data.ts`)** — Menghasilkan JSON-LD `WebSite`, `Organization`, `Article`, `ProfilePage`, `Event`, dan `BreadcrumbList`.
-- **Endpoint otomatis & revalidasi** — `/sitemap.xml`, `/robots.txt`, `/feed.xml` (RSS 2.0), `/feed.json` (JSON Feed 1.1), `/manifest.webmanifest`, dan `/ads.txt` dibuat dinamis dari konfigurasi situs, lalu disegarkan lewat `src/lib/seo/revalidate.ts` setiap konten publik berubah.
+- **Endpoint otomatis, PWA, & revalidasi** — `/sitemap.xml`, `/robots.txt`, `/feed.xml` (RSS 2.0 lengkap dengan author & cover enclosure), `/feed.json` (JSON Feed 1.1), `/manifest.webmanifest`, dan `/ads.txt` dibuat dinamis dari konfigurasi situs, lalu disegarkan lewat `src/lib/seo/revalidate.ts` setiap konten publik berubah. Service Worker tunggal (`public/sw.js`) melakukan precache `/offline` dan menangani Web Share Target lengkap (`files`, `title`, `text`) langsung ke `/buat`.
 
 ---
 
@@ -185,7 +193,8 @@ Seluruh definisi tabel, indeks pencarian full-text, bucket Storage, fungsi RPC, 
 
 - Aman dijalankan pada project Supabase kosong maupun dijalankan ulang berkali-kali saat upgrade versi tanpa menghapus data lama.
 - Sebelum admin sempat menjalankan ulang `schema.sql` pada saat upgrade, pembacaan fitur baru mendegradasi secara anggun (menampilkan daftar kosong alih-alih membuat halaman crash).
-- Skrip `npm run check:schema` memutar instans Postgres lokal (PGlite), mengeksekusi `supabase/schema.sql` **dua kali berturut-turut** untuk membuktikan idempotensi, lalu menguji kontrak RPC dan kebijakan RLS secara otomatis.
+- **Optimasi Postgres & FTS** — Kolom turunan `blog_posts.content_text` dan `reading_minutes` dipelihara otomatis oleh trigger `trg_blog_derived_fields` agar daftar kartu blog tidak menarik `content_html` penuh; `search_site()` menggunakan CTE *FTS-first* berbasis indeks GIN sebelum fallback `ILIKE`; `consume_rate_limit()` memindah pembersihan penuh ke retensi berkala (2% probabilistik di hot-path); dan pengurutan trek musik dijalankan atomik melalui RPC `reorder_music_track`.
+- **Kontrak & Pengujian Otomatis** — CI menjalankan verifikasi penuh: `npm run lint`, `npm run typecheck`, `npm run check:member-slugs`, `npm run check:media-formats`, `npm run check:share-target`, `npm run check:schema` (PGlite 2× idempotensi + uji RPC/RLS), `npm run test:unit` (Vitest), `npm run build`, dan `npm run audit:prod`; tersedia pula `npm run test:e2e` (Playwright + `@axe-core/playwright`) untuk audit runtime & WCAG 2.2 AA Light/Dark secara lokal atau pada pipeline E2E.
 
 ---
 

@@ -46,7 +46,11 @@ export function PageShell({
         }}
       />
 
-      <main className={pageMainClass(hideTabBar)}>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`${pageMainClass(hideTabBar)} outline-hidden`}
+      >
         <MotionPage>{children}</MotionPage>
       </main>
 

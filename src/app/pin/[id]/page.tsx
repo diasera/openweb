@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import {
-  getAlbumForMedia,
+  getAlbumById,
   getApprovedMedia,
   getComments,
   getContentReactions,
@@ -95,25 +95,25 @@ export default async function PinPage({
     { comments, total: commentTotal },
     recentMedia,
     album,
+    albumPeers,
     slides,
     mentionedMembers,
     reactions,
   ] = await Promise.all([
     getComments(media.id),
     getApprovedMedia({ limit: 30 }),
-    getAlbumForMedia(media.id),
+    media.album_id ? getAlbumById(media.album_id) : Promise.resolve(null),
+    media.album_id
+      ? getApprovedMedia({
+          albumId: media.album_id,
+          limit: 120,
+          slideCounts: false,
+        })
+      : Promise.resolve([]),
     getMediaSlides(media),
     getMentionedMembersForMedia(media),
     getContentReactions("media", media.id),
   ]);
-
-  const albumPeers = album
-    ? await getApprovedMedia({
-        albumId: album.id,
-        limit: 120,
-        slideCounts: false,
-      })
-    : [];
   const albumIndex = albumPeers.findIndex((item) => item.id === media.id);
   const prevPin = albumIndex > 0 ? albumPeers[albumIndex - 1] ?? null : null;
   const nextPin =

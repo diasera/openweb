@@ -12,6 +12,7 @@ import type {
 } from "@/lib/types/database";
 import { DEFAULT_SITE_CONFIG } from "@/lib/site-config";
 import { slugifyMemberName } from "@/lib/members/slug";
+import { plainText, readingTime } from "@/lib/utils/reading-time";
 
 /**
  * Data demo netral dipakai saat Supabase belum dikonfigurasi supaya template
@@ -241,6 +242,8 @@ function post(
     category,
     tags,
     content_html: html,
+    content_text: plainText(html, Number.MAX_SAFE_INTEGER),
+    reading_minutes: readingTime(html),
     content_json: null,
     cover_image_url: null,
     status: "published",

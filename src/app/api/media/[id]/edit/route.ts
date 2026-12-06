@@ -10,6 +10,7 @@ import {
   cleanupRejectedMediaFinalization,
   finalizeMediaUpload,
   getMediaUploadAdmin,
+  mediaFinalizeErrorResponse,
 } from "@/lib/media/finalize";
 import { mediaDetailsSchema } from "@/lib/media/metadata-schema";
 import { revalidateMediaPages } from "@/lib/media/revalidate";
@@ -83,28 +84,7 @@ export async function POST(
     admin,
   });
   if (!finalized.ok) {
-    if (finalized.reason === "guard") return finalized.response;
-    if (finalized.reason === "invalid-ticket") {
-      return NextResponse.json(
-        { error: "Tiket unggahan tidak valid." },
-        { status: 401 },
-      );
-    }
-    if (finalized.reason === "invalid-descriptor") {
-      return NextResponse.json(
-        { error: "File media tidak valid." },
-        { status: 400 },
-      );
-    }
-    return NextResponse.json(
-      {
-        error:
-          finalized.reason === "stored-invalid"
-            ? "Unggahan belum lengkap. Silakan coba lagi."
-            : "Penyimpanan belum dapat memverifikasi file. Coba simpan lagi.",
-      },
-      { status: finalized.reason === "stored-invalid" ? 409 : 503 },
-    );
+    return mediaFinalizeErrorResponse(finalized, "simpan");
   }
 
   let uploadIndex = 0;
@@ -130,7 +110,10 @@ export async function POST(
     details: parsed.data.details,
   });
   if (saved.error) {
-    return NextResponse.json({ error: saved.error }, { status: 409 });
+    return NextResponse.json(
+      { error: saved.error },
+      { status: saved.status ?? 409 },
+    );
   }
 
   revalidateMediaPages(id);

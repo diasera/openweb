@@ -37,6 +37,8 @@ jobs:
       # schema.sql dijalankan dua kali di Postgres sungguhan (PGlite) + uji RPC/RLS.
       - name: Cek skema database
         run: npm run check:schema
+      - name: Unit test
+        run: npm run test:unit
       - name: Build
         run: npm run build
       - name: Typecheck

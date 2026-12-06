@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { PhotoEditor } from "@/components/media-editor";
 import { SkeletonOverlay } from "@/components/ui/skeleton";
+import { PROFILE_TO_MANAGED_IMAGE_KIND } from "@/lib/assets/managed-image-specs";
 import { notifyFormChange } from "@/lib/hooks/use-form-dirty";
 import { useImageDraft } from "@/lib/hooks/use-image-draft";
 import {
@@ -154,6 +155,7 @@ export function ImageField({
           accept={draft.accept}
           disabled={disabled}
           data-image-draft-preparing={preparing ? "true" : undefined}
+          data-managed-image-kind={PROFILE_TO_MANAGED_IMAGE_KIND[profile]}
           className="sr-only"
           onChange={(event) => {
             const file = event.currentTarget.files?.[0] ?? null;

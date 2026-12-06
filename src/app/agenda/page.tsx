@@ -60,6 +60,7 @@ export default async function AgendaPage() {
 
         {!next ? (
           <EmptyState
+            illustration="agenda"
             icon={<CalendarDays className="h-8 w-8" />}
             title="Belum ada acara terjadwal"
             description="Acara baru akan tampil di sini dan di bilah atas."

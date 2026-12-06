@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
@@ -70,12 +71,19 @@ export async function startAdminSession(
 export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
+}
+
+/** Hapus penanda perangkat tepercaya hanya bila pengguna eksplisit melupakan perangkat. */
+export async function clearDeviceCookie(): Promise<void> {
+  const cookieStore = await cookies();
   cookieStore.delete(DEVICE_COOKIE);
 }
 
 /**
  * Akhiri sesi admin secara tuntas: naikkan `session_version` di server agar
- * salinan JWT lama langsung tidak berlaku, lalu bersihkan cookie sesi & perangkat.
+ * salinan JWT lama langsung tidak berlaku, lalu bersihkan cookie sesi.
+ * Cookie perangkat tepercaya (`DEVICE_COOKIE`) sengaja dipertahankan sesuai
+ * pola OWASP agar serangan brute-force eksternal tidak mengunci pemilik akun.
  */
 export async function endAdminSession(): Promise<void> {
   if (isSupabaseConfigured()) {
@@ -120,10 +128,10 @@ async function getSession(): Promise<SessionPayload | null> {
 }
 
 /**
- * Ambil akun admin dari DB sesuai sesi. null bila belum login, nonaktif, atau
- * sesinya sudah dicabut (versi sesi tertinggal setelah ganti password).
+ * Ambil akun admin dari DB sesuai sesi (deduplikasi per-request via React.cache).
+ * null bila belum login, nonaktif, atau sesinya sudah dicabut (versi sesi tertinggal).
  */
-export async function getCurrentAdmin(): Promise<AdminAccount | null> {
+export const getCurrentAdmin = cache(async (): Promise<AdminAccount | null> => {
   if (!isSupabaseConfigured()) return null;
   const session = await getSession();
   if (!session) return null;
@@ -144,7 +152,7 @@ export async function getCurrentAdmin(): Promise<AdminAccount | null> {
     return null;
   }
   return data;
-}
+});
 
 export type OwnerSetupState = "exists" | "missing" | "unavailable";
 

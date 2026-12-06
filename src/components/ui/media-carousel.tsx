@@ -14,7 +14,7 @@ import {
 import type { MediaSlide } from "@/lib/media/slides";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
-import { MediaLightbox } from "./media-lightbox";
+import { LazyMediaLightbox } from "./lazy-media-lightbox";
 import styles from "./media-carousel.module.css";
 
 const DOUBLE_TAP_MS = 300;
@@ -264,7 +264,7 @@ export function MediaCarousel({
       )}
 
       {allowFullscreen && (
-        <MediaLightbox
+        <LazyMediaLightbox
           open={lightboxOpen}
           onClose={() => setLightboxOpen(false)}
           slides={slides}

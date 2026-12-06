@@ -70,8 +70,17 @@ export async function POST(req: Request) {
     );
   }
 
-  if (kind === "media") revalidatePath(`/pin/${id}`);
-  else revalidatePath("/blog", "layout");
+  if (kind === "media") {
+    revalidatePath(`/pin/${id}`);
+  } else {
+    const { data: post } = await createAdminSupabase()
+      .from("blog_posts")
+      .select("slug")
+      .eq("id", id)
+      .maybeSingle();
+    if (post?.slug) revalidatePath(`/blog/${post.slug}`);
+    else revalidatePath("/blog");
+  }
 
   return NextResponse.json({
     emoji,

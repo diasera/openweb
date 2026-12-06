@@ -1,0 +1,334 @@
+import { cache } from "react";
+import { createPublicSupabase, isSupabaseConfigured } from "@/lib/supabase/public";
+import type {
+  CommentRow,
+  MediaRow,
+  PublicMediaColumns,
+} from "@/lib/types/database";
+import { SAVED_ITEM_LIMITS } from "@/lib/constants";
+import { normalizeStringList } from "@/lib/site-config";
+import { isUuid } from "@/lib/utils/id";
+import { isSchemaOutdatedError } from "@/lib/database/errors";
+import { zonedParts, SITE_TIME_ZONE } from "@/lib/utils/time";
+import {
+  composeMediaSlides,
+  PUBLIC_MEDIA_SLIDE_COLUMNS,
+  type MediaSlide,
+  type MediaWithSlideCount,
+} from "@/lib/media/slides";
+import { DEMO_COMMENTS, DEMO_MEDIA, DEMO_MEDIA_SLIDES } from "./demo";
+import { optionalRead, unwrap, unwrapCount, unwrapFeature } from "./read";
+
+export type MediaListFilter = {
+  /** Batasi ke satu album (halaman album). */
+  albumId?: string;
+  /** Filter jenis media (foto/video). */
+  type?: MediaRow["type"];
+  /** Filter kategori media. */
+  category?: string;
+};
+
+export type PublicMediaListOptions = MediaListFilter & {
+  limit?: number;
+  offset?: number;
+  pinnedOnly?: boolean;
+  /** Badge carousel di kartu; matikan untuk daftar besar tanpa UI (sitemap). */
+  slideCounts?: boolean;
+};
+
+/** Komentar versi publik: tanpa IP/device. */
+export type PublicComment = Pick<
+  CommentRow,
+  "id" | "author_name" | "content" | "created_at"
+>;
+
+const CATEGORY_FILTER_LIMIT = 24;
+const MEMORY_LIMIT = 12;
+const COMMENT_DISPLAY_LIMIT = 100;
+
+const PUBLIC_MEDIA_COLUMNS_LEGACY =
+  "id, type, title, category, url, mime_type, caption, uploader_name, status, is_pinned, allow_comments, source, width, height, created_at" as const;
+
+const PUBLIC_MEDIA_COLUMNS =
+  `${PUBLIC_MEDIA_COLUMNS_LEGACY}, album_id` as const;
+
+function matchesMediaFilter(
+  item: MediaRow,
+  filter: MediaListFilter & { pinnedOnly?: boolean },
+): boolean {
+  if (filter.pinnedOnly && !item.is_pinned) return false;
+  if (filter.albumId && item.album_id !== filter.albumId) return false;
+  if (filter.type && item.type !== filter.type) return false;
+  if (
+    filter.category &&
+    item.category?.toLocaleLowerCase() !== filter.category.toLocaleLowerCase()
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function publicMediaRow(
+  row: Omit<PublicMediaColumns, "album_id"> & { album_id?: string | null },
+): MediaRow {
+  return {
+    ...row,
+    album_id: row.album_id ?? null,
+    ip_address: null,
+    reviewed_by: null,
+    reviewed_at: null,
+  };
+}
+
+/** Jumlah item per pin untuk badge carousel; bagian opsional kartu. */
+async function withSlideCounts(rows: MediaRow[]): Promise<MediaWithSlideCount[]> {
+  if (rows.length === 0) return rows;
+  const countSlides = (mediaIds: readonly string[]) => {
+    const counts = new Map<string, number>();
+    for (const id of mediaIds) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return rows.map((row) => ({ ...row, slide_count: 1 + (counts.get(row.id) ?? 0) }));
+  };
+  if (!isSupabaseConfigured()) {
+    return countSlides(DEMO_MEDIA_SLIDES.map((slide) => slide.media_id));
+  }
+  return optionalRead(
+    "media-slide-counts",
+    async () => {
+      const slides = unwrapFeature(
+        "media-slide-counts",
+        await createPublicSupabase()
+          .from("media_slides")
+          .select("media_id")
+          .in("media_id", rows.map((row) => row.id)),
+        [],
+      );
+      return countSlides(slides.map((slide) => slide.media_id));
+    },
+    rows,
+  );
+}
+
+export const getMediaById = cache(async (id: string): Promise<MediaRow | null> => {
+  if (!isSupabaseConfigured()) {
+    return DEMO_MEDIA.find((m) => m.id === id) ?? null;
+  }
+  if (!isUuid(id)) return null;
+  const sb = createPublicSupabase();
+  const primary = await sb
+    .from("media")
+    .select(PUBLIC_MEDIA_COLUMNS)
+    .eq("id", id)
+    .eq("status", "approved")
+    .maybeSingle();
+  if (primary.error && isSchemaOutdatedError(primary.error)) {
+    const legacy = unwrap(
+      "media-by-id",
+      await sb
+        .from("media")
+        .select(PUBLIC_MEDIA_COLUMNS_LEGACY)
+        .eq("id", id)
+        .eq("status", "approved")
+        .maybeSingle(),
+    );
+    return legacy ? publicMediaRow(legacy) : null;
+  }
+  const data = unwrap("media-by-id", primary);
+  return data ? publicMediaRow(data) : null;
+});
+
+/** Seluruh item carousel pin (sampul + slide) untuk halaman detail. */
+export async function getMediaSlides(media: MediaRow): Promise<MediaSlide[]> {
+  if (!isSupabaseConfigured()) {
+    return composeMediaSlides(
+      media,
+      DEMO_MEDIA_SLIDES.filter((slide) => slide.media_id === media.id),
+    );
+  }
+  const slides = unwrapFeature(
+    "media-slides",
+    await createPublicSupabase()
+      .from("media_slides")
+      .select(PUBLIC_MEDIA_SLIDE_COLUMNS)
+      .eq("media_id", media.id)
+      .order("position", { ascending: true }),
+    [],
+  );
+  return composeMediaSlides(media, slides);
+}
+
+export async function getApprovedMediaCount(
+  options?: string | MediaListFilter,
+): Promise<number> {
+  const filter: MediaListFilter =
+    typeof options === "string" ? { albumId: options } : (options ?? {});
+  if (!isSupabaseConfigured()) {
+    return DEMO_MEDIA.filter((item) => matchesMediaFilter(item, filter)).length;
+  }
+  let query = createPublicSupabase()
+    .from("media")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "approved");
+  if (filter.albumId) query = query.eq("album_id", filter.albumId);
+  if (filter.type) query = query.eq("type", filter.type);
+  if (filter.category) query = query.eq("category", filter.category);
+  return unwrapCount("media-count", await query);
+}
+
+export async function getApprovedMediaCategories(): Promise<string[]> {
+  if (!isSupabaseConfigured()) {
+    return normalizeStringList(
+      DEMO_MEDIA.flatMap((row) => (row.category ? [row.category] : [])),
+      CATEGORY_FILTER_LIMIT,
+    );
+  }
+  const data = unwrap(
+    "media-categories",
+    await createPublicSupabase()
+      .from("media")
+      .select("category")
+      .eq("status", "approved")
+      .not("category", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(200),
+  );
+  return normalizeStringList(
+    (data ?? []).flatMap((row) => (row.category ? [row.category] : [])),
+    CATEGORY_FILTER_LIMIT,
+  );
+}
+
+/** Media publik approved; homepage dapat meminta hanya item yang dipin. */
+export async function getApprovedMedia({
+  limit = 60,
+  offset = 0,
+  pinnedOnly = false,
+  albumId,
+  type,
+  category,
+  slideCounts = true,
+}: PublicMediaListOptions = {}): Promise<MediaWithSlideCount[]> {
+  if (!isSupabaseConfigured()) {
+    const media = DEMO_MEDIA.filter((item) =>
+      matchesMediaFilter(item, { pinnedOnly, albumId, type, category }),
+    ).slice(offset, offset + limit);
+    return slideCounts ? withSlideCounts(media) : media;
+  }
+  const sb = createPublicSupabase();
+  const buildQuery = (columns: string) => {
+    let query = sb
+      .from("media")
+      .select(columns)
+      .eq("status", "approved");
+    if (pinnedOnly) query = query.eq("is_pinned", true);
+    if (albumId) query = query.eq("album_id", albumId);
+    if (type) query = query.eq("type", type);
+    if (category) query = query.eq("category", category);
+    return query
+      .order("is_pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+  };
+
+  const primary = await buildQuery(PUBLIC_MEDIA_COLUMNS);
+  if (primary.error && isSchemaOutdatedError(primary.error)) {
+    const legacy = unwrap(
+      "approved-media",
+      await buildQuery(PUBLIC_MEDIA_COLUMNS_LEGACY),
+    );
+    const rows = ((legacy ?? []) as unknown as Array<Omit<PublicMediaColumns, "album_id">>).map(
+      publicMediaRow,
+    );
+    return slideCounts ? withSlideCounts(rows) : rows;
+  }
+  const data = unwrap("approved-media", primary);
+  const rows = ((data ?? []) as unknown as PublicMediaColumns[]).map(publicMediaRow);
+  return slideCounts ? withSlideCounts(rows) : rows;
+}
+
+/** Pin approved berdasarkan daftar id, mengikuti urutan permintaan. */
+export async function getMediaByIds(
+  ids: readonly string[],
+): Promise<MediaWithSlideCount[]> {
+  const unique = [...new Set(ids)].slice(0, SAVED_ITEM_LIMITS.idsPerRequest);
+  if (unique.length === 0) return [];
+  if (!isSupabaseConfigured()) {
+    return withSlideCounts(
+      unique.flatMap((id) => DEMO_MEDIA.find((item) => item.id === id) ?? []),
+    );
+  }
+  const valid = unique.filter(isUuid);
+  if (valid.length === 0) return [];
+  const data = unwrap(
+    "media-by-ids",
+    await createPublicSupabase()
+      .from("media")
+      .select(PUBLIC_MEDIA_COLUMNS_LEGACY)
+      .eq("status", "approved")
+      .in("id", valid),
+  );
+  const byId = new Map((data ?? []).map((row) => [row.id, publicMediaRow(row)]));
+  return withSlideCounts(valid.flatMap((id) => byId.get(id) ?? []));
+}
+
+/**
+ * "Kenangan hari ini": media approved pada tanggal yang sama di tahun-tahun
+ * sebelumnya (zona waktu situs). Bagian opsional beranda.
+ */
+export async function getMemoriesToday(): Promise<MediaWithSlideCount[]> {
+  if (!isSupabaseConfigured()) {
+    const today = zonedParts(new Date());
+    return withSlideCounts(
+      DEMO_MEDIA.filter((item) => {
+        const taken = zonedParts(new Date(item.created_at));
+        return (
+          taken.month === today.month &&
+          taken.day === today.day &&
+          taken.year < today.year
+        );
+      }).slice(0, MEMORY_LIMIT),
+    );
+  }
+  return optionalRead(
+    "memories",
+    async () => {
+      const data = unwrap(
+        "memories",
+        await createPublicSupabase().rpc("media_on_this_day", {
+          p_time_zone: SITE_TIME_ZONE,
+          p_limit: MEMORY_LIMIT,
+        }),
+      );
+      return withSlideCounts((data ?? []).map(publicMediaRow));
+    },
+    [],
+  );
+}
+
+/** Komentar yang ditampilkan per pin: yang terbaru, disajikan kronologis. */
+export async function getComments(
+  mediaId: string,
+): Promise<{ comments: PublicComment[]; total: number }> {
+  if (!isSupabaseConfigured()) {
+    const comments = DEMO_COMMENTS.filter((c) => c.media_id === mediaId);
+    return { comments, total: comments.length };
+  }
+  if (!isUuid(mediaId)) return { comments: [], total: 0 };
+  const sb = createPublicSupabase();
+  const [rows, total] = await Promise.all([
+    sb
+      .from("comments")
+      .select("id, author_name, content, created_at")
+      .eq("media_id", mediaId)
+      .order("created_at", { ascending: false })
+      .limit(COMMENT_DISPLAY_LIMIT),
+    sb
+      .from("comments")
+      .select("id", { count: "exact", head: true })
+      .eq("media_id", mediaId),
+  ]);
+  const newestFirst = unwrap("comments", rows) ?? [];
+  return {
+    comments: newestFirst.toReversed(),
+    total: unwrapCount("comments-count", total),
+  };
+}

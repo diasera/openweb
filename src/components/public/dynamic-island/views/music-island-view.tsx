@@ -7,23 +7,55 @@ import {
   LoaderCircle,
   Pause,
   Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { MusicBars } from "@/components/public/music/music-bars";
-import { useMusic } from "@/components/public/music";
+import { useMusic, useMusicPlaybackTime } from "@/components/public/music";
 import { formatClock } from "@/lib/utils/time";
 import { cn } from "@/lib/utils/cn";
 import styles from "../dynamic-island.module.css";
 
+function MusicTimeline({
+  disabled,
+  onSeek,
+}: {
+  disabled: boolean;
+  onSeek: (seconds: number) => void;
+}) {
+  const { currentTime, duration } = useMusicPlaybackTime();
+  const progress =
+    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+
+  return (
+    <div className={styles.musicTimeline}>
+      <span className={styles.musicTime}>{formatClock(currentTime)}</span>
+      <input
+        type="range"
+        min={0}
+        max={Math.max(duration, 1)}
+        step={0.1}
+        value={Math.min(currentTime, Math.max(duration, 1))}
+        onChange={(event) => onSeek(Number(event.currentTarget.value))}
+        disabled={disabled}
+        aria-label="Posisi lagu"
+        className={styles.musicProgress}
+        style={{ "--music-progress": `${progress}%` } as CSSProperties}
+      />
+      <span className={styles.musicTime}>{formatClock(duration)}</span>
+    </div>
+  );
+}
+
 export function MusicIslandView() {
   const music = useMusic();
   const { toast } = useToast();
-  const progress =
-    music.duration > 0
-      ? Math.min(100, Math.max(0, (music.currentTime / music.duration) * 100))
-      : 0;
 
   function run(action: () => Promise<void>) {
     void action().catch((error: unknown) => {
@@ -62,6 +94,22 @@ export function MusicIslandView() {
           playing={music.isPlaying}
           className={styles.musicSignal}
         />
+        <button
+          type="button"
+          aria-label={music.muted ? "Nyalakan suara" : "Bisukan suara"}
+          aria-pressed={music.muted}
+          onClick={music.toggleMute}
+          className={cn(
+            styles.musicClose,
+            music.muted && "bg-primary/15 text-primary-readable",
+          )}
+        >
+          {music.muted ? (
+            <VolumeX className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Volume2 className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
         {music.tracks.length > 1 && (
           <button
             type="button"
@@ -86,24 +134,22 @@ export function MusicIslandView() {
         </button>
       </div>
 
-      <div className={styles.musicTimeline}>
-        <span className={styles.musicTime}>{formatClock(music.currentTime)}</span>
-        <input
-          type="range"
-          min={0}
-          max={Math.max(music.duration, 1)}
-          step={0.1}
-          value={Math.min(music.currentTime, Math.max(music.duration, 1))}
-          onChange={(event) => music.seek(Number(event.currentTarget.value))}
-          disabled={!music.currentTrack}
-          aria-label="Posisi lagu"
-          className={styles.musicProgress}
-          style={{ "--music-progress": `${progress}%` } as CSSProperties}
-        />
-        <span className={styles.musicTime}>{formatClock(music.duration)}</span>
-      </div>
+      <MusicTimeline disabled={!music.currentTrack} onSeek={music.seek} />
 
       <div className={styles.musicTransport}>
+        <button
+          type="button"
+          aria-label={music.shuffle ? "Matikan acak lagu" : "Acak urutan lagu"}
+          aria-pressed={music.shuffle}
+          onClick={music.toggleShuffle}
+          disabled={music.tracks.length <= 1}
+          className={cn(
+            styles.musicControl,
+            music.shuffle && "text-primary-readable",
+          )}
+        >
+          <Shuffle className="size-4" aria-hidden="true" />
+        </button>
         <button
           type="button"
           aria-label="Lagu sebelumnya"
@@ -136,6 +182,29 @@ export function MusicIslandView() {
           className={styles.musicControl}
         >
           <SkipForward className="size-5.25 fill-current" />
+        </button>
+        <button
+          type="button"
+          aria-label={
+            music.repeatMode === "one"
+              ? "Ulangi satu lagu aktif (ketuk untuk matikan)"
+              : music.repeatMode === "all"
+                ? "Ulangi daftar putar aktif (ketuk untuk ulangi satu lagu)"
+                : "Ulangi mati (ketuk untuk ulangi daftar putar)"
+          }
+          aria-pressed={music.repeatMode !== "off"}
+          onClick={music.cycleRepeat}
+          disabled={music.tracks.length === 0}
+          className={cn(
+            styles.musicControl,
+            music.repeatMode !== "off" && "text-primary-readable",
+          )}
+        >
+          {music.repeatMode === "one" ? (
+            <Repeat1 className="size-4" aria-hidden="true" />
+          ) : (
+            <Repeat className="size-4" aria-hidden="true" />
+          )}
         </button>
       </div>
 
