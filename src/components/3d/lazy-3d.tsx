@@ -8,14 +8,6 @@ import dynamic from "next/dynamic";
  * tetap kilat, lalu memuat mesin 3D secara asinkron di klien.
  */
 
-export const LazyBackdropSculptures3D = dynamic(
-  () =>
-    import("./backdrop-sculptures-3d").then(
-      (mod) => mod.BackdropSculptures3D,
-    ),
-  { ssr: false },
-);
-
 export const LazyHeroGlassStage3D = dynamic(
   () =>
     import("./hero-glass-stage-3d").then((mod) => mod.HeroGlassStage3D),

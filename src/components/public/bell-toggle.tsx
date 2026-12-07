@@ -16,9 +16,9 @@ export function BellToggle({ initialEnabled }: { initialEnabled: boolean }) {
       disabled={bell.pending}
     >
       {bell.enabled ? (
-        <Bell className="h-4 w-4" />
+        <Bell className="symbol-chime h-4 w-4" aria-hidden="true" />
       ) : (
-        <BellOff className="h-4 w-4" />
+        <BellOff className="h-4 w-4" aria-hidden="true" />
       )}
       {bell.enabled ? "Aktif" : "Nyalakan"}
     </Button>

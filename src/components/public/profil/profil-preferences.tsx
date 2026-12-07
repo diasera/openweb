@@ -1,22 +1,31 @@
 "use client";
 
-import { Bell, Music2 } from "lucide-react";
+import { Bell, Box, Droplets, Music2 } from "lucide-react";
 import { IconPlate } from "@/components/ui/icon-plate";
+import { LiquidSlider } from "@/components/ui/liquid-slider";
 import { MenuGroup } from "@/components/ui/menu-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { useToast } from "@/components/ui/toast";
 import { useMusic } from "@/components/public/music";
 import { useBellSubscription } from "@/components/public/use-bell-subscription";
+import {
+  DEFAULT_GLASS_LOOK,
+  glassLookLabel,
+  setGlassLookPref,
+  setSpatialModePref,
+  useAppearancePrefs,
+} from "@/lib/appearance";
 
 /**
- * Preferensi pengunjung di hub Profil: lonceng notifikasi (in-app + push bila
- * tersedia) dan musik latar yang tetap berjalan antarhalaman. Keduanya hanya
- * tersimpan di perangkat ini; tidak ada akun pengunjung.
+ * Preferensi pengunjung di hub Profil: lonceng notifikasi, musik latar,
+ * slider **Tampilan Kaca** (ala iOS 27 Liquid Glass Look: Ultra Bening ↔ Pekat),
+ * dan sakelar **Ruang 3D & 4D** (Penuh ↔ Hemat Daya). Semua tersimpan lokal.
  */
 export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
   const bell = useBellSubscription(initialBell);
   const music = useMusic();
   const { toast } = useToast();
+  const appearance = useAppearancePrefs();
 
   return (
     <MenuGroup>
@@ -44,6 +53,50 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
         }}
         disabled={music.status === "loading"}
       />
+      <ToggleRow
+        icon={<IconPlate icon={Box} size="sm" className="bg-tone-indigo text-white" />}
+        label="Ruang 3D & 4D"
+        description={
+          appearance.spatialMode === "4d"
+            ? "Kartu 4D balik 180°, giroskop HP, cahaya waktu nyata, audio Songfess, & koridor gulir aktif."
+            : "Mode hemat daya — tampilan kartu 3D/4D diratakan otomatis."
+        }
+        checked={appearance.spatialMode === "4d"}
+        onChange={(checked) => setSpatialModePref(checked ? "4d" : "eco")}
+      />
+      <div className="px-4 py-3.5">
+        <div className="flex items-center gap-3">
+          <IconPlate icon={Droplets} size="sm" className="bg-tone-cyan text-white" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold">Tampilan Kaca</span>
+              <span className="glass-pill-subtle text-primary-readable rounded-full px-2.5 py-0.5 text-caption2 font-semibold tabular-nums">
+                {glassLookLabel(appearance.glassLook)}
+              </span>
+            </div>
+            <p className="text-muted mt-0.5 text-caption1">
+              Geser kejernihan Liquid Glass dari ultra bening hingga pekat.
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 pl-11 pr-2">
+          <LiquidSlider
+            min={0}
+            max={100}
+            step={2}
+            defaultValue={DEFAULT_GLASS_LOOK}
+            value={appearance.glassLook}
+            onChange={setGlassLookPref}
+            label="Kejernihan Tampilan Kaca Liquid Glass"
+            displayValue={glassLookLabel(appearance.glassLook)}
+          />
+          <div className="text-muted mt-1 flex justify-between text-[0.65rem] font-medium">
+            <span>Ultra Bening</span>
+            <span>Seimbang</span>
+            <span>Pekat</span>
+          </div>
+        </div>
+      </div>
     </MenuGroup>
   );
 }

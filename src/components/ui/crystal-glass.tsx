@@ -2,9 +2,22 @@
 
 import type { CSSProperties, Ref } from "react";
 import { Glass, type GlassProps } from "@onlymoein/liquidglass";
+import {
+  computeGlassLookTokens,
+  useAppearancePrefs,
+} from "@/lib/appearance";
 import { cn } from "@/lib/utils/cn";
 
 export type CrystalGlassClarity = "clear" | "chrome" | "sheet";
+
+/**
+ * Varian resmi Apple Liquid Glass (iOS 26/27):
+ * - `regular`: kaca adaptif standar untuk chrome, navbar, tabbar, & sheet
+ * - `clear`: kaca ultra-bening khusus di atas foto/video
+ * - `tinted`: kaca beraksen merek untuk 1–2 CTA utama
+ * - `identity`: mematikan efek kaca tanpa mengubah pohon DOM
+ */
+export type CrystalGlassVariant = "regular" | "clear" | "tinted" | "identity";
 
 const CLARITY_TRANSPARENCY: Record<CrystalGlassClarity, number> = {
   /** Kaca air paling jernih (blur ~1.3px, 0% cat putih). */
@@ -25,6 +38,8 @@ type CrystalGlassStyle = CSSProperties & {
 export interface CrystalGlassProps extends GlassProps {
   ref?: Ref<HTMLDivElement>;
   clarity?: CrystalGlassClarity;
+  /** Varian semantik Liquid Glass (opsional; default menyesuaikan `clarity`). */
+  variant?: CrystalGlassVariant;
   /** Menutup penuh kontainer induk (`position: absolute; inset: 0`), menang atas `.lg-glass { position: relative }`. */
   fill?: boolean;
   /** Lebar bibir kaca (px) yang membengkokkan latar belakang (dibaca saat pengukuran awal). */
@@ -38,13 +53,15 @@ export interface CrystalGlassProps extends GlassProps {
 /**
  * Primitif kaca cair iOS 27 terpusat berbasis `@onlymoein/liquidglass` (Pola Sarang Laba-Laba).
  *
- * Menyatukan konfigurasi mode bening sejati (`--lg-transparency: 0.78..1`, 0% cat susu),
- * sudut squircle kontinu Apple, pembiasan tepi Web Worker SDF, dan bingkai spekular 9-slice
- * untuk Dynamic Island, Tab Bar, Orb +, Modal, Popover, dan panel melayang.
+ * - Mendukung semua varian Liquid Glass (`regular`, `clear`, `tinted`, `identity`).
+ * - Tersambung langsung ke slider **Tampilan Kaca** (iOS 27 Look) di `/profil`
+ *   sehingga seluruh Dynamic Island, Tab Bar, Orb +, Modal, & Popover ikut
+ *   berubah kejernihannya secara sinkron.
  */
 export function CrystalGlass({
   ref,
   clarity = "chrome",
+  variant,
   fill = false,
   bezel,
   thickness,
@@ -53,9 +70,30 @@ export function CrystalGlass({
   style,
   ...props
 }: CrystalGlassProps) {
+  const { glassLook } = useAppearancePrefs();
+  const lookTokens = computeGlassLookTokens(glassLook);
+
+  if (variant === "identity") {
+    return (
+      <div
+        ref={ref}
+        style={fill ? { position: "absolute", inset: 0, ...style } : style}
+        className={cn("text-foreground", className)}
+        {...props}
+      />
+    );
+  }
+
+  const effectiveClarity: CrystalGlassClarity =
+    variant === "clear" ? "clear" : clarity;
+  const baseTransparency = CLARITY_TRANSPARENCY[effectiveClarity];
+  const scaledTransparency = Number(
+    Math.max(0.55, Math.min(1, baseTransparency * lookTokens.transparencyScale)).toFixed(3),
+  );
+
   const glassStyle: CrystalGlassStyle = {
     ...(fill ? { position: "absolute", inset: 0 } : null),
-    "--lg-transparency": CLARITY_TRANSPARENCY[clarity],
+    "--lg-transparency": scaledTransparency,
     ...(bezel !== undefined ? { "--lg-bezel": `${bezel}px` } : null),
     ...(thickness !== undefined ? { "--lg-thickness": `${thickness}px` } : null),
     ...(zoom !== undefined ? { "--lg-zoom": zoom } : null),
@@ -66,7 +104,12 @@ export function CrystalGlass({
     <Glass
       ref={ref}
       style={glassStyle}
-      className={cn("crystal-glass text-foreground", className)}
+      data-glass-variant={variant ?? (effectiveClarity === "clear" ? "clear" : "regular")}
+      className={cn(
+        "crystal-glass text-foreground",
+        variant === "tinted" && "crystal-glass-tinted",
+        className,
+      )}
       {...props}
     />
   );

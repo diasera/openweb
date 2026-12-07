@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LazyBackdropSculptures3D } from "@/components/3d/lazy-3d";
 
 const VERTEX_SHADER = `#version 300 es
 precision highp float;
@@ -24,6 +23,8 @@ out vec4 fragColor;
 uniform float uTime;
 uniform vec2 uRes;
 uniform float uDark;
+uniform float uAudio;
+uniform float uWarmth;
 uniform vec3 uBg;
 uniform vec3 uGlowA;
 uniform vec3 uGlowB;
@@ -89,18 +90,19 @@ void main() {
     col = mix(col, pastelB, clamp(lobeB * (0.48 + 0.36 * waveB), 0.0, 0.72));
     col = mix(col, pastelC, clamp(lobeC * (0.28 + 0.24 * waveC), 0.0, 0.44));
     col = mix(col, pastelP, clamp(lobeP * (0.22 + 0.20 * waveP), 0.0, 0.34));
-    // Puncak cahaya sutra putih-langit memberi kedalaman optik nyata di balik kaca bening.
-    col = mix(col, vec3(0.985, 0.994, 1.0), silk * 0.32);
+    // Puncak cahaya sutra putih-langit + denyut halus audio 4D & sentuhan golden-hour circadian.
+    col = mix(col, vec3(0.985, 0.994, 1.0), silk * (0.32 + uAudio * 0.16));
+    col = mix(col, vec3(1.0, 0.955, 0.89), clamp(uWarmth * 0.42 * lobeA, 0.0, 0.14));
     // Jaga lantai terang minimal agar kontras teks di semua zona tetap nyaman dibaca.
     col = max(col, vec3(0.75, 0.80, 0.88));
   } else {
     // Mode Gelap: obsidian pekat OLED dengan pita aurora bioluminesen terfokus & tajam.
     col = uBg * 0.82;
-    col += uGlowA * (pow(lobeA, 1.35) * (0.12 + 0.14 * waveA));
-    col += uGlowB * (pow(lobeB, 1.35) * (0.11 + 0.13 * waveB));
+    col += uGlowA * (pow(lobeA, 1.35) * (0.12 + 0.14 * waveA + uAudio * 0.06));
+    col += uGlowB * (pow(lobeB, 1.35) * (0.11 + 0.13 * waveB + uAudio * 0.05));
     col += uGlowC * (pow(lobeC, 1.55) * (0.09 + 0.10 * waveC));
     col += mix(uPrimary, uAccent, 0.5) * (pow(lobeP, 1.55) * (0.10 + 0.09 * waveP));
-    col += mix(uGlowA, uGlowB, waveB) * (silk * 0.055);
+    col += mix(uGlowA, uGlowB, waveB) * (silk * (0.055 + uAudio * 0.055));
     // Jaga langit-langit gelap agar kontras OLED & kilau tepi kaca tetap dramatis (>= 8:1).
     col = min(col, vec3(0.20, 0.23, 0.32));
   }
@@ -217,6 +219,8 @@ export function LiquidBackdrop() {
     const uTime = gl.getUniformLocation(program, "uTime");
     const uRes = gl.getUniformLocation(program, "uRes");
     const uDark = gl.getUniformLocation(program, "uDark");
+    const uAudio = gl.getUniformLocation(program, "uAudio");
+    const uWarmth = gl.getUniformLocation(program, "uWarmth");
     const uBg = gl.getUniformLocation(program, "uBg");
     const uGlowA = gl.getUniformLocation(program, "uGlowA");
     const uGlowB = gl.getUniformLocation(program, "uGlowB");
@@ -245,11 +249,22 @@ export function LiquidBackdrop() {
 
     const draw = (timeSec: number) => {
       if (contextLost || gl.isContextLost()) return;
+      const rootStyle = document.documentElement.style;
+      const audioEnergy = Math.max(
+        0,
+        Math.min(1, Number(rootStyle.getPropertyValue("--audio-energy")) || 0),
+      );
+      const circadianWarmth = Math.max(
+        0,
+        Math.min(0.4, Number(rootStyle.getPropertyValue("--circadian-warmth")) || 0),
+      );
       gl.useProgram(program);
       gl.bindVertexArray(vao);
       gl.uniform1f(uTime, timeSec);
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uDark, palette.dark);
+      gl.uniform1f(uAudio, audioEnergy);
+      gl.uniform1f(uWarmth, circadianWarmth);
       gl.uniform3fv(uBg, palette.bg);
       gl.uniform3fv(uGlowA, palette.glowA);
       gl.uniform3fv(uGlowB, palette.glowB);
@@ -354,14 +369,11 @@ export function LiquidBackdrop() {
   }, []);
 
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        data-liquid-backdrop
-        className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 transition-opacity duration-500 forced-colors:hidden contrast-more:hidden"
-      />
-      <LazyBackdropSculptures3D />
-    </>
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      data-liquid-backdrop
+      className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 transition-opacity duration-500 forced-colors:hidden contrast-more:hidden"
+    />
   );
 }

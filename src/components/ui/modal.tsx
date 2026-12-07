@@ -20,6 +20,7 @@ import {
   projectMomentum,
   rubberBand,
 } from "@/components/motion";
+import { readRecentTriggerOrigin } from "@/components/motion/trigger-origin";
 import { IconButton } from "@/components/ui/icon-button";
 import { CrystalGlass } from "@/components/ui/crystal-glass";
 
@@ -103,6 +104,7 @@ function NativeModalDialog({
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<SheetDragSession | null>(null);
   const pressedOutsideRef = useRef(false);
+  const [origin] = useState(() => readRecentTriggerOrigin());
   const dragY = useMotionValue(0);
   const backdropDragOpacity = useTransform(dragY, [0, 340], [1, 0.22]);
   // Cubitan jeli penjaga volume halus saat sheet ditarik melampaui batas atasnya
@@ -232,15 +234,25 @@ function NativeModalDialog({
       />
       <m.div
         ref={sheetRef}
-        initial={{ y: 30 }}
-        animate={{ y: 0 }}
-        exit={{ y: 42, opacity: 0 }}
+        initial={{
+          x: origin.initialX,
+          y: origin.initialY,
+          scale: 0.86,
+          opacity: 0.01,
+        }}
+        animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+        exit={{
+          x: Math.round(origin.initialX * 0.65),
+          y: Math.round(origin.initialY * 0.65) + 18,
+          scale: 0.9,
+          opacity: 0,
+        }}
         transition={SPRING_SHEET}
         style={{
           y: dragY,
           scaleX: sheetScaleX,
           scaleY: sheetScaleY,
-          transformOrigin: "50% 100%",
+          transformOrigin: `${origin.originX} ${origin.originY}`,
         }}
         className="relative z-10 w-full max-w-lg"
       >
@@ -248,7 +260,7 @@ function NativeModalDialog({
           clarity="sheet"
           bezel={26}
           thickness={14}
-          className="animate-fade-in rounded-t-ios-lg sm:rounded-ios-lg flex max-h-[92dvh] w-full flex-col overflow-hidden"
+          className="glass-materialize rounded-t-ios-lg sm:rounded-ios-lg flex max-h-[92dvh] w-full flex-col overflow-hidden"
         >
           <header
             onPointerDown={onHeaderPointerDown}

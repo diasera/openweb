@@ -21,6 +21,7 @@ interface Coords {
   top: number;
   left: number;
   width?: number;
+  originX: number;
   originY: "top" | "bottom";
 }
 
@@ -84,11 +85,14 @@ export function LiquidPopover({
 
     const rawLeft = align === "end" ? rect.right - panelW : rect.left;
     const left = Math.max(margin, Math.min(vw - margin - panelW, rawLeft));
+    const anchorCenterX = rect.left + rect.width / 2;
+    const originX = Math.max(16, Math.min(panelW - 16, anchorCenterX - left));
 
     setCoords({
       top,
       left,
       width: matchTriggerWidth ? Math.min(vw - margin * 2, Math.max(rect.width, minWidth)) : undefined,
+      originX,
       originY: openUp ? "bottom" : "top",
     });
   }, [align, anchorRef, matchTriggerWidth, maxHeight, minWidth]);
@@ -137,9 +141,9 @@ export function LiquidPopover({
           id={id}
           role={role}
           aria-label={ariaLabel}
-          initial={{ scale: 0.94, y: coords?.originY === "bottom" ? 6 : -6 }}
-          animate={{ scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: coords?.originY === "bottom" ? 4 : -4 }}
+          initial={{ scale: 0.86, y: coords?.originY === "bottom" ? 8 : -8, opacity: 0.01 }}
+          animate={{ scale: 1, y: 0, opacity: 1 }}
+          exit={{ opacity: 0, scale: 0.9, y: coords?.originY === "bottom" ? 6 : -6 }}
           transition={SPRING_SHEET}
           style={{
             position: "fixed",
@@ -147,7 +151,9 @@ export function LiquidPopover({
             left: coords?.left ?? -9999,
             width: coords?.width,
             minWidth,
-            transformOrigin: coords?.originY === "bottom" ? "bottom center" : "top center",
+            transformOrigin: coords
+              ? `${Math.round(coords.originX)}px ${coords.originY}`
+              : "top center",
           }}
           className="z-60"
         >
@@ -157,7 +163,7 @@ export function LiquidPopover({
             thickness={12}
             style={{ maxHeight }}
             className={cn(
-              "animate-fade-in overflow-y-auto overscroll-contain rounded-2xl p-1.5",
+              "glass-materialize overflow-y-auto overscroll-contain rounded-2xl p-1.5",
               className,
             )}
           >

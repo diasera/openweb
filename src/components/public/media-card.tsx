@@ -50,29 +50,33 @@ export function MediaCard({
       <SharedMorph name={`pin-${media.id}`} enabled={enableMorph}>
         <div
           data-depth-tilt
-          className="bg-surface-2 relative overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 dark:ring-white/12"
+          className="spatial-3d spatial-3d-slab relative rounded-pin"
           style={{ aspectRatio: ratio }}
         >
-          <MediaPreview
-            media={media}
-            alt={label ?? `Media oleh ${uploader}`}
-            sizes="(max-width: 767px) 50vw, (max-width: 1023px) 288px, 280px"
-            seed={media.id}
-            className="motion-media-image"
-          />
-          <span className="media-tint" aria-hidden="true" />
+          <div className="spatial-layer-back bg-surface-2 absolute inset-0 overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 dark:ring-white/12">
+            <MediaPreview
+              media={media}
+              alt={label ?? `Media oleh ${uploader}`}
+              sizes="(max-width: 767px) 50vw, (max-width: 1023px) 288px, 280px"
+              seed={media.id}
+              className="motion-media-image"
+            />
+            <span className="media-tint" aria-hidden="true" />
+          </div>
 
-          <MediaBadges type={media.type} slideCount={media.slide_count} />
+          <div className="spatial-layer-mid pointer-events-none absolute inset-0">
+            <MediaBadges type={media.type} slideCount={media.slide_count} />
+          </div>
 
           {overlayCaption ? (
-            <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/74 via-black/18 to-transparent p-2.5 pt-6">
+            <div className="spatial-layer-mid pointer-events-none absolute inset-x-0 bottom-0 rounded-b-pin bg-linear-to-t from-black/74 via-black/18 to-transparent p-2.5 pt-6">
               <p className="line-clamp-2 text-caption1 font-medium text-white">
                 {overlayCaption}
               </p>
             </div>
           ) : (
             !showMeta && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-2 bg-linear-to-t from-black/72 via-black/20 to-transparent p-2.5 pt-6 opacity-0 transition-[opacity,transform] duration-250 group-hover:translate-y-0 group-hover:opacity-100 lg:block">
+              <div className="spatial-layer-mid pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-2 rounded-b-pin bg-linear-to-t from-black/72 via-black/20 to-transparent p-2.5 pt-6 opacity-0 transition-[opacity,transform] duration-250 group-hover:translate-y-0 group-hover:opacity-100 lg:block">
                 <p className="truncate text-caption2 font-semibold text-white/95">
                   {uploader}
                 </p>

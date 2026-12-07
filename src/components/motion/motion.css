@@ -149,8 +149,10 @@ html:active-view-transition .route-motion {
  * --depth-px/--depth-py (-1..1) untuk pointer halus; sentuh mendapat tekan-
  * dalam. Diam = transform none agar kartu tidak dipromosikan jadi layer GPU. */
 .motion-card,
+.spatial-3d,
 [data-depth-tilt] {
   --depth-lift: 0px;
+  --depth-z-lift: 0px;
   --depth-scale-x: 1;
   --depth-scale-y: 1;
   transition:
@@ -158,12 +160,227 @@ html:active-view-transition .route-motion {
     box-shadow var(--motion-control) var(--motion-ease-out);
 }
 
-:is(.motion-card, [data-depth-tilt]):is(:hover, :active) {
+:is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:hover, :active) {
   transform: perspective(var(--depth-perspective))
-    translate3d(0, var(--depth-lift), 0)
+    translate3d(0, var(--depth-lift), var(--depth-z-lift))
     rotateX(calc(var(--depth-py, 0) * var(--depth-tilt-max) * -1deg))
     rotateY(calc(var(--depth-px, 0) * var(--depth-tilt-max) * 1deg))
     scale3d(var(--depth-scale-x), var(--depth-scale-y), 1);
+}
+
+/* ---- Sistem Kartu 3D/4D Berlapis Kedalaman Z (Pola Sarang Laba-Laba) ------
+ * Memberi kartu konten nyata (Pesan Anonim, Acara, Artikel, Banner Kilas Balik)
+ * tubuh kaca 3D sejati dengan paralaks isi berlapis (`preserve-3d` + `translateZ`)
+ * serta bayangan arah dinamis yang bergerak berlawanan dengan kemiringan kursor. */
+.spatial-3d {
+  --depth-tilt-max: 8;
+  transform-style: preserve-3d;
+}
+
+.spatial-layer-back {
+  transform: translateZ(0px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.spatial-layer-mid {
+  transform: translateZ(18px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.spatial-layer-front {
+  transform: translateZ(32px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Lapisan slab kaca 3D menonjol dengan bibir ketebalan optik & kedalaman ruang. */
+.spatial-3d-slab {
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.84),
+    inset 0 -1.5px 0 rgb(15 23 42 / 0.08),
+    0 14px 32px -14px rgb(15 23 42 / 0.22),
+    0 2px 6px -1px rgb(15 23 42 / 0.08);
+}
+
+.dark .spatial-3d-slab {
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.28),
+    inset 0 -1.5px 0 rgb(0 0 0 / 0.42),
+    0 18px 38px -12px rgb(0 0 0 / 0.62),
+    0 2px 8px -1px rgb(0 0 0 / 0.45);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spatial-3d:hover {
+    --depth-lift: -4px;
+    --depth-z-lift: 12px;
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.9),
+      calc(var(--depth-px, 0) * -14px) calc(22px + var(--depth-py, 0) * -10px) 38px -14px rgb(15 23 42 / 0.28),
+      0 4px 10px -2px rgb(15 23 42 / 0.09);
+  }
+
+  .dark .spatial-3d:hover {
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.34),
+      calc(var(--depth-px, 0) * -16px) calc(24px + var(--depth-py, 0) * -10px) 44px -12px rgb(0 0 0 / 0.72),
+      0 4px 12px -2px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Dimensi ke-4: kartu Songfess yang lagunya sedang diputar melayang hidup lembut. */
+@keyframes spatial-audio-levitate {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.88),
+      0 14px 32px -12px rgb(var(--primary) / 0.34);
+  }
+  50% {
+    box-shadow:
+      inset 0 1.5px 0 rgb(255 255 255 / 0.95),
+      0 22px 44px -10px rgb(var(--primary) / 0.48);
+  }
+}
+
+html[data-music-playing="true"] .spatial-audio-alive {
+  animation: spatial-audio-levitate 2.8s ease-in-out infinite;
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.9),
+    0 calc(14px + var(--audio-energy, 0) * 14px) calc(34px + var(--audio-energy, 0) * 18px) -10px rgb(var(--primary) / calc(0.28 + var(--audio-energy, 0) * 0.34));
+}
+
+/* ---- 4D Flip 180° Dua Sisi Fisik (Pesan Anonim & Kartu Interaktif) -------- */
+.spatial-flip-scene {
+  perspective: 1100px;
+}
+
+.spatial-flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 640ms var(--motion-spring);
+}
+
+.spatial-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  transition: visibility 0s linear 150ms;
+}
+
+.spatial-flip-back {
+  transform: rotateY(180deg);
+}
+
+/* ---- 4D Napas Cahaya Tepi Kaca Kartu Aktif (0px geser tombol & tetap preserve-3d) -- */
+@keyframes spatial-rim-breath {
+  0%,
+  100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.spatial-deck-float .spatial-circadian-rim {
+  animation: spatial-rim-breath 4.4s ease-in-out infinite;
+}
+
+/* ---- 4D Pencahayaan Waktu Nyata (Circadian Specular Rim) ------------------ */
+.spatial-circadian-rim {
+  padding: 1px;
+  background: linear-gradient(
+    var(--light-angle, 152deg),
+    rgb(255 255 255 / 0.78) 0%,
+    rgb(255 255 255 / 0.14) 28%,
+    transparent 56%,
+    rgb(255 255 255 / 0.24) 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.dark .spatial-circadian-rim {
+  background: linear-gradient(
+    var(--light-angle, 152deg),
+    rgb(255 255 255 / 0.34) 0%,
+    rgb(var(--canvas-a) / 0.16) 32%,
+    transparent 62%,
+    rgb(255 255 255 / 0.12) 100%
+  );
+}
+
+/* ---- 4D Equalizer Spektrum Audio Asli (--audio-bass/mid/treble/energy) ---- */
+.spatial-eq-bar {
+  display: block;
+  width: 2.5px;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgb(var(--primary));
+  transform-origin: bottom center;
+  transition: transform 90ms ease-out;
+}
+
+.spatial-eq-bass {
+  transform: scaleY(calc(0.24 + var(--audio-bass, 0.2) * 0.92));
+}
+
+.spatial-eq-mid {
+  transform: scaleY(calc(0.24 + var(--audio-mid, 0.3) * 0.92));
+}
+
+.spatial-eq-treble {
+  transform: scaleY(calc(0.24 + var(--audio-treble, 0.22) * 0.92));
+}
+
+.spatial-eq-energy {
+  transform: scaleY(calc(0.24 + var(--audio-energy, 0.26) * 0.92));
+}
+
+/* ---- 4D Giroskop Ponsel (Miringkan HP = Kartu Ikut Miring & Berkilau) ----- */
+@media (pointer: coarse) {
+  .spatial-3d {
+    transform: perspective(var(--depth-perspective))
+      rotateX(calc(var(--gyro-y, 0) * -4.5deg))
+      rotateY(calc(var(--gyro-x, 0) * 5.5deg));
+  }
+}
+
+/* ---- 4D Koridor Kedalaman Gulir (hanya aktif saat menggulir, 0 stacking-context saat diam) - */
+.spatial-corridor {
+  transform-origin: 50% 48%;
+  transition: transform 220ms ease-out;
+}
+
+html[data-scrolling="true"] .spatial-corridor {
+  transform: perspective(1400px)
+    rotateX(calc(var(--scroll-vel, 0) * -1.8deg))
+    translate3d(0, calc(var(--scroll-vel, 0) * 3.5px), 0);
+}
+
+/* Mode Hemat Daya (/profil -> Ruang 3D & 4D = nonaktif): ratakan kedalaman dengan bersih. */
+html[data-spatial="eco"] .spatial-3d {
+  transform-style: flat;
+  transform: none;
+}
+
+html[data-spatial="eco"] .spatial-deck-float .spatial-circadian-rim {
+  animation: none;
+}
+
+html[data-spatial="eco"] .spatial-corridor {
+  transform: none;
+}
+
+html[data-spatial="eco"] :is(.spatial-layer-mid, .spatial-layer-front) {
+  transform: none;
+}
+
+html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:hover, :active) {
+  transform: translate3d(0, -2px, 0);
 }
 
 /* Anisotropic volume-preserving jelly squish saat ditekan (konsisten dengan tombol kaca). */
@@ -214,8 +431,8 @@ html:active-view-transition .route-motion {
 
 /* Kilau Fresnel aditif mengikuti kursor laptop DAN sentuhan jari HP (0 re-render React).
    Dikecualikan untuk `.lg-glass` karena @onlymoein/liquidglass sudah memiliki ::before/::after sendiri. */
-:is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after,
-.glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt]):not(.lg-glass)::after,
+:is(.motion-card, .spatial-3d, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after,
+.glass-card:not(.motion-card):not(.spatial-3d):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt]):not(.lg-glass)::after,
 :is(
   .glass,
   .glass-button,
@@ -239,8 +456,8 @@ html:active-view-transition .route-motion {
   transition: opacity var(--motion-control) var(--motion-ease-out);
 }
 
-.dark :is(.motion-card, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after,
-.dark .glass-card:not(.motion-card):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt]):not(.lg-glass)::after,
+.dark :is(.motion-card, .spatial-3d, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not(.lg-glass)::after,
+.dark .glass-card:not(.motion-card):not(.spatial-3d):not(.grain):not(.motion-sheen):not(.holo-card-tilt):not([data-depth-tilt]):not(.lg-glass)::after,
 .dark :is(
   .glass,
   .glass-button,
@@ -259,6 +476,7 @@ html:active-view-transition .route-motion {
 
 :is(
   .motion-card,
+  .spatial-3d,
   [data-depth-tilt],
   .glass,
   .glass-card,
@@ -998,6 +1216,33 @@ html[data-theme-transition]::view-transition-new(root) {
   animation: motion-reaction-pop 320ms var(--motion-spring-bouncy);
 }
 
+/* ---- Micro-Symbol Motion di Atas Kaca (ala Apple symbolEffect) ------------- */
+@keyframes symbol-chime-swing {
+  0% { transform: rotate(0deg) scale(1); }
+  22% { transform: rotate(-16deg) scale(1.12); }
+  48% { transform: rotate(13deg) scale(1.08); }
+  72% { transform: rotate(-7deg) scale(1.03); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+@keyframes symbol-morph-spin {
+  0% { transform: rotate(-90deg) scale(0.65); opacity: 0.2; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+
+.symbol-chime {
+  transform-origin: 50% 18%;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: symbol-chime-swing 460ms var(--motion-spring) both;
+  }
+}
+
+.symbol-morph-spin {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: symbol-morph-spin 340ms var(--motion-spring-bouncy) both;
+  }
+}
+
 @keyframes motion-heart-ring {
   0% {
     opacity: 0.75;
@@ -1095,7 +1340,33 @@ html[data-theme-transition]::view-transition-new(root) {
     transform: translate3d(18px, 0, 0) !important;
   }
 
-  :is(.motion-card, [data-depth-tilt]):is(:hover, :active) {
-    transform: scale(var(--depth-scale)) !important;
+  :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:hover, :active) {
+    transform: none !important;
+  }
+
+  .spatial-3d {
+    transform-style: flat !important;
+  }
+
+  .spatial-layer-mid,
+  .spatial-layer-front {
+    transform: none !important;
+  }
+
+  .spatial-audio-alive,
+  .spatial-deck-float .spatial-circadian-rim {
+    animation: none !important;
+  }
+
+  .spatial-corridor {
+    transform: none !important;
+  }
+
+  .spatial-flip-inner {
+    transition-duration: 0.01ms !important;
+  }
+
+  .spatial-flip-face {
+    transition-delay: 0ms !important;
   }
 }

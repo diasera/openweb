@@ -8,6 +8,8 @@
 export const STORAGE_KEYS = {
   /** Juga dibaca skrip anti-FOUC (ThemeScript) sebelum React berjalan. */
   theme: "theme",
+  glassLook: "openweb.glassLook",
+  spatialMode: "openweb.spatialMode",
   notificationPrompt: "notifPrompt",
   notificationLastSeen: "notifLastSeen",
   likedMessages: "liked_messages",

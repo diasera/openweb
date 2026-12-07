@@ -25,6 +25,10 @@ import {
   readMusicTime,
   readMusicTrackId,
 } from "@/lib/music/persistence";
+import {
+  AudioReactorController,
+  isCorsSafeAudioUrl,
+} from "@/lib/audio/audio-reactor";
 import type { PublicMusicTrack } from "@/lib/music/types";
 
 type LibraryStatus = "idle" | "loading" | "ready" | "empty" | "error";
@@ -102,6 +106,7 @@ export function MusicProvider({
 }) {
   const pathname = usePathname();
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioReactorRef = useRef<AudioReactorController | null>(null);
   const loadPromise = useRef<Promise<PublicMusicTrack[]> | null>(
     initialTracks.length > 0 ? Promise.resolve(initialTracks) : null,
   );
@@ -134,6 +139,28 @@ export function MusicProvider({
     const frame = window.requestAnimationFrame(() => setExpandedPath(null));
     return () => window.cancelAnimationFrame(frame);
   }, [pathname]);
+
+  useEffect(() => {
+    // Sinyal status audio + reaktor frekuensi Web Audio API ke kartu 4D & aurora GLSL.
+    document.documentElement.dataset.musicPlaying = isPlaying ? "true" : "false";
+    const audio = audioRef.current;
+    if (isPlaying && audio) {
+      audioReactorRef.current ??= new AudioReactorController();
+      audioReactorRef.current.start(audio);
+    } else {
+      audioReactorRef.current?.stop();
+    }
+    return () => {
+      document.documentElement.dataset.musicPlaying = "false";
+    };
+  }, [isPlaying]);
+
+  useEffect(() => {
+    return () => {
+      audioReactorRef.current?.dispose();
+      audioReactorRef.current = null;
+    };
+  }, []);
 
   const loadTracks = useCallback(async (force = false) => {
     if (!force && loadPromise.current) return loadPromise.current;
@@ -202,6 +229,11 @@ export function MusicProvider({
       persistMusicTrackId(track.id);
       persistMusicTime(0);
       if (audio.src !== track.audio_url) {
+        if (isCorsSafeAudioUrl(track.audio_url, window.location.origin)) {
+          audio.crossOrigin = "anonymous";
+        } else {
+          audio.removeAttribute("crossorigin");
+        }
         audio.src = track.audio_url;
         audio.load();
       }

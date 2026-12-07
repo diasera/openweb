@@ -554,4 +554,134 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     expect(pageErrors, "Page errors Kartu ID 3D").toEqual([]);
     expect(consoleErrors, "Console errors Kartu ID 3D").toEqual([]);
   });
+
+  test("preferensi 4D di /profil (Tampilan Kaca iOS 27 + Ruang 3D/4D) aktif live & bertahan saat reload", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.goto("/profil", { waitUntil: "networkidle" });
+    const slider = page.getByRole("slider", {
+      name: "Kejernihan Tampilan Kaca Liquid Glass",
+    });
+    await expect(slider).toBeVisible();
+    await slider.focus();
+    await page.keyboard.press("End");
+    await expect(page.getByText("Pekat").first()).toBeVisible();
+
+    const spatialSwitch = page.getByRole("switch", { name: /Ruang 3D & 4D/i });
+    await expect(spatialSwitch).toBeVisible();
+    await spatialSwitch.click();
+
+    const attrs = await page.evaluate(() => ({
+      glassLook: document.documentElement.dataset.glassLook,
+      spatial: document.documentElement.dataset.spatial,
+    }));
+    expect(attrs.glassLook).toBe("100");
+    expect(attrs.spatial).toBe("eco");
+
+    await page.reload({ waitUntil: "networkidle" });
+    const afterReload = await page.evaluate(() => ({
+      glassLook: document.documentElement.dataset.glassLook,
+      spatial: document.documentElement.dataset.spatial,
+    }));
+    expect(afterReload.glassLook).toBe("100");
+    expect(afterReload.spatial).toBe("eco");
+
+    expect(pageErrors, "Page errors preferensi 4D").toEqual([]);
+    expect(consoleErrors, "Console errors preferensi 4D").toEqual([]);
+  });
+
+  test("Liquid Metaball Orb di desktop membelah cair jadi 3 aksi & Tab Bar mobile menciut saat scroll", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    // Desktop Metaball Split & Merge
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const fab = page.locator("[data-desktop-metaball-fab]");
+    await expect(fab).toBeVisible();
+    await fab.click();
+
+    await expect(page.locator('[data-metaball-action="upload"]')).toBeVisible();
+    await expect(page.locator('[data-metaball-action="pesan"]')).toBeVisible();
+    await expect(page.locator('[data-metaball-action="wrapped"]')).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[data-metaball-action="upload"]')).toHaveCount(0);
+
+    // Mobile Scroll-Adaptive Minimization
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const nav = page.locator('nav[aria-label="Navigasi utama"]');
+    await expect(nav).toHaveAttribute("data-minimized", "false");
+
+    await page.evaluate(() => window.scrollTo(0, 320));
+    await page.waitForTimeout(250);
+    await expect(nav).toHaveAttribute("data-minimized", "true");
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    await expect(nav).toHaveAttribute("data-minimized", "false");
+
+    expect(pageErrors, "Page errors Metaball & Scroll 4D").toEqual([]);
+    expect(consoleErrors, "Console errors Metaball & Scroll 4D").toEqual([]);
+  });
+
+  test("Panggung Pesan Anonim 3D aktif di Beranda & /pesan (tanpa cacing latar) dan responsif navigasi", async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    // Pastikan tidak ada kanvas 3D mengambang di latar belakang body/shell
+    await expect(page.locator("canvas.-z-10:not([data-liquid-backdrop])")).toHaveCount(0);
+
+    // Pastikan Circadian Optics 4D aktif di root dokumen
+    const dayPhase = await page.evaluate(() => document.documentElement.dataset.dayPhase);
+    expect(["dawn", "day", "golden", "night"]).toContain(dayPhase);
+
+    const homeDeck = page.locator('#pesan [aria-label="Panggung Pesan Anonim 3D"]');
+    await expect(homeDeck).toBeVisible();
+    await expect(page.locator("#pesan").getByText(/01 \//)).toBeVisible();
+
+    // Uji Balik Kartu 4D 180° (sisi depan -> sisi belakang -> kembali ke depan)
+    const activeCard = page.locator('#pesan [data-deck-active="true"] [data-message-flip-card]');
+    await activeCard.locator("[data-flip-trigger]").click();
+    await expect(activeCard).toHaveAttribute("data-flipped", "true");
+    await expect(activeCard.getByText("Sisi Belakang · Kartu 4D")).toBeVisible();
+    await activeCard.locator("[data-flip-back-trigger]").click();
+    await expect(activeCard).toHaveAttribute("data-flipped", "false");
+
+    await page.locator('#pesan button[aria-label="Kartu berikutnya"]').click();
+    await expect(page.locator("#pesan").getByText(/02 \//)).toBeVisible();
+
+    // Halaman /pesan: default Ruang 3D aktif dan dapat beralih ke mode Papan
+    await page.goto("/pesan", { waitUntil: "networkidle" });
+    await expect(page.locator('[aria-label="Panggung Pesan Anonim 3D"]')).toBeVisible();
+
+    await page.getByRole("button", { name: "Papan" }).click();
+    await expect(page.locator('[aria-label="Panggung Pesan Anonim 3D"]')).toHaveCount(0);
+
+    expect(pageErrors, "Page errors Pesan Anonim 3D").toEqual([]);
+    expect(consoleErrors, "Console errors Pesan Anonim 3D").toEqual([]);
+  });
 });

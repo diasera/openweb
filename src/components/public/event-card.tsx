@@ -50,10 +50,11 @@ export function EventCard({
   return (
     <article
       id={eventAnchor(event.id)}
+      data-depth-tilt
       className={cardClass(
         "elevated",
         cn(
-          "@container scroll-mt-24 p-4",
+          "spatial-3d spatial-3d-slab @container scroll-mt-24 p-4",
           featured && "relative flex flex-col justify-between p-5 sm:p-6",
           className,
         ),
@@ -70,7 +71,7 @@ export function EventCard({
             <span
               data-liquid-jelly
               className={cn(
-                "glass-well w-14 shrink-0 self-start overflow-hidden rounded-2xl text-center leading-none select-none",
+                "spatial-layer-mid glass-well w-14 shrink-0 self-start overflow-hidden rounded-2xl text-center leading-none select-none",
                 featured && "sm:w-16",
               )}
               aria-hidden="true"
@@ -130,13 +131,13 @@ export function EventCard({
         </div>
 
         {!past && featured && (
-          <div className="shrink-0 @min-[46rem]:min-w-[21rem]">
+          <div className="spatial-layer-front shrink-0 @min-[46rem]:min-w-[21rem]">
             <EventCountdown event={event} />
           </div>
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/50 pt-3.5 dark:border-white/10 sm:gap-2">
+      <div className="spatial-layer-mid mt-4 flex flex-wrap items-center gap-1.5 border-t border-white/50 pt-3.5 dark:border-white/10 sm:gap-2">
         {!past && (
           <AddToCalendar
             icsHref={eventIcsPath(event.id)}

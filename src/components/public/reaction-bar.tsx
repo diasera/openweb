@@ -192,7 +192,13 @@ export function ReactionBar({
               popping && "animate-reaction-pop",
             )}
           >
-            <span aria-hidden="true" className="text-sm leading-none">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-block text-sm leading-none transition-transform duration-200",
+                popping && "animate-symbol-bounce",
+              )}
+            >
               {item.emoji}
             </span>
             {count > 0 && (

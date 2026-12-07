@@ -83,7 +83,7 @@ export function NotifPrompt({
   if (!show) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-clearance)+var(--safe-bottom))] z-40 flex justify-center px-3 lg:inset-x-auto lg:bottom-6 lg:right-6 lg:px-0">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-clearance)+var(--safe-bottom))] z-40 flex justify-center px-3 lg:inset-x-auto lg:bottom-20 lg:right-5 lg:px-0">
       <m.section
         ref={panelRef}
         aria-label="Ajakan notifikasi"

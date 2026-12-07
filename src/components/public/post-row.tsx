@@ -29,37 +29,39 @@ export function PostRow({
         href={`/blog/${post.slug}`}
         className={cardClass(
           "interactive",
-          cn("group flex h-full flex-col overflow-hidden", className),
+          cn("spatial-3d spatial-3d-slab group flex h-full flex-col", className),
         )}
       >
-        <SharedMorph
-          name={`post-cover-${post.slug}`}
-          enabled={enableMorph && Boolean(post.cover_image_url)}
-        >
-          <div className="bg-surface-2 relative aspect-16/9 w-full overflow-hidden ring-1 ring-inset ring-black/8 dark:ring-white/12">
-            {post.cover_image_url ? (
-              <Image
-                src={post.cover_image_url}
-                alt=""
-                fill
-                sizes="(max-width: 1023px) 100vw, 480px"
-                className="motion-media-image object-cover"
-              />
-            ) : (
-              <div
-                className="absolute inset-0"
-                style={{ background: gradientCss(post.id) }}
-              />
-            )}
-            <span className="media-tint" aria-hidden="true" />
-            {post.category && (
-              <span className="media-badge absolute left-3 top-3 rounded-full px-2.5 py-1 text-caption2 font-bold tracking-wide">
-                {post.category}
-              </span>
-            )}
-          </div>
-        </SharedMorph>
-        <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
+        <div className="relative" style={{ transformStyle: "preserve-3d" }}>
+          <SharedMorph
+            name={`post-cover-${post.slug}`}
+            enabled={enableMorph && Boolean(post.cover_image_url)}
+          >
+            <div className="spatial-layer-back bg-surface-2 relative aspect-16/9 w-full overflow-hidden rounded-t-card ring-1 ring-inset ring-black/8 dark:ring-white/12">
+              {post.cover_image_url ? (
+                <Image
+                  src={post.cover_image_url}
+                  alt=""
+                  fill
+                  sizes="(max-width: 1023px) 100vw, 480px"
+                  className="motion-media-image object-cover"
+                />
+              ) : (
+                <div
+                  className="absolute inset-0"
+                  style={{ background: gradientCss(post.id) }}
+                />
+              )}
+              <span className="media-tint" aria-hidden="true" />
+            </div>
+          </SharedMorph>
+          {post.category && (
+            <span className="spatial-layer-front media-badge pointer-events-none absolute left-3 top-3 rounded-full px-2.5 py-1 text-caption2 font-bold tracking-wide shadow-md">
+              {post.category}
+            </span>
+          )}
+        </div>
+        <div className="spatial-layer-mid flex flex-1 flex-col justify-between p-4 sm:p-5">
           <div>
             <h3 className="font-display line-clamp-2 text-headline font-bold leading-snug tracking-tight sm:text-title3">
               {post.title}
@@ -89,14 +91,14 @@ export function PostRow({
       href={`/blog/${post.slug}`}
       className={cardClass(
         "interactive",
-        cn("group flex min-h-24 items-center gap-3.5 p-3.5", className),
+        cn("spatial-3d spatial-3d-slab group flex min-h-24 items-center gap-3.5 p-3.5", className),
       )}
     >
       <SharedMorph
         name={`post-cover-${post.slug}`}
         enabled={enableMorph && Boolean(post.cover_image_url)}
       >
-        <div className="bg-surface-2 relative h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-inset ring-black/8 dark:ring-white/12 sm:h-22 sm:w-22">
+        <div className="spatial-layer-back bg-surface-2 relative h-20 w-20 shrink-0 overflow-hidden rounded-xl ring-1 ring-inset ring-black/8 dark:ring-white/12 sm:h-22 sm:w-22">
           {post.cover_image_url ? (
             <Image
               src={post.cover_image_url}
@@ -110,7 +112,7 @@ export function PostRow({
           )}
         </div>
       </SharedMorph>
-      <div className="min-w-0 flex-1">
+      <div className="spatial-layer-mid min-w-0 flex-1">
         {post.category && (
           <p
             className="text-caption2 font-bold tracking-wide"

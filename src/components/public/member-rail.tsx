@@ -32,7 +32,7 @@ export function MemberRail({ members }: { members: MemberRow[] }) {
             style={{ animationDelay: staggerDelay(index) }}
           >
             <SharedMorph name={`member-${m.slug}`}>
-              <span className="transition-transform duration-500 ease-(--motion-spring-snappy) group-hover:-translate-y-1">
+              <span className="rounded-full transition-transform duration-500 ease-(--motion-spring-snappy) group-hover:-translate-y-1.5 group-hover:scale-[1.06] group-hover:drop-shadow-[0_12px_16px_rgb(15_23_42/0.24)]">
                 <Avatar
                   name={m.name}
                   src={m.photo_url}

@@ -9,9 +9,9 @@ import { useEffect, type RefObject } from "react";
  *   .floating-action-button, .sheet-panel, [data-liquid-interactive]) di kursor
  *   laptop MAUPUN sentuhan jari HP (100% pasif, tidak pernah memblokir scroll).
  */
-const DEPTH_TILT_SELECTOR = ".motion-card, [data-depth-tilt], [data-spotlight]";
+const DEPTH_TILT_SELECTOR = ".motion-card, .spatial-3d, [data-depth-tilt], [data-spotlight]";
 const DESKTOP_LIGHT_SELECTOR =
-  ".motion-card, [data-depth-tilt], [data-spotlight], .glass, .glass-card, .glass-button, .glass-pill-subtle, .floating-tabbar, .floating-action-button, .sheet-panel, [data-liquid-interactive]";
+  ".motion-card, .spatial-3d, [data-depth-tilt], [data-spotlight], .glass, .glass-card, .glass-button, .glass-pill-subtle, .floating-tabbar, .floating-action-button, .sheet-panel, [data-liquid-interactive]";
 /** Pada layar sentuh (HP), hanya kontrol kaca kecil yang ikut menyala agar scroll
  *  pada foto Hero & daftar kartu besar tetap 0ms overhead. */
 const TOUCH_LIGHT_SELECTOR =

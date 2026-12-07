@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { SPRING_SHEET, TWEEN_FAST, useLiquidJelly } from "@/components/motion";
+import { readRecentTriggerOrigin } from "@/components/motion/trigger-origin";
 import { useMusic } from "@/components/public/music";
 import { PrismaticDisplay } from "@/components/ui/prismatic-display";
 import type { CommunityWrappedData } from "@/lib/wrapped";
@@ -94,6 +95,7 @@ function StoryDeckViewport({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [origin] = useState(() => readRecentTriggerOrigin());
   const music = useMusic();
   const [chapter, setChapter] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -224,10 +226,21 @@ function StoryDeckViewport({
       />
 
       <m.div
-        initial={{ opacity: 0, scale: 0.94, y: 24 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.94, y: 24 }}
+        initial={{
+          opacity: 0.01,
+          scale: 0.86,
+          x: origin.initialX,
+          y: origin.initialY,
+        }}
+        animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+        exit={{
+          opacity: 0,
+          scale: 0.9,
+          x: Math.round(origin.initialX * 0.6),
+          y: Math.round(origin.initialY * 0.6) + 16,
+        }}
         transition={SPRING_SHEET}
+        style={{ transformOrigin: `${origin.originX} ${origin.originY}` }}
         className="relative z-10 h-dvh w-full max-w-md sm:h-[min(47rem,92dvh)]"
       >
         <m.div

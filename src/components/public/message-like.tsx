@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Heart } from "lucide-react";
+import { triggerHaptic } from "@/components/motion";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils/cn";
 import { postJson } from "@/lib/api/client";
@@ -75,6 +76,7 @@ export function MessageLike({ id, likes }: { id: string; likes: number }) {
 
   async function like() {
     if (liked || pending) return;
+    triggerHaptic("tap");
     setPending(true);
     setLiked(id, true);
     setOverride({ base: likes, value: count + 1 });

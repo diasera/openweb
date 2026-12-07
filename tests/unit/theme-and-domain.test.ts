@@ -34,11 +34,32 @@ import { computeVolumePreservingPinch } from "@/components/motion/use-liquid-jel
 import { resolveGlobalJellyProfile } from "@/components/motion/use-global-liquid-jelly";
 import { resolveClosestCellIndex } from "@/components/motion/use-liquid-chart-scrub";
 import {
+  computeSpatialDeckSlot,
+  resolveDeckFlingSteps,
+  shortestDeckOffset,
+  wrapDeckIndex,
+} from "@/components/ui/spatial-deck-math";
+import {
+  computeCircadianLighting,
+  normalizeGyroTilt,
+} from "@/components/motion/spatial-4d";
+import {
+  computeAudioBands,
+  isCorsSafeAudioUrl,
+} from "@/lib/audio/audio-reactor";
+import {
   computeAdaptiveDpr,
   computeGalleryArcTransform,
   normalizeAnglePi,
   stepAngularInertia,
 } from "@/components/3d/math";
+import {
+  clampGlassLook,
+  computeGlassLookTokens,
+  glassLookLabel,
+} from "@/lib/appearance";
+import { computeOriginMorphVector } from "@/components/motion/trigger-origin";
+import { resolveTabBarMinimized } from "@/components/public/tab-bar/scroll-state";
 import { isDepthTargetHydrated } from "@/components/motion/use-depth-pointer";
 import { rubberBandSigned } from "@/components/motion/springs";
 import { computeSliderValue } from "@/components/ui/liquid-slider";
@@ -360,5 +381,93 @@ describe("Liquid Glass gestures, physics & hydration guards", () => {
     expect(right.rotY).toBeLessThan(0);
     expect(farAway.visible).toBe(false);
     expect(farAway.opacity).toBe(0);
+  });
+
+  it("menghitung token Tampilan Kaca iOS 27, vektor Control-Origin Morph, dan status Scroll-Adaptive Tab Bar 4D", () => {
+    expect(clampGlassLook(-20)).toBe(0);
+    expect(clampGlassLook(140)).toBe(100);
+    expect(glassLookLabel(12)).toBe("Ultra Bening");
+    expect(glassLookLabel(50)).toBe("Seimbang");
+    expect(glassLookLabel(88)).toBe("Pekat");
+
+    const clearTok = computeGlassLookTokens(12);
+    const frostedTok = computeGlassLookTokens(100);
+    expect(clearTok.cardAlphaLight).toBeLessThan(0.03);
+    expect(frostedTok.cardAlphaLight).toBeGreaterThan(clearTok.cardAlphaLight);
+    expect(frostedTok.transparencyScale).toBeLessThan(clearTok.transparencyScale);
+    expect(frostedTok.cardBlurPx).toBeGreaterThan(clearTok.cardBlurPx);
+
+    const topLeft = computeOriginMorphVector({ x: 100, y: 120 }, 1200, 800);
+    expect(topLeft.initialX).toBeLessThan(0);
+    expect(topLeft.initialY).toBeLessThan(0);
+    const bottomRight = computeOriginMorphVector({ x: 1100, y: 740 }, 1200, 800);
+    expect(bottomRight.initialX).toBeGreaterThan(0);
+    expect(bottomRight.initialY).toBeGreaterThan(0);
+
+    expect(resolveTabBarMinimized(20, 40, true)).toBe(false);
+    expect(resolveTabBarMinimized(160, 24, false)).toBe(true);
+    expect(resolveTabBarMinimized(164, 4, true)).toBe(true);
+    expect(resolveTabBarMinimized(120, -18, true)).toBe(false);
+  });
+
+  it("menghitung orbit melingkar & lengkung perspektif SpatialDeck3D secara deterministik", () => {
+    expect(wrapDeckIndex(-1, 6)).toBe(5);
+    expect(wrapDeckIndex(7, 6)).toBe(1);
+    expect(shortestDeckOffset(5, 0, 6)).toBe(-1);
+    expect(shortestDeckOffset(0, 5, 6)).toBe(1);
+    expect(shortestDeckOffset(2, 0, 3)).toBe(2);
+
+    const center = computeSpatialDeckSlot(0);
+    const right = computeSpatialDeckSlot(1);
+    const far = computeSpatialDeckSlot(3);
+    const ecoRight = computeSpatialDeckSlot(1, { eco: true });
+
+    expect(center.visible).toBe(true);
+    expect(center.z).toBeGreaterThan(right.z);
+    expect(center.rotateY).toBe(0);
+    expect(right.x).toBeGreaterThan(0);
+    expect(right.rotateY).toBeLessThan(0);
+    expect(right.opacity).toBeGreaterThanOrEqual(0.84);
+    expect(far.visible).toBe(false);
+    expect(ecoRight.rotateY).toBe(0);
+    expect(ecoRight.z).toBe(0);
+
+    // 4D Fling Momentum
+    expect(resolveDeckFlingSteps(10, 0.05)).toBe(0);
+    expect(resolveDeckFlingSteps(-60, -0.35)).toBe(1);
+    expect(resolveDeckFlingSteps(-170, -0.9)).toBe(2);
+    expect(resolveDeckFlingSteps(280, 1.5)).toBe(-3);
+  });
+
+  it("menghitung pencahayaan Circadian 4D, normalisasi giroskop HP, dan pita spektrum Audio Reactor", () => {
+    expect(computeCircadianLighting(new Date(2026, 0, 1, 7, 30)).phase).toBe("dawn");
+    expect(computeCircadianLighting(new Date(2026, 0, 1, 13, 0)).phase).toBe("day");
+    const golden = computeCircadianLighting(new Date(2026, 0, 1, 17, 30));
+    expect(golden.phase).toBe("golden");
+    expect(golden.warmth).toBeGreaterThan(0.15);
+    expect(computeCircadianLighting(new Date(2026, 0, 1, 22, 0)).phase).toBe("night");
+
+    // Zona mati giroskop & batas ±1
+    expect(normalizeGyroTilt(1, 45.5)).toEqual({ x: 0, y: 0 });
+    expect(normalizeGyroTilt(64, 90)).toEqual({ x: 1, y: 1 });
+    expect(normalizeGyroTilt(-64, 0)).toEqual({ x: -1, y: -1 });
+
+    // Deteksi CORS aman & spektrum frekuensi Web Audio
+    expect(isCorsSafeAudioUrl("/audio/lagu.mp3", "https://mbsc.my.id")).toBe(true);
+    expect(
+      isCorsSafeAudioUrl(
+        "https://abc.supabase.co/storage/v1/object/public/music/track.mp3",
+        "https://mbsc.my.id",
+      ),
+    ).toBe(true);
+    expect(
+      isCorsSafeAudioUrl("https://cdn-luar.example.com/song.mp3", "https://mbsc.my.id"),
+    ).toBe(false);
+
+    const bassHeavy = new Uint8Array([255, 255, 220, 40, 20, 10, 0, 0, 0, 0]);
+    const bands = computeAudioBands(bassHeavy);
+    expect(bands.bass).toBeGreaterThan(0.8);
+    expect(bands.treble).toBeLessThan(0.1);
+    expect(bands.energy).toBeGreaterThan(0.4);
   });
 });

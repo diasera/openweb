@@ -30,6 +30,15 @@ export {
   type UseLiquidJellyOptions,
 } from "./use-liquid-jelly";
 export {
+  computeCircadianLighting,
+  normalizeGyroTilt,
+  triggerHaptic,
+  useSpatial4DRuntime,
+  type CircadianLighting,
+  type DayOpticalPhase,
+  type HapticKind,
+} from "./spatial-4d";
+export {
   SPRING_BOUNCY,
   SPRING_LIQUID_JELLY,
   SPRING_LIQUID_LIFT,

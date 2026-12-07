@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MessageSquare } from "lucide-react";
+import { Box, LayoutGrid, MessageSquare } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { Masonry } from "@/components/ui/masonry";
@@ -12,15 +12,18 @@ import { listReveal } from "@/components/motion";
 import type { PublicMessage } from "@/lib/data";
 import { parseSongfessContent } from "@/lib/messages/songfess";
 import { MessageCard } from "./message-card";
+import { MessageDeck3D } from "./message-deck-3d";
 
 type MessageFilter = "all" | "songfess" | "plain";
 type MessageSort = "latest" | "popular";
+type MessageViewMode = "spatial" | "board";
 
 const PAGE_STEP = 18;
 
 /**
  * Penjelajah papan pesan khusus halaman /pesan: pencarian teks, filter
- * Semua/Songfess/Pesan biasa, urutan Terbaru/Terpopuler, dan paginasi bertahap.
+ * Semua/Songfess/Pesan biasa, urutan Terbaru/Terpopuler, pilihan tampilan
+ * **Ruang 3D** (karusel spasial) ↔ **Papan** (grid masonry 3D), & paginasi.
  */
 export function MessageFeedBrowser({
   messages,
@@ -32,6 +35,7 @@ export function MessageFeedBrowser({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MessageFilter>("all");
   const [sort, setSort] = useState<MessageSort>("latest");
+  const [viewMode, setViewMode] = useState<MessageViewMode>("spatial");
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
 
   const hasSongfess = useMemo(
@@ -75,10 +79,10 @@ export function MessageFeedBrowser({
 
   return (
     <div className="space-y-4">
-      {messages.length > 3 && (
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {messages.length > 3 && (
+            <div className="min-w-[12rem] flex-1">
               <SearchInput
                 value={query}
                 onChange={(next) => {
@@ -89,36 +93,61 @@ export function MessageFeedBrowser({
                 label="Cari pesan anonim"
               />
             </div>
+          )}
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {messages.length > 3 && (
+              <LiquidPillScrubber
+                role="group"
+                size="sm"
+                ariaLabel="Urutan pesan"
+                value={sort}
+                onChange={setSort}
+                options={[
+                  { value: "latest", label: "Terbaru" },
+                  { value: "popular", label: "Terpopuler" },
+                ]}
+              />
+            )}
+
             <LiquidPillScrubber
               role="group"
               size="sm"
-              ariaLabel="Urutan pesan"
-              value={sort}
-              onChange={setSort}
+              ariaLabel="Mode tampilan pesan"
+              value={viewMode}
+              onChange={setViewMode}
               options={[
-                { value: "latest", label: "Terbaru" },
-                { value: "popular", label: "Terpopuler" },
+                {
+                  value: "spatial",
+                  label: "Ruang 3D",
+                  icon: <Box className="size-3.5" aria-hidden="true" />,
+                },
+                {
+                  value: "board",
+                  label: "Papan",
+                  icon: <LayoutGrid className="size-3.5" aria-hidden="true" />,
+                },
               ]}
             />
           </div>
-
-          {hasSongfess && (
-            <Segmented
-              label="Filter jenis pesan"
-              value={filter}
-              onChange={(next) => {
-                setFilter(next);
-                setVisibleCount(PAGE_STEP);
-              }}
-              options={[
-                { label: "Semua", value: "all" },
-                { label: "Songfess", value: "songfess" },
-                { label: "Pesan Biasa", value: "plain" },
-              ]}
-            />
-          )}
         </div>
-      )}
+
+        {messages.length > 3 && hasSongfess && (
+          <Segmented
+            label="Filter jenis pesan"
+            value={filter}
+            onChange={(next) => {
+              setFilter(next);
+              setVisibleCount(PAGE_STEP);
+            }}
+            options={[
+              { label: "Semua", value: "all" },
+              { label: "Songfess", value: "songfess" },
+              { label: "Pesan Biasa", value: "plain" },
+            ]}
+          />
+        )}
+      </div>
 
       {visible.length === 0 ? (
         <EmptyState
@@ -127,6 +156,10 @@ export function MessageFeedBrowser({
           title="Tidak ada pesan yang cocok"
           description="Coba kata kunci lain atau ubah penyaring jenis pesan."
         />
+      ) : viewMode === "spatial" ? (
+        <div className="glass-card rounded-card overflow-x-clip px-3 py-4 sm:px-5 sm:py-5">
+          <MessageDeck3D messages={filtered} />
+        </div>
       ) : (
         <>
           <Masonry mobileCols={1} itemCount={visible.length}>

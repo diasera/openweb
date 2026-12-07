@@ -206,7 +206,8 @@ export function createOpticalGlassMaterial(
     clearcoatRoughness: 0.04,
     iridescence: options.iridescence ?? 0.55,
     iridescenceIOR: 1.32,
-    iridescenceThicknessRange: [140, 420],
+    iridescenceThicknessMinimum: 140,
+    iridescenceThicknessMaximum: 420,
     envMapIntensity: options.envMapIntensity ?? (palette.dark ? 1.8 : 1.35),
     depthWrite: false,
   });

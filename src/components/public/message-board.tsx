@@ -1,13 +1,11 @@
-import { ArrowUpRight, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HorizontalRail } from "@/components/ui/horizontal-rail";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { cardClass } from "@/components/ui/card";
-import { listReveal, MotionLink } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
 import { MessageComposer } from "./message-composer";
-import { MessageCard } from "./message-card";
+import { MessageDeck3D } from "./message-deck-3d";
 import { MessageFeedBrowser } from "./message-feed-browser";
 import type { PublicMessage } from "@/lib/data";
 
@@ -16,9 +14,11 @@ const SUBTITLE = "Kirim pesan atau Songfess tanpa nama & tanpa login.";
 
 /**
  * Section pesan reusable:
- * - `section` (Beranda): horizontal peek rail kompak maks. 6 kartu sehingga
- *   tetap ringkas (<320px) meski situs memiliki 500+ pesan — bebas kesan spam.
- * - `page` (/pesan): penjelajah padat dengan pencarian, filter, urut, & paginasi.
+ * - `section` (Beranda): panggung **Spatial Deck 3D/4D** maks. 8 kartu melayang
+ *   melengkung di ruang perspektif (bisa digeser, diklik maju ke depan, & miring
+ *   mengikuti kursor) — menggantikan baris 2D datar sambil tetap ringkas.
+ * - `page` (/pesan): penjelajah lengkap dengan pencarian, filter, urut, serta
+ *   pilihan tampilan **Ruang 3D** dan **Papan** masonry 3D.
  */
 export function MessageBoard({
   messages,
@@ -36,7 +36,7 @@ export function MessageBoard({
   variant?: "section" | "page";
 }) {
   const panel = variant === "section";
-  const previewMessages = panel ? messages.slice(0, 6) : messages;
+  const previewMessages = panel ? messages.slice(0, 8) : messages;
 
   return (
     <section
@@ -44,7 +44,7 @@ export function MessageBoard({
       aria-labelledby={panel ? "pesan-title" : undefined}
       className={cn(
         "scroll-mt-24",
-        panel && cardClass("elevated", "relative overflow-hidden p-4 sm:p-6"),
+        panel && cardClass("elevated", "relative overflow-x-clip p-4 sm:p-6"),
       )}
     >
       {variant === "page" ? (
@@ -63,7 +63,7 @@ export function MessageBoard({
         </div>
       )}
       {showComposer && (
-        <div className="mb-4">
+        <div className="mb-3">
           <MessageComposer successNote={composerSuccessNote} />
         </div>
       )}
@@ -73,35 +73,7 @@ export function MessageBoard({
           emptyDescription={emptyDescription}
         />
       ) : previewMessages.length > 0 ? (
-        <HorizontalRail
-          showArrows={previewMessages.length > 2}
-          prevLabel="Geser pesan ke kiri"
-          nextLabel="Geser pesan ke kanan"
-          trackClassName="-mx-4 scroll-px-4 items-stretch gap-3 px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6"
-        >
-          {previewMessages.map((m, index) => (
-            <div
-              key={m.id}
-              {...listReveal(index)}
-              className="w-[16.5rem] shrink-0 sm:w-[18.25rem]"
-            >
-              <MessageCard message={m} compact />
-            </div>
-          ))}
-          {actionHref && (
-            <MotionLink
-              href={actionHref}
-              className="motion-pressable glass-well flex w-40 shrink-0 flex-col items-center justify-center gap-2 rounded-card border-dashed p-4 text-center transition-colors hover:bg-white/40 dark:hover:bg-white/10"
-            >
-              <span className="glass-pill-subtle text-primary-readable grid size-10 place-items-center rounded-full">
-                <ArrowUpRight className="size-5" aria-hidden="true" />
-              </span>
-              <span className="font-display text-xs font-bold text-foreground">
-                Lihat semua pesan
-              </span>
-            </MotionLink>
-          )}
-        </HorizontalRail>
+        <MessageDeck3D messages={previewMessages} actionHref={actionHref} />
       ) : (
         <EmptyState
           illustration="messages"

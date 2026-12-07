@@ -92,9 +92,9 @@ export function ThemeToggle({ className }: { className?: string }) {
       className={cn("motion-pressable", className)}
     >
       {dark ? (
-        <Moon className="animate-control-pop size-4.5" />
+        <Moon key="moon" className="symbol-morph-spin size-4.5" aria-hidden="true" />
       ) : (
-        <Sun className="animate-control-pop size-4.5" />
+        <Sun key="sun" className="symbol-morph-spin size-4.5" aria-hidden="true" />
       )}
     </IconButton>
   );

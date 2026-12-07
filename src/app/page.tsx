@@ -83,7 +83,7 @@ export default async function Home() {
         />
 
         {members.length > 0 && (
-          <section data-nosnippet aria-labelledby="home-members" className="motion-reveal">
+          <section data-nosnippet aria-labelledby="home-members" className="motion-reveal spatial-corridor">
             <SectionHeader
               id="home-members"
               title={memberLabel}
@@ -98,7 +98,7 @@ export default async function Home() {
         {(nextEvent || latestPosts.length > 0) && (
           <div
             className={cn(
-              "grid gap-6",
+              "spatial-corridor grid gap-6",
               hasEventAndPosts && "lg:grid-cols-12 lg:items-start lg:gap-5",
             )}
           >
@@ -186,7 +186,7 @@ export default async function Home() {
           </section>
         )}
 
-        <section data-nosnippet aria-labelledby="home-highlights">
+        <section data-nosnippet aria-labelledby="home-highlights" className="spatial-corridor">
           <SectionHeader
             id="home-highlights"
             title="Sorotan galeri"
@@ -197,24 +197,26 @@ export default async function Home() {
           <HighlightGrid media={media} />
         </section>
 
-        {/* Showcase Kilas Balik kontras gelap-mesh agar memecah ritme kartu terang */}
-        <section aria-label="Kilas Balik" className="motion-reveal">
+        {/* Showcase Kilas Balik 3D kontras gelap-mesh agar memecah ritme kartu terang */}
+        <section aria-label="Kilas Balik" className="motion-reveal spatial-corridor">
           <MotionLink
             href="/kilas-balik"
             data-spotlight
             data-depth-tilt
-            className="group relative block overflow-hidden rounded-3xl border border-white/18 shadow-elevated"
+            className="spatial-3d spatial-3d-slab group relative block rounded-3xl border border-white/18 shadow-elevated"
           >
             <span
               aria-hidden="true"
-              className="liquid-gradient pointer-events-none absolute inset-0"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/72 via-black/52 to-black/38 transition-opacity duration-500 group-hover:opacity-90"
-            />
-            <div className="relative flex flex-col gap-5 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-              <div className="min-w-0 max-w-2xl">
+              className="spatial-layer-back pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+            >
+              <span className="liquid-gradient absolute inset-0" />
+              <span className="absolute inset-0 bg-linear-to-r from-black/72 via-black/52 to-black/38 transition-opacity duration-500 group-hover:opacity-90" />
+            </span>
+            <div
+              className="relative flex flex-col gap-5 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8"
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <div className="spatial-layer-mid min-w-0 max-w-2xl">
                 <Chip variant="media" className="text-caption2 font-semibold tracking-wide">
                   <Sparkles className="size-3.5" aria-hidden="true" />
                   <span>Kilas Balik &amp; Mode Story</span>
@@ -226,7 +228,7 @@ export default async function Home() {
                   Statistik karya, bulan teramai, sorotan {labels.memberPlural}, hingga Songfess favorit dalam tampilan Story interaktif.
                 </p>
               </div>
-              <span className="motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-white/82 px-5 text-sm font-bold text-[#0b0d14] shadow-[0_0_0_0.5px_rgb(0_0_0/0.28),0_10px_24px_-6px_rgb(0_0_0/0.42),inset_0_1.5px_0_#fff] backdrop-blur-md transition-transform duration-300 group-hover:scale-[1.03] group-hover:bg-white/92 sm:self-center">
+              <span className="spatial-layer-front motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-white/82 px-5 text-sm font-bold text-[#0b0d14] shadow-[0_0_0_0.5px_rgb(0_0_0/0.28),0_10px_24px_-6px_rgb(0_0_0/0.42),inset_0_1.5px_0_#fff] backdrop-blur-md transition-transform duration-300 group-hover:scale-[1.03] group-hover:bg-white/92 sm:self-center">
                 <span>Buka Kilas Balik</span>
                 <ArrowUpRight
                   className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -237,7 +239,7 @@ export default async function Home() {
           </MotionLink>
         </section>
 
-        <div className="cv-auto">
+        <div className="cv-auto spatial-corridor">
           <MessageBoard
             messages={messages}
             actionHref="/pesan"
