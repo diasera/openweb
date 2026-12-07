@@ -15,7 +15,7 @@ function formatUploader(raw: string | null | undefined): string {
 }
 
 /**
- * Kartu media untuk masonry dengan anatomi pin Pinterest: tinggi mengikuti
+ * Kartu media untuk masonry dengan anatomi pin galeri masonry: tinggi mengikuti
  * rasio asli, radius 16px, tint tipis, tilt 3D + pantulan cahaya mengikuti
  * kursor. Pin tanpa judul/caption tidak lagi menampilkan teks "Tanpa judul"
  * berulang agar galeri terasa terkurasi dan bersih.

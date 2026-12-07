@@ -81,7 +81,7 @@ function DeviceStatusCard({
                 icon: Info,
                 tone: "info",
                 title: "Pengumuman Dalam Aplikasi",
-                desc: "Kabar terbaru tetap tampil di halaman ini dan Dynamic Island.",
+                desc: "Kabar terbaru tetap tampil di halaman ini dan Kapsul Atas.",
               }
             : {
                 icon: Bell,

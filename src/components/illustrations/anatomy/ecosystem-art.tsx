@@ -145,7 +145,7 @@ export function EcosystemArt() {
         <path d="M 320 176 L 386 252" />
       </g>
 
-      {/* Hub Inti (Dynamic Island + Mesin Tema) di pusat */}
+      {/* Hub Inti (Kapsul Atas + Mesin Tema) di pusat */}
       <g data-anatomy-hub>
         <IsoBlock
           x={320}

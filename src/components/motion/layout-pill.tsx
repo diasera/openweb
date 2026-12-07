@@ -6,7 +6,7 @@ import { SPRING_LIQUID_PILL } from "./springs";
 
 /**
  * Indikator pil bersama berbasis Motion `layoutId` (Pola Sarang Laba-Laba).
- * Memakai kalibrasi pegas Apple iOS 26 Presisi (`SPRING_LIQUID_PILL`) agar
+ * Memakai kalibrasi pegas optik optik modern Presisi (`SPRING_LIQUID_PILL`) agar
  * setiap perpindahan tab, filter galeri, Spotlight, dan Anatomy terasa seragam.
  */
 export function LayoutPill({

@@ -68,7 +68,7 @@ const KIND_ICON: Record<SiteSearchResult["kind"], LucideIcon> = {
 
 type KindFilter = "all" | SiteSearchResult["kind"];
 
-/** Quick panel hasil tap island: navigasi + kontrol cepat ala Live Activity iOS.
+/** Quick panel hasil tap island: navigasi + kontrol cepat ala Live Activity antarmuka modern.
  *  Saat diketik, panel berubah jadi Spotlight — hasil instan lintas konten
  *  dengan dukungan navigasi panah keyboard dan penyaring kategori cepat. */
 export function ExpandedRouteView({

@@ -7,7 +7,7 @@ import { computeVolumePreservingPinch } from "./use-liquid-jelly";
 /**
  * Target universal Liquid Glass pinch & drag (Pola Sarang Laba-Laba):
  * satu mesin fisika terpusat di MotionProvider memberi sensasi geser/cubit
- * penjaga volume (`scaleX * scaleY ≈ 1`) + pantulan pegas iOS 27 kepada
+ * penjaga volume (`scaleX * scaleY ≈ 1`) + pantulan pegas optik modern kepada
  * seluruh tombol kaca, pil, ubin statistik, lencana tanggal, dan kartu ringkas.
  */
 const JELLY_TARGET_SELECTOR = [
@@ -200,7 +200,7 @@ export function useGlobalLiquidJelly(
       const candidate = event.target.closest<HTMLElement>(JELLY_TARGET_SELECTOR);
       if (!candidate) return;
       if (candidate.closest(JELLY_EXCLUDE_SELECTOR)) return;
-      // Jangan mengambil alih pemicu tarik-bawah utama Dynamic Island.
+      // Jangan mengambil alih pemicu tarik-bawah utama Kapsul Atas.
       if (candidate.matches('header[data-dynamic-island] button[aria-haspopup="dialog"]')) {
         return;
       }
@@ -253,7 +253,7 @@ export function useGlobalLiquidJelly(
           releaseActive(false);
           return;
         }
-        // Bila Dynamic Island induk sedang ditarik vertikal, serahkan penuh ke Island.
+        // Bila Kapsul Atas induk sedang ditarik vertikal, serahkan penuh ke Island.
         if (activeEl.closest('[data-dynamic-island][data-pinching="true"]')) {
           releaseActive(false);
           return;

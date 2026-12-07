@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils/cn";
 
 /**
  * Tombol "Tambah ke Kalender" dengan popover kaca cair portal (`LiquidPopover`)
- * yang otomatis menyesuaikan tepi layar dan masuk dengan pegas iOS 26.
+ * yang otomatis menyesuaikan tepi layar dan masuk dengan gerak pegas halus.
  */
 export function AddToCalendar({
   icsHref,
@@ -55,7 +55,7 @@ export function AddToCalendar({
           onClick={() => setOpen(false)}
           className="motion-pressable block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
         >
-          Apple / Kalender Perangkat (.ics)
+          Kalender Perangkat (.ics)
         </a>
         <a
           role="menuitem"

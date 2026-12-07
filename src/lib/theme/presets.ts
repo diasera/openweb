@@ -25,7 +25,7 @@ export interface ModeSurfaceTokens {
   canvasGlowA: Rgb;
   canvasGlowB: Rgb;
   canvasGlowC: Rgb;
-  /** Kaca bening murni (<= 3%) untuk chrome mengambang (Dynamic Island, Tab Bar, Orb +). */
+  /** Kaca bening murni (<= 3%) untuk chrome mengambang (Kapsul Atas, Tab Bar, Orb +). */
   glassBg: string;
   /** Kaca kristal jernih terangkat untuk Sheet/Popover/Overlay (bebas putih susu). */
   glassBgStrong: string;
@@ -72,7 +72,7 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     label: "Liquid Spatial",
     badge: "Bawaan",
     description:
-      "Kaca kristal bening tembus pandang di atas sutra cahaya prismatik dengan pembiasan optik iOS 27.",
+      "Kaca kristal bening tembus pandang di atas sutra cahaya prismatik dengan pembiasan optik Liquid Glass.",
     recommendedPrimary: "#e60023",
     recommendedAccent: "#ff3b5c",
     radius: {

@@ -26,7 +26,7 @@ function clamp(v: number, min: number, max: number) {
 /**
  * Menghitung vektor morphing terarah dari koordinat tombol pemicu menuju pusat
  * layar agar Modal / Sheet terasa tumbuh langsung keluar dari kontrol asalnya
- * (Apple Liquid Glass Control-Origin Zoom Morph).
+ * (Liquid Glass Control-Origin Zoom Morph).
  */
 export function computeOriginMorphVector(
   origin: Pick<TriggerOriginPoint, "x" | "y"> | null,

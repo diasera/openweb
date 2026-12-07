@@ -68,7 +68,7 @@ export function createStudioEnvironment(
     panels.push({ geo, mat });
   };
 
-  // Softbox atas putih bersih (kilau tepi atas ala studio Apple)
+  // Softbox atas putih bersih (kilau tepi atas ala pencahayaan studio)
   addPanel(
     18,
     12,
@@ -174,7 +174,7 @@ export function addStudioLights(
 }
 
 /**
- * Pabrik material kaca optik bening terpusat (Apple Liquid Glass 3D optics):
+ * Pabrik material kaca optik bening terpusat (Liquid Glass 3D optics):
  * kilau Fresnel jernih, clearcoat penuh, iridescence tipis, tanpa keruh/susu.
  */
 export function createOpticalGlassMaterial(

@@ -33,9 +33,9 @@
 | :---: | :---: |
 | ![Pratinjau Mode Terang Ruang Bersama](./docs/screenshots/preview-light.webp) | ![Pratinjau Mode Gelap Ruang Bersama](./docs/screenshots/preview-dark.webp) |
 
-**Ruang Bersama** dirancang untuk kelas kuliah, sekolah, himpunan, komunitas hobi, organisasi, hingga portofolio kolektif. Antarmukanya memadukan susunan visual **Pinterest** (masonry & pin carousel) dengan material **Liquid Glass optik** dan fisika gerak elastis ala **iOS 26** (Dynamic Island, Split Capsule Tab Bar dengan tetesan pembesar & cubitan jeli, *View Transitions*, dan tema adaptif terang/gelap).
+**Ruang Bersama** dirancang untuk kelas kuliah, sekolah, himpunan, komunitas hobi, organisasi, hingga portofolio kolektif. Antarmukanya memadukan susunan galeri masonry & carousel foto dengan material **Liquid Glass optik**, ruang **3D/4D interaktif**, serta fisika gerak pegas elastis (Kapsul Atas adaptif, Split Capsule Tab Bar dengan tetesan pembesar & cubitan jeli, *View Transitions*, dan tema adaptif terang/gelap).
 
-> *Proyek independen berlisensi MIT — tidak berafiliasi dengan Apple maupun Pinterest.*
+> *Proyek sumber terbuka independen berlisensi MIT.*
 
 ---
 
@@ -44,12 +44,12 @@
 | Fitur | Apa yang kamu dapatkan |
 | :--- | :--- |
 | 🎨 **Mesin Tema OKLCH & 5 Preset Atmosfer** | Pilih 1-klik dari 5 gaya visual (*Liquid Spatial*, *Editorial Paper*, *Midnight Botanical* OLED, *Studio Neo-Bento*, *Tactile Zine*) plus warna merek kustom dengan perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** otomatis. |
-| 🖼️ **Galeri Masonry, Carousel & Theater Lightbox** | Unggahan publik ber-moderasi hingga **10 foto/video per pin**, editor foto non-destruktif (crop, filter, konversi HEIC iPhone), *Theater Lightbox* layar penuh (*ambient glow*, *pinch/wheel zoom*), filter bentuk & kepadatan grid, serta *Kenangan hari ini*. |
-| 🏝️ **Dynamic Island, Spotlight `⌘K` & Musik** | Satu pusat kendali untuk navigasi cepat, pencarian instan lintas konten (`⌘K` / `/` dengan navigasi panah keyboard & filter jenis), *Live Activity* hitung mundur agenda & **siaran pengumuman terbaru**, serta pemutar musik berantrean dengan dukungan **MediaSession** OS. |
+| 🖼️ **Galeri Masonry, Ruang 3D & Theater Lightbox** | Unggahan publik ber-moderasi hingga **10 foto/video per pin**, editor foto non-destruktif (crop, filter, konversi HEIC/HEIF otomatis), mode **Galeri Spasial 3D**, *Theater Lightbox* layar penuh (*ambient glow*, *pinch/wheel zoom*), filter bentuk & kepadatan grid, serta *Kenangan hari ini*. |
+| 🧭 **Kapsul Atas, Spotlight `⌘K` & Musik** | Satu pusat kendali untuk navigasi cepat, pencarian instan lintas konten (`⌘K` / `/` dengan navigasi panah keyboard & filter jenis), *Live Activity* hitung mundur agenda & **siaran pengumuman terbaru**, serta pemutar musik berantrean dengan dukungan **MediaSession** OS. |
 | ✍️ **Blog Editorial & Editor TipTap v3** | Dilengkapi **Daftar Isi otomatis**, pita progres baca bebas JS, blok sorotan **Callout** (*Catatan*, *Tips*, *Penting*, *Perhatian*), tombol salin blok kode, *Lightbox* ilustrasi, **reaksi emoji cepat**, serta *mention* dua arah ke profil anggota. |
-| 📅 **Agenda Bergaya Luma & Album Slideshow** | Ubin tanggal iOS, lencana status waktu nyata (*Berlangsung*, *Besok*, *H-N*), hitung mundur *flip-clock*, tautan Google Maps, ekspor **Apple Calendar (`.ics`)**, **Google Calendar**, & **Outlook Web**, serta penjelajah **Album** dengan pencarian, filter bentuk, dan **Slideshow** layar penuh. |
-| ✨ **Komunitas: Kartu ID 3D, Kilas Balik, Songfess & Reaksi** | **Kartu Anggota Digital Holografik 3D** dengan **QR Code offline**, halaman **Kilas Balik (`/kilas-balik`)** per tahun lengkap dengan grafik 12 bulan, **Reaksi Emoji Cepat** di Pin & Blog, pesan anonim **Songfess**, mode **Buku Angkatan**, *Heatmap* aktivitas interaktif, serta generator **Kartu Story `9:16` (`1080×1920` PNG)**. |
-| 📱 **PWA & Web Share Target** | Dapat dipasang ke layar utama, menerima kiriman foto/video langsung dari menu **Bagikan** galeri Android ke komposer pin, dan mendukung notifikasi **Web Push (VAPID)**. |
+| 📅 **Agenda & Album Slideshow** | Ubin tanggal interaktif, lencana status waktu nyata (*Berlangsung*, *Besok*, *H-N*), hitung mundur *flip-clock*, tautan peta lokasi, ekspor **Kalender Perangkat (`.ics`)** & kalender daring, serta penjelajah **Album** dengan pencarian, filter bentuk, dan **Slideshow** layar penuh. |
+| ✨ **Komunitas: Pesan Anonim 4D, Kartu ID 3D & Kilas Balik** | **Panggung Pesan Anonim 4D** (kartu melayang 3D balik 180°, momentum lempar, giroskop, & equalizer Songfess), **Kartu Anggota Digital 3D** dengan **QR Code offline**, halaman **Kilas Balik (`/kilas-balik`)** per tahun lengkap dengan grafik 12 bulan, **Reaksi Emoji Cepat** di Pin & Blog, mode **Buku Angkatan**, *Heatmap* aktivitas interaktif, serta generator **Kartu Story `9:16` (`1080×1920` PNG)**. |
+| 📱 **PWA & Web Share Target** | Dapat dipasang ke layar utama, menerima kiriman foto/video langsung dari menu **Bagikan** galeri perangkat ke komposer pin, dan mendukung notifikasi **Web Push (VAPID)**. |
 | 🛡️ **Keamanan Berlapis Sejak Awal** | Row Level Security (RLS) ketat, karantina kiriman di bucket privat `media-inbox`, verifikasi *magic-bytes*, rate-limit atomik di Postgres, cookie sesi & pengunjung bertanda tangan HMAC, validasi domain Web Push, dan retensi privasi 180 hari. |
 | 🧪 **Jalan Instan dengan Mode Demo** | Tanpa konfigurasi Supabase pun aplikasi langsung menyala memakai data demo — ideal untuk eksplorasi desain dan pengembangan UI lokal. |
 
@@ -132,7 +132,7 @@ Repository ini mengikuti **Pola Sarang Laba-Laba** — satu pusat logika melayan
 │  ├─ components/
 │  │  ├─ ui/                    # Primitif desain (Button, Card, MediaCarousel, MediaLightbox, Modal, Skeleton, ...)
 │  │  ├─ motion/                # Sistem pegas CSS, SharedMorph (<ViewTransition>), efek 3D, dan RouteSkeleton
-│  │  ├─ public/                # Shell publik, Dynamic Island, Spotlight, Buku Angkatan, Songfess, TOC artikel
+│  │  ├─ public/                # Shell publik, Kapsul Atas, Spotlight, Buku Angkatan, Songfess, TOC artikel
 │  │  ├─ admin/                 # Kit komponen panel admin bersama & editor TipTap v3
 │  │  ├─ media-editor/          # Editor foto non-destruktif (crop, rotasi, koreksi warna, filter)
 │  │  ├─ auth/                  # Form login & setup owner pertama
@@ -164,8 +164,8 @@ Seluruh skrip di bawah ini dijalankan otomatis oleh [GitHub Actions CI](./.githu
 | `npm run check:media-formats` | Memastikan sinkronisasi registry MIME/ukuran media antara TypeScript dan `schema.sql`. |
 | `npm run check:share-target` | Memastikan konstanta PWA Share Target selaras dengan `public/sw.js`. |
 | `npm run check:schema` | Menjalankan `supabase/schema.sql` 2× di Postgres lokal (PGlite) serta menguji RPC & RLS. |
-| `npm run test:unit` | Menjalankan seluruh unit test Vitest (keamanan, autentikasi, OKLCH, QR, optik & fisika Liquid Glass). |
-| `npm run test:e2e` | Menjalankan uji E2E Playwright (rute publik, gestur Liquid Glass, dan audit WCAG 2.2 AA Terang & Gelap). |
+| `npm run test:unit` | Menjalankan seluruh unit test Vitest (keamanan, autentikasi, OKLCH, QR, optik & fisika Liquid Glass serta ruang 4D). |
+| `npm run test:e2e` | Menjalankan uji E2E Playwright (rute publik, gestur Liquid Glass, panggung 3D/4D, dan audit WCAG 2.2 AA Terang & Gelap). |
 | `npm run audit:prod` | Memeriksa celah keamanan pada dependensi produksi. |
 
 ---
@@ -186,9 +186,11 @@ Kontribusi dalam bentuk laporan bug, usulan fitur, perbaikan dokumentasi, pull r
 
 ---
 
-## 📄 Lisensi
+## 📄 Lisensi & Kredit
 
-Dirilis di bawah **[MIT License](./LICENSE)**. Lisensi pustaka pihak ketiga dicantumkan di **[`THIRD_PARTY_NOTICES.md`](./.github/THIRD_PARTY_NOTICES.md)**.
+Dirilis di bawah **[MIT License](./LICENSE)**. Daftar lengkap kredit, pembuat, tautan sumber resmi, lisensi pustaka pihak ketiga (termasuk Next.js, React, Tailwind CSS, Motion, Three.js, `@onlymoein/liquidglass`, TipTap, Lucide, Supabase, `heic-to`, `web-push`, dan Plus Jakarta Sans), serta pemberitahuan merek dagang dicantumkan di **[`THIRD_PARTY_NOTICES.md`](./.github/THIRD_PARTY_NOTICES.md)**.
+
+> *Semua merek dagang layanan integrasi pihak ketiga yang disebut secara teknis adalah milik pemegang hak masing-masing. Proyek ini independen dan tidak berafiliasi maupun disponsori oleh pihak mana pun.*
 
 <div align="center">
 

@@ -6,7 +6,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Placeholder saat data kosong, meniru ContentUnavailableView iOS:
+ * Placeholder saat data kosong, meniru ContentUnavailableView antarmuka modern:
  * mendukung ilustrasi isometrik tipis Hairline (7 varian ruang) maupun plat
  * ikon mengambang berlatar permukaan berkontras tinggi.
  */

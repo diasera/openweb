@@ -23,7 +23,7 @@ export const VISITOR_COOKIE = "kelas_visitor"; // id pengunjung anonim (tracking
 export const STORAGE_BUCKETS = {
   media: "media", // foto/video publik & admin
   mediaInbox: "media-inbox", // PRIVAT: direct upload menunggu verifikasi/moderasi
-  music: "music", // audio playlist Dynamic Island
+  music: "music", // audio playlist Kapsul Atas
   members: "members", // foto profil anggota
   blog: "blog", // gambar artikel
   site: "site", // hero, logo, favicon
@@ -148,7 +148,7 @@ export function adminBlogEditorHref(postId?: string): `/profil/blog/${string}` {
 
 /**
  * Sumber tunggal judul, hierarki, dan kerangka pemuatan child view admin
- * (Dynamic Island + RouteSkeleton). Route auth sengaja tidak termasuk karena
+ * (Kapsul Atas + RouteSkeleton). Route auth sengaja tidak termasuk karena
  * tampil sebagai alur modal terpisah.
  */
 export function getAdminRouteNavigation(
@@ -242,7 +242,7 @@ export const MEDIA_UPLOAD_ACCEPT = MEDIA_SOURCE_ACCEPT;
 export const AUDIO_UPLOAD_ACCEPT = AUDIO_SOURCE_ACCEPT;
 
 export const PHOTO_EDITOR_HELP =
-  "Editor tersedia untuk foto statis. HEIC/HEIF iPhone dinormalisasi otomatis; animasi dan video tidak diratakan diam-diam.";
+  "Editor tersedia untuk foto statis. Format HEIC/HEIF dinormalisasi otomatis; animasi dan video tidak diratakan diam-diam.";
 
 export const AUDIO_UPLOAD_HELP =
-  "MP3, M4A/AAC, Ogg/Opus, WebM, FLAC, dan WAV. M4P FairPlay/DRM tidak dapat diproses.";
+  "MP3, M4A/AAC, Ogg/Opus, WebM, FLAC, dan WAV. File terproteksi DRM (M4P) tidak dapat diproses.";

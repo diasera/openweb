@@ -28,7 +28,7 @@ export function PhonePreviewFrame({
             aspect === "story" && "aspect-9/16",
           )}
         >
-          {/* Pil Dynamic Island dekoratif */}
+          {/* Pil Kapsul Atas dekoratif */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-2 z-20 flex h-4.5 w-20 -translate-x-1/2 items-center justify-end rounded-full bg-black/90 px-2 shadow-xs ring-1 ring-white/10"

@@ -36,7 +36,7 @@ export function computeSliderValue(
 }
 
 /**
- * Slider Liquid Glass iOS 26 terpusat (Pola Sarang Laba-Laba):
+ * Slider Liquid Glass terpusat (Pola Sarang Laba-Laba):
  * - Jalur kaca cekung + pengisi glossy + knop tetesan kaca yang membesar &
  *   memanjang elastis saat digeser, disertai pil nilai mengambang (loupe)
  *   di atas jempol serta dukungan penuh keyboard (ARIA slider).

@@ -3,7 +3,7 @@ import { slidePreviewUrl, type MediaSlide } from "@/lib/media/slides";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
 
-/** Fragmen waktu kecil agar browser (termasuk iOS Safari) melukis frame pertama. */
+/** Fragmen waktu kecil agar browser (termasuk browser seluler) melukis frame pertama. */
 const FIRST_FRAME = "#t=0.1";
 
 /**

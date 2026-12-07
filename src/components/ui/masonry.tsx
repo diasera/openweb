@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Grid masonry ala Pinterest tanpa library (utility `masonry` di globals.css:
+ * Grid masonry ala galeri masonry tanpa library (utility `masonry` di globals.css:
  * grid-lanes bila didukung, CSS columns sebagai fallback).
  * - `mobileCols={1}` mencegah kartu berteks panjang/metadata (seperti Pesan)
  *   terjepit di layar 390px.

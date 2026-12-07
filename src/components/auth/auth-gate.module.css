@@ -99,7 +99,7 @@
   }
 }
 
-/* Login gagal: form bergetar sekali, seperti kolom kode sandi iOS. */
+/* Login gagal: form bergetar sekali, seperti kolom kode sandi antarmuka modern. */
 .shake {
   animation: gate-shake 380ms var(--motion-ease-in-out);
 }

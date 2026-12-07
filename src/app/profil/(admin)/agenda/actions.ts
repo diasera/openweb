@@ -58,7 +58,7 @@ const schema = z
     return { ...data, startsAt, endsAt };
   });
 
-/** Acara terdekat tampil di Dynamic Island semua halaman dan di beranda. */
+/** Acara terdekat tampil di Kapsul Atas semua halaman dan di beranda. */
 function revalidateAgenda() {
   revalidatePath(adminFeatureHref("agenda"));
   revalidatePath("/agenda");

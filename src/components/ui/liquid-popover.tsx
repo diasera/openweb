@@ -27,7 +27,7 @@ interface Coords {
 
 /**
  * Popover Liquid Glass terpusat berbasis portal (`sheet-panel`, flip otomatis
- * bila menyentuh tepi viewport, dan masuk dengan pegas iOS 26).
+ * bila menyentuh tepi viewport, dan masuk dengan pegas optik modern).
  * Dipakai oleh `LiquidSelect`, `AddToCalendar`, dan pemilih lagu `MessageComposer`.
  */
 export function LiquidPopover({

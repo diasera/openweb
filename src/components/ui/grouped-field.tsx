@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 /**
- * Field tanpa bingkai di dalam grup ala iOS Settings (dibungkus `MenuGroup`).
+ * Field tanpa bingkai di dalam grup bergaya modern Settings (dibungkus `MenuGroup`).
  * Satu bentuk untuk Buat Pin dan gerbang Auth admin; fokus ditandai latar baris.
  */
 export const groupedInputClass =
   "placeholder:text-muted w-full bg-transparent text-base outline-hidden sm:text-subhead";
 
-/** Judul kecil di atas grup field, seperti header section iOS. */
+/** Judul kecil di atas grup field, seperti header section antarmuka modern. */
 export function GroupLabel({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <h2 id={id} className="text-muted px-4 text-footnote font-medium uppercase">

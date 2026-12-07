@@ -37,7 +37,7 @@ export interface MediaCarouselProps {
   /** Mode terkontrol (composer): induk memilih slide aktif. */
   index?: number;
   onIndexChange?: (index: number) => void;
-  /** Gestur ketuk dua kali (Simpan ala Instagram) beserta animasi burst. */
+  /** Gestur ketuk dua kali (Simpan ala carousel sosial) beserta animasi burst. */
   onDoubleTap?: () => void;
   /** Tampilkan tombol kaca untuk membuka Theater Lightbox layar penuh (zoom & pan). */
   allowFullscreen?: boolean;
@@ -169,7 +169,7 @@ export function MediaCarousel({
     onDoubleTap();
   }
 
-  // Sentuh dideteksi manual karena iOS Safari tidak andal mengirim dblclick;
+  // Sentuh dideteksi manual karena browser seluler tidak andal mengirim dblclick;
   // mouse memakai `dblclick` bawaan (onDoubleClick).
   function onPointerUp(event: PointerEvent<HTMLDivElement>) {
     const down = downRef.current;

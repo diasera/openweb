@@ -30,7 +30,7 @@ function subscribeSeen(onStoreChange: () => void) {
 }
 
 /**
- * Status baca pengumuman terbaru yang sinkron lintas Dynamic Island,
+ * Status baca pengumuman terbaru yang sinkron lintas Kapsul Atas,
  * halaman `/notifikasi`, dan tab browser lain — aman hidrasi SSR.
  */
 export function useUnreadAnnouncement(announcement: IslandAnnouncement | null) {
@@ -53,7 +53,7 @@ export function useUnreadAnnouncement(announcement: IslandAnnouncement | null) {
 }
 
 /**
- * Live Activity pengumuman di kapsul Dynamic Island: tampil ketika ada siaran
+ * Live Activity pengumuman di kapsul Kapsul Atas: tampil ketika ada siaran
  * terbaru (≤ 72 jam) yang belum dibaca pengunjung.
  */
 export function IslandAnnouncementChip({
@@ -87,7 +87,7 @@ export function IslandAnnouncementChip({
   );
 }
 
-/** Kartu siaran pengumuman di dalam quick panel Dynamic Island. */
+/** Kartu siaran pengumuman di dalam quick panel Kapsul Atas. */
 export function IslandAnnouncementCard({
   announcement,
   onNavigate,

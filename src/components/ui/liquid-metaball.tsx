@@ -18,7 +18,7 @@ export interface MetaballOrbAction {
 }
 
 /**
- * Kontainer Liquid Metaball Split & Merge terpusat (adaptasi Apple
+ * Kontainer Liquid Metaball Split & Merge terpusat (adaptasi optik
  * `GlassEffectContainer` + `glassEffectID` untuk Web, Pola Sarang Laba-Laba).
  *
  * Memakai arsitektur dua lapis:

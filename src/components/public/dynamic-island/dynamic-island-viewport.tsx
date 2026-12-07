@@ -81,7 +81,7 @@ const ISLAND_VIEW_TRANSITION = {
 };
 
 /**
- * Satu-satunya renderer Dynamic Island (Pola Sarang Laba-Laba).
+ * Satu-satunya renderer Kapsul Atas (Pola Sarang Laba-Laba).
  * - Tampilan `route` memakai kunci stabil `"route"` sehingga navigasi antar menu
  *   di mobile & desktop TIDAK pernah membongkar tombol utilitas (musik/cari/tema)
  *   ataupun mereset pegas `DesktopNavRail`.
@@ -176,7 +176,7 @@ export function DynamicIslandViewport({
     [music, pathname, routeExpanded],
   );
 
-  // Fisika tetesan air mata penjaga volume (scaleX * scaleY ≈ 1) + pantulan pegas iOS 26/27
+  // Fisika tetesan air mata penjaga volume (scaleX * scaleY ≈ 1) + pantulan pegas optik modern
   const islandJelly = useLiquidJelly(headerRef, {
     axis: "y",
     allowDown: !routeExpanded && !music.expanded,

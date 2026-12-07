@@ -327,7 +327,7 @@ export function themePrimaryHex(
 }
 
 /**
- * Warna bilah browser/status = latar aplikasi (pola iOS: bar menyatu dengan
+ * Warna bilah browser/status = latar aplikasi (pola tepi menyatu: bar menyatu dengan
  * konten), mengikuti preset aktif maupun override manual.
  */
 export function themeBackgroundHex(theme: ThemeTokens | null | undefined): {

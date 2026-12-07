@@ -14,7 +14,7 @@ export function readNotificationLastSeen(): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** Catat waktu baca terbaru dan kabari Dynamic Island + halaman notifikasi. */
+/** Catat waktu baca terbaru dan kabari Kapsul Atas + halaman notifikasi. */
 export function markNotificationSeen(iso: string) {
   const stamp = Date.parse(iso);
   if (Number.isNaN(stamp)) return;

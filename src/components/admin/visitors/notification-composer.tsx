@@ -80,7 +80,7 @@ export function NotificationComposer({
       successDescription:
         vapidReady && pushCount > 0
           ? `Tersimpan di aplikasi & dikirim ke ${pushCount} perangkat push.`
-          : "Tersimpan di halaman notifikasi & Dynamic Island.",
+          : "Tersimpan di halaman notifikasi & Kapsul Atas.",
       errorMessage: "Koneksi terputus saat mengirim notifikasi. Coba lagi.",
       onSuccess: () => {
         setDraft({ title: "", body: "", url: "" });

@@ -24,7 +24,7 @@ export interface LiquidPinchOptions {
   /**
    * Faktor konservasi luas/volume kaca (0..1).
    * Pada nilai bawaan 0.84, tarikan vertikal yang memanjangkan `scaleY` otomatis
-   * mencubit pinggang `scaleX` sehingga `scaleX * scaleY ≈ 1` (khas gel iOS 26).
+   * mencubit pinggang `scaleX` sehingga `scaleX * scaleY ≈ 1` (khas gel optik modern).
    */
   volumeFactor?: number;
 }
@@ -101,7 +101,7 @@ export interface UseLiquidJellyOptions extends LiquidPinchOptions {
   allowRight?: boolean;
   disabled?: boolean;
   activationThresholdPx?: number;
-  /** Ambang jarak tarikan (px) untuk memicu aksi saat dilepas (mis. buka/tutup Dynamic Island / swipe dismiss). */
+  /** Ambang jarak tarikan (px) untuk memicu aksi saat dilepas (mis. buka/tutup Kapsul Atas / swipe dismiss). */
   commitThresholdUpPx?: number;
   commitThresholdDownPx?: number;
   commitThresholdLeftPx?: number;
@@ -119,7 +119,7 @@ export interface UseLiquidJellyOptions extends LiquidPinchOptions {
 
 /**
  * Hook fisika jeli Liquid Glass bersama (Pola Sarang Laba-Laba):
- * - Dipakai oleh Dynamic Island (tarik-bawah / usap-atas berbentuk tetesan air mata)
+ * - Dipakai oleh Kapsul Atas (tarik-bawah / usap-atas berbentuk tetesan air mata)
  *   dan Orb `+` terpisah di Tab Bar (cubitan kenyal segala arah).
  * - Menerima `targetRef` dari pemanggil (ramah React Compiler) dan menggunakan
  *   listener `window` saat gestur aktif agar tidak pernah kehilangan pointer.

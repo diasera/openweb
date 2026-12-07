@@ -57,7 +57,7 @@ export function EcosystemFigure({
       id: "agenda",
       label: "Agenda",
       href: "/agenda",
-      summary: "Jadwal kegiatan lengkap dengan hitung mundur Dynamic Island & ekspor .ics.",
+      summary: "Jadwal kegiatan lengkap dengan hitung mundur Kapsul Atas & ekspor .ics.",
       metric: `${counts.events} agenda`,
       cx: 462,
       cy: 196,

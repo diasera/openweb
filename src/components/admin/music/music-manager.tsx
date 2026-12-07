@@ -207,7 +207,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
           <EmptyState
             icon={<Music2 className="size-8" />}
             title="Belum ada lagu"
-            description="Unggah lagu pertama; pengunjung bisa memutarnya dari Dynamic Island."
+            description="Unggah lagu pertama; pengunjung bisa memutarnya dari Kapsul Atas."
           />
         ) : (
           <AdminList label="Playlist">

@@ -87,7 +87,7 @@ function primaryAction(saved: PostStatus | null, next: PostStatus): PrimaryActio
 /**
  * Editor artikel: judul besar + editor kaya sebagai fokus utama; publikasi
  * (status Draf/Terbit/Arsip), cover, kategori, tag, ringkasan, dan pratinjau
- * Google di kolom samping. Dynamic Island hanya memuat Kembali, judul, dan
+ * Google di kolom samping. Kapsul Atas hanya memuat Kembali, judul, dan
  * SATU tombol utama selama ada perubahan (prioritas edit). Ctrl/⌘+S
  * menyimpan dengan status terpilih. Setelah simpan, editor tetap terbuka.
  */

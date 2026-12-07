@@ -271,7 +271,7 @@ export function EventCountdown({
 
 /**
  * Lencana status waktu nyata ringkas ("Berlangsung", "Besok", "H-5") untuk
- * header kartu agenda bergaya Luma.
+ * header kartu agenda bergaya editorial modern.
  */
 export function EventStatusBadge({ event }: { event: EventTiming }) {
   const current = useNow();

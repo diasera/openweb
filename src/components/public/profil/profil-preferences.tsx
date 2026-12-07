@@ -18,7 +18,7 @@ import {
 
 /**
  * Preferensi pengunjung di hub Profil: lonceng notifikasi, musik latar,
- * slider **Tampilan Kaca** (ala iOS 27 Liquid Glass Look: Ultra Bening ↔ Pekat),
+ * slider **Tampilan Kaca** (Ultra Bening ↔ Pekat),
  * dan sakelar **Ruang 3D & 4D** (Penuh ↔ Hemat Daya). Semua tersimpan lokal.
  */
 export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
@@ -87,7 +87,7 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
             defaultValue={DEFAULT_GLASS_LOOK}
             value={appearance.glassLook}
             onChange={setGlassLookPref}
-            label="Kejernihan Tampilan Kaca Liquid Glass"
+            label="Kejernihan Tampilan Liquid Glass"
             displayValue={glassLookLabel(appearance.glassLook)}
           />
           <div className="text-muted mt-1 flex justify-between text-[0.65rem] font-medium">

@@ -16,7 +16,7 @@ export interface AdminActionFeedback {
 
 /**
  * Satu pintu menjalankan Server Action admin: transition pending, galat
- * ActionResult, exception jaringan, umpan balik Dynamic Island, dan callback
+ * ActionResult, exception jaringan, umpan balik Kapsul Atas, dan callback
  * state lokal. Exception WAJIB ditangkap di sini: di React 19 galat dalam
  * transition async diteruskan ke error boundary dan merobohkan halaman admin.
  */

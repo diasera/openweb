@@ -6,7 +6,7 @@ import { SiteLogo } from "@/components/public/site-logo";
  * Sheet kaca berisi form Auth: bottom sheet di ponsel, kartu melayang di
  * layar lebar. Logo bercincin gradien yang berputar pelan, judul masuk per
  * kata, lalu isi menyusul dari blur — masuk dengan motion "present" seperti
- * sheet iOS.
+ * sheet antarmuka modern.
  */
 export function AuthCard({
   siteName,

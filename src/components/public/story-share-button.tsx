@@ -34,7 +34,7 @@ export function StoryShareButton({
       const outcome = await shareOrDownloadStoryCard(spec);
       if (outcome === "downloaded") {
         toast.success("Kartu Story 9:16 diunduh", {
-          description: "Siap dipasang ke Instagram Story atau WhatsApp Status.",
+          description: "Siap dibagikan ke Story atau Status media sosial.",
         });
       }
     } catch (error) {

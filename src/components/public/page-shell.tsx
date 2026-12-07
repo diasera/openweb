@@ -8,7 +8,7 @@ import { pageMainClass } from "./page-main";
 import { VisitorTracker } from "./visitor-tracker";
 
 /**
- * Kerangka konten halaman aplikasi. Dynamic Island + Tab Bar dirender satu kali
+ * Kerangka konten halaman aplikasi. Kapsul Atas + Tab Bar dirender satu kali
  * oleh AppChromeProvider; shell ini hanya mendaftarkan konfigurasi halaman.
  */
 export function PageShell({

@@ -81,7 +81,7 @@ function withPageActions(
 
 /**
  * Pemilik tunggal chrome aplikasi. Provider hidup di root layout sehingga
- * Dynamic Island dan Tab Bar tidak pernah dibuat ulang saat navigasi.
+ * Kapsul Atas dan Tab Bar tidak pernah dibuat ulang saat navigasi.
  */
 export function AppChromeProvider({
   siteName,

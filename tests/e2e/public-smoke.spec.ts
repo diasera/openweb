@@ -203,7 +203,7 @@ test.describe("Keyboard & dialog interactions", () => {
     expect(mobileGlass.fabHeight).toBeGreaterThanOrEqual(44);
   });
 
-  test("Dynamic Island di mobile tidak pernah kosong atau hilang ikon saat pindah menu cepat", async ({
+  test("Kapsul Atas di mobile tidak pernah kosong atau hilang ikon saat pindah menu cepat", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -259,10 +259,10 @@ test.describe("Keyboard & dialog interactions", () => {
   });
 });
 
-test.describe("Interactive Liquid Glass motion & gestures", () => {
+test.describe("Interaksi gerak & gestur Liquid Glass", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("interaksi Liquid Glass kursor & geser (Fresnel pointer, Tab Bar scrub, Dynamic Island pull-down)", async ({
+  test("interaksi Liquid Glass kursor & geser (Fresnel pointer, Tab Bar scrub, tarik-bawah Kapsul Atas)", async ({
     page,
   }) => {
     // Menguji 6 rute & 7 gestur beruntun dalam satu alur.
@@ -290,7 +290,7 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
     expect(litState.lgX).toMatch(/%$/);
     expect(litState.lgY).toMatch(/%$/);
 
-    // 1a. Desktop: tombol kaca biasa ("Lihat semua") & hitung mundur EventCard mendukung cubit/geser Liquid Glass
+    // 1a. Desktop: tombol kaca biasa ("Lihat semua") & hitung mundur EventCard mendukung cubit/geser elastis
     const seeAllBtn = page.getByRole("link", { name: /Lihat semua/i }).first();
     await seeAllBtn.scrollIntoViewIfNeeded();
     const sb = await seeAllBtn.boundingBox();
@@ -366,7 +366,7 @@ test.describe("Interactive Liquid Glass motion & gestures", () => {
     await expect(page.getByRole("heading", { name: "Galeri" })).toBeVisible();
     await page.waitForTimeout(350);
 
-    // 3. Tarik ke bawah pada Dynamic Island membuka Quick Panel
+    // 3. Tarik ke bawah pada Kapsul Atas membuka Quick Panel
     const island = page.locator("header[data-dynamic-island]");
     const expandBtn = island.locator('button[aria-haspopup="dialog"]').first();
     await expect(expandBtn).toBeVisible();
@@ -555,7 +555,7 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     expect(consoleErrors, "Console errors Kartu ID 3D").toEqual([]);
   });
 
-  test("preferensi 4D di /profil (Tampilan Kaca iOS 27 + Ruang 3D/4D) aktif live & bertahan saat reload", async ({
+  test("preferensi 4D di /profil (Tampilan Kaca + Ruang 3D/4D) aktif live & bertahan saat reload", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -567,7 +567,7 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
 
     await page.goto("/profil", { waitUntil: "networkidle" });
     const slider = page.getByRole("slider", {
-      name: "Kejernihan Tampilan Kaca Liquid Glass",
+      name: "Kejernihan Tampilan Liquid Glass",
     });
     await expect(slider).toBeVisible();
     await slider.focus();

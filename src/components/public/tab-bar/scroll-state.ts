@@ -1,5 +1,5 @@
 /**
- * Mesin status murni untuk Scroll-Adaptive Chrome Minimization (iOS 26/27):
+ * Mesin status murni untuk Scroll-Adaptive Chrome Minimization (optik modern):
  * - Di puncak halaman (`scrollY < 56`): selalu mekar penuh.
  * - Gulir ke bawah (`deltaY > 6` & `scrollY >= 80`): menciut elegan agar konten lega.
  * - Gulir ke atas (`deltaY < -6`): langsung mekar penuh kembali.

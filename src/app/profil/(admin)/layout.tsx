@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 /**
  * Guard bersama seluruh child view admin. Shell hanya mendaftarkan child view
- * ke Dynamic Island/Tab Bar global; tidak membuat sidebar atau top bar kedua.
+ * ke Kapsul Atas/Tab Bar global; tidak membuat sidebar atau top bar kedua.
  * Setiap Server Action tetap memanggil requireFeature/requireAdmin sendiri
  * karena action bisa dikirim langsung tanpa melewati layout ini.
  */

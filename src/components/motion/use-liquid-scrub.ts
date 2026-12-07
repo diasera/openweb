@@ -52,7 +52,7 @@ export function resolveScrubTargetIndex(
 /**
  * Menghitung faktor regang tetesan cairan (*squash-and-stretch* + pop-out lens)
  * berdasarkan kecepatan geser horizontal (px/detik) dan status drag aktif
- * sesuai kalibrasi Apple iOS 26 Presisi.
+ * sesuai kalibrasi optik optik modern Presisi.
  */
 export function computeLiquidStretch(
   velocityPxPerSec: number,
@@ -70,11 +70,11 @@ export function computeLiquidStretch(
 type DragMode = "none" | "scrub" | "pinch";
 
 /**
- * Mesin fisika tetesan Liquid Glass Apple iOS 26 Presisi (Pola Sarang Laba-Laba):
+ * Mesin fisika tetesan Liquid Glass optik optik modern Presisi (Pola Sarang Laba-Laba):
  * - Geser jari HP (`touch`) maupun drag kursor laptop (`mouse`) pada Tab Bar,
  *   Desktop Top Bar, Segmented Control, dan sakelar kepadatan/tampilan.
  * - Tetesan mengembang melewati tepi kapsul (*pop-out magnifying droplet*) dengan
- *   `loupeClipPath` 120Hz lintas-browser (Chrome, Safari iOS, Firefox) tanpa re-render.
+ * `loupeClipPath` 120Hz lintas-browser (Chrome, browser seluler, Firefox) tanpa re-render.
  * - Cubitan jeli penjaga volume (`scaleX * scaleY ≈ 1`) saat Tab Bar ditarik ke atas
  *   (`verticalPinch: true`) maupun saat over-drag melewati ujung kiri/kanan.
  * - Regangan perjalanan (*traveling stretch*) otomatis saat tap/klik melompati menu.

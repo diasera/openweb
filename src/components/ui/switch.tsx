@@ -3,7 +3,7 @@
 import { Switch as LiquidGlassSwitch } from "@onlymoein/liquidglass";
 
 /**
- * Toggle iOS 27 Liquid Glass terpusat berbasis `@onlymoein/liquidglass` (Pola Sarang Laba-Laba):
+ * Toggle Liquid Glass terpusat berbasis `@onlymoein/liquidglass` (Pola Sarang Laba-Laba):
  * - Mendukung tap, klik, keyboard, dan geser jari/kursor kontinu dengan fisika pegas + jeli.
  * - Knop mengangkat menjadi lensa kaca bening yang membiaskan jalur warna di baliknya
  *   secara optik lewat Web Worker.

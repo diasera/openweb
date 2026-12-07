@@ -27,7 +27,7 @@ function isPromptSuppressed(): boolean {
 
 /**
  * Banner kaca ringkas ajakan notifikasi (mendukung usap-bawah / usap-kanan
- * bergaya iOS 26 via `useLiquidJelly` dan menghormati `--tabbar-clearance` +
+ * bergaya optik modern via `useLiquidJelly` dan menghormati `--tabbar-clearance` +
  * `--safe-bottom` agar tidak pernah bertabrakan dengan Tab Bar).
  */
 export function NotifPrompt({

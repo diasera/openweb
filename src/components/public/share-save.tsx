@@ -84,7 +84,7 @@ export function useSaveToggle(kind: SavedKind, itemId: string) {
     if (toggleSaved(kind, itemId)) notifySaved();
   }
 
-  // Seperti "suka" Instagram: ketuk dua kali hanya menyimpan, tidak pernah
+  // Seperti "suka" carousel sosial: ketuk dua kali hanya menyimpan, tidak pernah
   // melepas; idempoten meski gestur terpicu beruntun sebelum render ulang.
   function save() {
     if (saveItem(kind, itemId)) notifySaved();

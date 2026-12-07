@@ -8,7 +8,7 @@ const SIZES = {
 } as const;
 
 /**
- * Plat ikon berwarna ala Pengaturan iOS dengan material gloss. Warna datang
+ * Plat ikon berwarna ala Pengaturan antarmuka modern dengan material gloss. Warna datang
  * dari kelas tone pemanggil (mis. `bg-tone-orange text-white`), sehingga
  * preferensi Profil, banner notifikasi, dan admin berbagi satu bentuk.
  */

@@ -207,7 +207,7 @@ describe("Deterministic site time formatting (hydration-safe)", () => {
   });
 });
 
-describe("Liquid Glass gestures, physics & hydration guards", () => {
+describe("Gestur Liquid Glass, fisika pegas & penjaga hidrasi", () => {
   it("menghitung target indeks dan peregangan squash-and-stretch untuk geser Liquid Glass", () => {
     const slots = [
       { x: 4, y: 4, w: 60, h: 44 },
@@ -259,7 +259,7 @@ describe("Liquid Glass gestures, physics & hydration guards", () => {
     expect(upArea).toBeGreaterThan(0.95);
     expect(upArea).toBeLessThan(1.06);
 
-    // Tarik ke bawah (Dynamic Island): tetesan air mata menjuntai dari jangkar atas
+    // Tarik ke bawah (Kapsul Atas): tetesan air mata menjuntai dari jangkar atas
     const pullDown = computeVolumePreservingPinch(0, 80, {
       maxShiftX: 0,
       maxShiftY: 22,
@@ -383,7 +383,7 @@ describe("Liquid Glass gestures, physics & hydration guards", () => {
     expect(farAway.opacity).toBe(0);
   });
 
-  it("menghitung token Tampilan Kaca iOS 27, vektor Control-Origin Morph, dan status Scroll-Adaptive Tab Bar 4D", () => {
+  it("menghitung token Tampilan Kaca, vektor Control-Origin Morph, dan status Scroll-Adaptive Tab Bar 4D", () => {
     expect(clampGlassLook(-20)).toBe(0);
     expect(clampGlassLook(140)).toBe(100);
     expect(glassLookLabel(12)).toBe("Ultra Bening");

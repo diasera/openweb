@@ -126,7 +126,7 @@ export function DraftPhotoEditor({
 }
 
 /**
- * Bagian media ala Instagram untuk Buat Pin dan Edit postingan admin: pilih
+ * Bagian media ala carousel sosial untuk Buat Pin dan Edit postingan admin: pilih
  * banyak foto/video, pratinjau carousel persis seperti yang akan tampil,
  * edit foto per item, lalu urutkan/jadikan sampul/hapus lewat filmstrip.
  */
@@ -330,7 +330,7 @@ export function MediaComposer({
 
 /**
  * Urutan item: tekan-tahan (sentuh) atau seret (mouse) untuk memindah,
- * Alt+panah untuk keyboard. Item lain bergeser dengan spring seperti iOS.
+ * Alt+panah untuk keyboard. Item lain bergeser dengan spring bergaya modern.
  */
 function Filmstrip({
   drafts,

@@ -18,7 +18,7 @@ export function fieldClass(
   );
 }
 
-/** Input teks bergaya iOS. 16px di ponsel agar iOS Safari tidak auto-zoom. */
+/** Input teks bergaya modern. 16px di ponsel agar browser seluler tidak auto-zoom. */
 export function Input({ className, ...props }: ComponentPropsWithRef<"input">) {
   return (
     <input

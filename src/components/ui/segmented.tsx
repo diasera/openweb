@@ -4,7 +4,7 @@ import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Segmented control iOS 26 Liquid Glass: pembungkus tipis di atas primitif
+ * Segmented control Liquid Glass: pembungkus tipis di atas primitif
  * terpusat `LiquidPillScrubber` (Pola Sarang Laba-Laba) agar tetesan pop-out,
  * lensa pembesar, cubitan elastis 2D, dan keyboard roving tabindex 100% seragam.
  */

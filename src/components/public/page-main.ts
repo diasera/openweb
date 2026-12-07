@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils/cn";
 /**
  * Kelas `<main>` halaman aplikasi. Dipakai PageShell dan kerangka pemuatan
  * (RouteSkeleton) agar kerangka berdiri tepat di posisi konten aslinya.
- * Top clearance menyamai tinggi fixed Dynamic Island (mobile 4.5rem, desktop 5.5rem)
+ * Top clearance menyamai tinggi fixed Kapsul Atas (mobile 4.5rem, desktop 5.5rem)
  * sehingga ekspansi panel melayang tanpa mendorong konten.
  */
 export function pageMainClass(hideTabBar = false): string {

@@ -156,7 +156,7 @@ export default async function PengunjungPage({
           </div>
           <p className="text-muted mb-5 text-sm">
             Terlihat oleh {bellCount} pengunjung yang menyalakan lonceng (serta
-            tampil di Dynamic Island)
+            tampil di Kapsul Atas)
             {vapidReady && pushCount > 0
               ? ` dan terkirim langsung ke ${pushCount} perangkat push.`
               : "."}

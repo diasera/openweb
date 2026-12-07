@@ -3,7 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Tombol iOS (pill). Varian & ukuran didefinisikan sekali di sini lalu dipakai
+ * Tombol antarmuka modern (pill). Varian & ukuran didefinisikan sekali di sini lalu dipakai
  * ulang seluruh aplikasi (pola sarang laba-laba).
  */
 type Variant =
@@ -28,7 +28,7 @@ const VARIANTS: Record<Variant, string> = {
     "text-foreground hover:bg-white/14 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.62)] dark:hover:bg-white/10 dark:hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]",
   // Kaca adaptif tema (bukan putih hardcoded) supaya bagus di light & dark.
   glass: "glass-button text-foreground",
-  // Aksi destruktif ala iOS: teks merah di atas kaca tint merah bertepi spekular.
+  // Aksi destruktif bergaya modern: teks merah di atas kaca tint merah bertepi spekular.
   danger:
     "border border-danger/28 bg-danger/12 text-danger shadow-[inset_0_1px_0_rgb(255_255_255/0.55)] backdrop-blur-md hover:bg-danger/20 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]",
   "danger-solid":

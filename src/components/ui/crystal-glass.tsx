@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils/cn";
 export type CrystalGlassClarity = "clear" | "chrome" | "sheet";
 
 /**
- * Varian resmi Apple Liquid Glass (iOS 26/27):
+ * Varian resmi Liquid Glass:
  * - `regular`: kaca adaptif standar untuk chrome, navbar, tabbar, & sheet
  * - `clear`: kaca ultra-bening khusus di atas foto/video
  * - `tinted`: kaca beraksen merek untuk 1–2 CTA utama
@@ -22,7 +22,7 @@ export type CrystalGlassVariant = "regular" | "clear" | "tinted" | "identity";
 const CLARITY_TRANSPARENCY: Record<CrystalGlassClarity, number> = {
   /** Kaca air paling jernih (blur ~1.3px, 0% cat putih). */
   clear: 1,
-  /** Chrome mengambang: Dynamic Island, Sticky Bar (blur ~2.4px, 0% cat putih). */
+  /** Chrome mengambang: Kapsul Atas, Sticky Bar (blur ~2.4px, 0% cat putih). */
   chrome: 0.96,
   /** Panel/modal/tabbar terangkat: tetap sangat bening (blur ~5.2px, 0% cat putih) & terbaca. */
   sheet: 0.86,
@@ -51,11 +51,11 @@ export interface CrystalGlassProps extends GlassProps {
 }
 
 /**
- * Primitif kaca cair iOS 27 terpusat berbasis `@onlymoein/liquidglass` (Pola Sarang Laba-Laba).
+ * Primitif kaca cair optik modern terpusat berbasis `@onlymoein/liquidglass` (Pola Sarang Laba-Laba).
  *
  * - Mendukung semua varian Liquid Glass (`regular`, `clear`, `tinted`, `identity`).
- * - Tersambung langsung ke slider **Tampilan Kaca** (iOS 27 Look) di `/profil`
- *   sehingga seluruh Dynamic Island, Tab Bar, Orb +, Modal, & Popover ikut
+ * - Tersambung langsung ke slider **Tampilan Kaca** (Tampilan Kaca) di `/profil`
+ * sehingga seluruh Kapsul Atas, Tab Bar, Orb +, Modal, & Popover ikut
  *   berubah kejernihannya secara sinkron.
  */
 export function CrystalGlass({

@@ -2,7 +2,7 @@ import { STORAGE_KEYS } from "@/lib/utils/storage";
 
 /**
  * Skrip anti-FOUC (Server Component, tanpa JS klien): membaca tema gelap/terang,
- * kejernihan Liquid Glass Look (ala iOS 27), dan mode Kedalaman 4D sebelum React
+ * kejernihan Liquid Glass, dan mode Kedalaman 4D sebelum React
  * hidrasi agar tidak pernah terjadi kilatan warna ataupun hydration mismatch.
  */
 export function ThemeScript() {

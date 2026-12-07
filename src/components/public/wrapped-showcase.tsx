@@ -106,7 +106,7 @@ export function WrappedShowcase({
         onProgress: setVideoProgress,
       });
       toast.success(`Video Recap 9:16 (${result.ext.toUpperCase()}) diunduh`, {
-        description: "Siap dibagikan ke Instagram Story, Reels, atau WhatsApp Status.",
+        description: "Siap dibagikan ke Story, Reels, atau Status media sosial.",
       });
     } catch (error) {
       toast.error(
@@ -245,7 +245,7 @@ export function WrappedShowcase({
             </p>
           )}
 
-          {/* Filter Periode berbasis Liquid Glass Scrubber iOS 26 */}
+          {/* Filter Periode berbasis Liquid Glass Scrubber optik modern */}
           {data.availableYears.length > 0 && (
             <div
               className="motion-blur-in mt-5 flex justify-center"
@@ -564,7 +564,7 @@ export function WrappedShowcase({
                   <span className="text-muted text-xs">
                     {data.topSong.isSongfess
                       ? `Disematkan di ${data.topSong.mentions} pesan anonim`
-                      : "Putar langsung di Dynamic Island"}
+                      : "Putar langsung di Kapsul Atas"}
                   </span>
                   <button
                     type="button"

@@ -2,7 +2,7 @@
   "name": "openweb",
   "version": "1.5.0",
   "private": true,
-  "description": "Template website komunitas yang dapat dikustomisasi dari panel admin, dengan UI terinspirasi iOS dan Pinterest.",
+  "description": "Template website komunitas yang dapat dikustomisasi dari panel admin, dengan antarmuka Liquid Glass dan ruang 3D/4D.",
   "license": "MIT",
   "author": "diasera (https://github.com/diasera)",
   "homepage": "https://github.com/diasera/openweb#readme",

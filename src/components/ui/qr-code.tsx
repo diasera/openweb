@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils/cn";
 /**
  * Komponen QR Code vektor (SVG tunggal) offline bebas dependensi eksternal.
  * Memakai quiet zone minimal 2 modul dan warna kontras tegas agar cepat dipindai
- * kamera iOS maupun Android di mode terang dan gelap.
+ * kamera antarmuka modern maupun Android di mode terang dan gelap.
  */
 export function QrCodeSvg({
   value,

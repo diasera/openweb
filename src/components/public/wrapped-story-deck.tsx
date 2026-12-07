@@ -51,7 +51,7 @@ const CHAPTER_BACKDROP: Record<ChapterKey, string> = {
 
 /**
  * Mode Story Deck layar penuh untuk Kilas Balik v2:
- * 5 bab sinematik penuh warna ala Spotify/Apple Replay dengan atmosfer unik
+ * 5 bab sinematik penuh warna ala kilas balik tahunan/optik Replay dengan atmosfer unik
  * per bab, spektrum aktivitas bulanan, kolase foto, & sinkronisasi lagu Songfess.
  */
 export function WrappedStoryDeck({

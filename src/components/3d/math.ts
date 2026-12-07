@@ -126,7 +126,7 @@ export interface GalleryArcPlacement {
 
 /**
  * Menghitung posisi spasial 3D melengkung (terinspirasi galeri Z-space Heyday
- * dan lengkung spatial Apple VisionOS) untuk kartu galeri pada indeks tertentu.
+ * dan lengkung ruang 3D spasial) untuk kartu galeri pada indeks tertentu.
  */
 export function computeGalleryArcTransform(
   index: number,

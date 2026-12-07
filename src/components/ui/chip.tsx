@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils/cn";
 
 /**
  * Chip / pill — dipakai untuk filter, tag jabatan, status ("Pinned"), dsb.
- * Varian sesuai Style Guide Figma (Aktif/Filter/Ketua/Pinned/Kaca).
+ * Varian sesuai Style Guide palet desain (Aktif/Filter/Ketua/Pinned/Kaca).
  */
 type ChipVariant =
   | "solid"

@@ -28,7 +28,7 @@
 }
 
 /* Kurva pegas asli (respons pegas teredam yang disampel ke linear()), setara
- * animasi SwiftUI .smooth (tanpa pantulan), .snappy (pantulan tipis), dan
+ * animasi pegas teredam .smooth (tanpa pantulan), .snappy (pantulan tipis), dan
  * .bouncy. Semua komponen yang memakai token di atas otomatis ikut; browser
  * tanpa linear() tetap memakai cubic-bezier. */
 @supports (transition-timing-function: linear(0, 1)) {
@@ -118,7 +118,7 @@ html:active-view-transition .route-motion {
   .route-motion[data-motion="utility"] { --route-y: 8px; }
 }
 
-/* Tekan cepat dengan micro-squish penjaga volume, lepas memantul ala iOS 26 Presisi. */
+/* Tekan cepat dengan micro-squish penjaga volume, lepas memantul bergaya optik modern. */
 .motion-pressable {
   transition:
     transform var(--motion-sheet) var(--motion-spring-bouncy),
@@ -591,7 +591,7 @@ html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:h
 }
 
 /* Morph View Transitions: elemen bernama (kartu pin, avatar anggota, sampul
- * artikel) bertransisi antar halaman dengan kurva spring ala iOS. Overlay
+ * artikel) bertransisi antar halaman dengan kurva spring bergaya modern. Overlay
  * dibuat tembus klik agar interaksi cepat tidak tertahan selama animasi. */
 ::view-transition {
   pointer-events: none;
@@ -614,7 +614,7 @@ html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:h
   }
 }
 
-/* Chrome (Dynamic Island & Tab Bar) sengaja tidak memakai view-transition-name
+/* Chrome (Kapsul Atas & Tab Bar) sengaja tidak memakai view-transition-name
  * agar tidak menciptakan CSS Backdrop Root yang mematikan backdrop-filter kaca. */
 
 @media (prefers-reduced-motion: reduce) {
@@ -807,7 +807,7 @@ html[data-theme-transition]::view-transition-new(root) {
     0 12px 28px -6px rgb(0 0 0 / 0.64);
 }
 
-/* Cegah nested backdrop-filter di dalam Dynamic Island yang memakai <CrystalGlass>. */
+/* Cegah nested backdrop-filter di dalam Kapsul Atas yang memakai <CrystalGlass>. */
 [data-dynamic-island] .liquid-pill-thumb {
   backdrop-filter: none;
 }
@@ -1216,7 +1216,7 @@ html[data-theme-transition]::view-transition-new(root) {
   animation: motion-reaction-pop 320ms var(--motion-spring-bouncy);
 }
 
-/* ---- Micro-Symbol Motion di Atas Kaca (ala Apple symbolEffect) ------------- */
+/* ---- Micro-Symbol Motion di Atas Kaca (efek mikro-simbol) ------------- */
 @keyframes symbol-chime-swing {
   0% { transform: rotate(0deg) scale(1); }
   22% { transform: rotate(-16deg) scale(1.12); }

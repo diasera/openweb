@@ -2,7 +2,7 @@ import type { Transition } from "motion/react";
 
 /**
  * Kurva pegas tunggal aplikasi (Motion v15 — Pola Sarang Laba-Laba).
- * Seluruh dialog, sheet, lightbox, dynamic island, dan layout pill berbagi
+ * Seluruh dialog, sheet, lightbox, Kapsul Atas, dan layout pill berbagi
  * konstanta fisika yang konsisten dengan karakter liquid-spatial yang tenang.
  */
 export const SPRING_SMOOTH: Transition = {
@@ -34,7 +34,7 @@ export const SPRING_SHEET: Transition = {
 };
 
 /**
- * Kalibrasi Apple iOS 26 Presisi (Pola Sarang Laba-Laba):
+ * Kalibrasi optik optik modern Presisi (Pola Sarang Laba-Laba):
  * - JELLY: pantulan elastis cubitan/tarikan kaca (~440ms, 2 pantulan organik tajam).
  * - TRAVEL: lintasan tetesan kaca berpindah antar menu/segmen.
  * - LIFT: pembesaran pop-out & pendaratan tetesan pembesar (magnifying droplet).
@@ -79,7 +79,7 @@ export function projectMomentum(
   return positionPx + velocityPxPerSec * factor;
 }
 
-/** Hambatan elastis saat menarik sheet melewati batas atas (rubber-band iOS). */
+/** Hambatan elastis saat menarik sheet melewati batas atas (rubber-band antarmuka modern). */
 export function rubberBand(offset: number, maxStretch = 28): number {
   if (offset >= 0) return offset;
   return -Math.min(maxStretch, Math.sqrt(-offset) * 2.2);

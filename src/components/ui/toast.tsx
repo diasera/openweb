@@ -16,7 +16,7 @@ import type {
 /**
  * API feedback bersama untuk seluruh fitur. Nama `toast` dipertahankan agar
  * semua pemanggil lama tetap reusable, tetapi renderer pop-up lamanya sudah
- * dihapus: setiap pesan kini masuk ke satu-satunya Dynamic Island.
+ * dihapus: setiap pesan kini masuk ke satu-satunya Kapsul Atas.
  */
 type ToastType = FeedbackStatus;
 

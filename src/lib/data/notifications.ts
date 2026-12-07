@@ -18,7 +18,7 @@ export async function getNotifications(limit = 30) {
 
 /**
  * Pengumuman terbaru dalam jendela waktu (bawaan 72 jam) untuk Live Activity
- * Dynamic Island. Opsional: bila tabel belum tersedia atau kosong mengembalikan null.
+ * Kapsul Atas. Opsional: bila tabel belum tersedia atau kosong mengembalikan null.
  */
 export const getLatestAnnouncement = cache(async (windowHours = 72) => {
   const cutoff = Date.now() - windowHours * 3_600_000;

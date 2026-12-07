@@ -5,7 +5,7 @@ const SITE_LOGO_FRAME = getPhotoDestinationFrame("site-logo");
 
 /**
  * Logo website: gambar konfigurasi atau monogram berwarna aksen. Satu sumber
- * untuk Dynamic Island, panel cepat, kartu identitas, dan gerbang admin.
+ * untuk Kapsul Atas, panel cepat, kartu identitas, dan gerbang admin.
  */
 export function SiteLogo({
   name,

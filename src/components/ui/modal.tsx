@@ -46,7 +46,7 @@ function isOutsideRect(clientX: number, clientY: number, rect: DOMRect): boolean
 }
 
 /**
- * Dialog iOS berbasis elemen native `<dialog>` (`showModal()` top-layer +
+ * Dialog antarmuka modern berbasis elemen native `<dialog>` (`showModal()` top-layer +
  * inertness otomatis + Escape & fokus kembali ke pemicu bawaan browser)
  * dengan fisika Motion v15 `useMotionValue` rubber-band & projected momentum exit
  * (tanpa snap-back saat dilepas).

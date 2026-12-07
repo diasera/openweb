@@ -6,7 +6,7 @@ import { useDynamicIsland } from "./dynamic-island-context";
 import type { IslandPageActions } from "./dynamic-island.types";
 
 /**
- * Pasang aksi halaman (status + tombol Simpan/Terbitkan) di Dynamic Island
+ * Pasang aksi halaman (status + tombol Simpan/Terbitkan) di Kapsul Atas
  * selama komponen ini terpasang. Dipanggil ulang tiap render agar status
  * (pending, belum disimpan, progres) selalu segar; dilepas saat unmount.
  * Tombol yang dirender di island berada di luar <form>: pakai atribut

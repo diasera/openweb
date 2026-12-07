@@ -214,7 +214,7 @@ const PASTELS: string[] = [
   "#E9DEF2",
 ];
 
-// Warna solid "muted" untuk latar avatar (inisial putih), sesuai gaya Figma.
+// Warna solid "muted" untuk latar avatar (inisial putih), sesuai palet desain.
 const MUTED: string[] = [
   "#B79A78",
   "#A98BC9",

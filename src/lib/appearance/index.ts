@@ -4,7 +4,7 @@ import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/utils/storage";
 export type SpatialDepthMode = "4d" | "eco";
 
 export interface AppearancePrefs {
-  /** 0 = Ultra Bening, 50 = Seimbang, 100 = Pekat/Frosted (ala iOS 27 Liquid Glass Look). */
+  /** 0 = Ultra Bening, 50 = Seimbang, 100 = Pekat/Frosted (Tampilan Liquid Glass). */
   glassLook: number;
   /** "4d" = panggung 3D/4D penuh, "eco" = hemat daya (jeda kanvas 3D ambien). */
   spatialMode: SpatialDepthMode;
@@ -48,7 +48,7 @@ export function glassLookLabel(look: number): string {
 /**
  * Menerjemahkan nilai slider 0..100 menjadi token optik Liquid Glass konsisten.
  * Di nilai bawaan (12), kaca tetap ultra-bening (0.015 light / 0.02 dark) tanpa cat susu;
- * menggeser ke kanan menambah difusi & kepekatan bertahap seperti iOS 27.
+ * menggeser ke kanan menambah difusi & kepekatan bertahap bergaya optik modern.
  */
 export function computeGlassLookTokens(look: number): GlassLookTokens {
   const t = clampGlassLook(look) / 100;
@@ -136,7 +136,7 @@ function subscribeAppearance(listener: () => void): () => void {
 }
 
 /**
- * Hook reaktif preferensi Tampilan Kaca (iOS 27) & Kedalaman 4D lintas tab.
+ * Hook reaktif preferensi Tampilan Kaca & Kedalaman 4D lintas tab.
  */
 export function useAppearancePrefs(): AppearancePrefs {
   return useSyncExternalStore(

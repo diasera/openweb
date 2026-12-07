@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 /**
- * Satu glyph per tujuan navigasi. Tab bar, panel cepat Dynamic Island, menu
+ * Satu glyph per tujuan navigasi. Tab bar, panel cepat Kapsul Atas, menu
  * Profil, hasil Spotlight, dan navigasi admin membaca peta yang sama sehingga
  * Galeri/Blog/Anggota tidak lagi tampil dengan ikon berbeda antar-permukaan.
  */

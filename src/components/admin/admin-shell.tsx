@@ -5,7 +5,7 @@ import { getAdminRouteNavigation } from "@/lib/constants";
 import { PageShell } from "@/components/public/page-shell";
 
 /**
- * Child view admin tetap berada di chrome aplikasi yang sama: Dynamic Island
+ * Child view admin tetap berada di chrome aplikasi yang sama: Kapsul Atas
  * mengambil judul/target kembali dari registry route (src/lib/constants.ts)
  * dan Tab Bar tetap aktif dengan label "Admin". Tidak ada sidebar kedua.
  */

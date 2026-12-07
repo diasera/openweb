@@ -268,7 +268,7 @@ export function ColorField({
 }
 
 /**
- * Baris sakelar ala Pengaturan iOS di dalam form. Switch berupa <button>,
+ * Baris sakelar ala Pengaturan antarmuka modern di dalam form. Switch berupa <button>,
  * jadi nilainya dibawa input tersembunyi dan perubahan diumumkan ke pelacak
  * "belum disimpan" lewat notifyFormChange.
  */

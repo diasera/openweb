@@ -172,7 +172,7 @@ export default async function PinPage({
         ]}
       />
       {/* Desktop: media lengket di kiri, detail + komentar di kanan (pola pin
-          Pinterest) alih-alih satu kolom sempit yang memaksa gulir panjang. */}
+          galeri masonry) alih-alih satu kolom sempit yang memaksa gulir panjang. */}
       <div className="mx-auto max-w-lg lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
         <SharedMorph name={`pin-${media.id}`}>
           <PinMedia

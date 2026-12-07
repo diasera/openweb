@@ -66,7 +66,7 @@ function useCompactOnScroll(pathname: string) {
 }
 
 /**
- * Tab Bar Mobile/Tablet bergaya Apple iOS 26/27 Split Capsule Liquid Glass +
+ * Tab Bar Mobile/Tablet bergaya kapsul modern Split Capsule Liquid Glass +
  * Liquid Metaball Quick-Action Orb (`+`) di Mobile & Desktop:
  * - Scroll ke bawah mengecilkan kapsul tab secara adaptif (`data-minimized="true"`),
  *   scroll ke atas memekarkannya kembali.

@@ -53,7 +53,7 @@ function detailsFromForm(form: HTMLFormElement, occurredInitial: string): MediaD
  * "Edit postingan": SATU tempat untuk seluruh isi pin. Kiri: komposer carousel
  * yang sama dengan Buat Pin (pilih item ke-n untuk edit foto, tambah, hapus,
  * urutkan, jadikan sampul). Kanan: teks, kategori, pengunggah, tanggal momen,
- * komentar, album, dan sorotan. Tombol Simpan muncul di Dynamic Island hanya
+ * komentar, album, dan sorotan. Tombol Simpan muncul di Kapsul Atas hanya
  * selama ada perubahan; satu simpan menulis semuanya dalam satu transaksi,
  * lalu kembali ke daftar Media.
  */

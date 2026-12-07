@@ -5,7 +5,7 @@ import { MediaCarousel } from "@/components/ui/media-carousel";
 import type { MediaSlide } from "@/lib/media/slides";
 import { useSaveToggle } from "./share-save";
 
-/** Media detail pin: carousel + ketuk dua kali untuk Simpan (pola Instagram). */
+/** Media detail pin: carousel + ketuk dua kali untuk Simpan (pola carousel sosial). */
 export function PinMedia({
   mediaId,
   slides,

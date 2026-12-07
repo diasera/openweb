@@ -35,7 +35,7 @@ export function matchesMediaAspectFilter(
 /**
  * Toolbar filter bentuk visual + sakelar tata letak Masonry / Spasial 3D bersama
  * untuk halaman Galeri, detail Album, dan Koleksi Tersimpan (Pola Sarang Laba-Laba).
- * Ditenagai `LiquidPillScrubber` agar 100% seragam dengan fisika gel iOS 26.
+ * Ditenagai `LiquidPillScrubber` agar 100% seragam dengan fisika gel optik modern.
  */
 export function MediaGridControls({
   aspect,

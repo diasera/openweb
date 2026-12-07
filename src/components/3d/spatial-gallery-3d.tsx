@@ -178,7 +178,7 @@ interface PooledSlot {
 /**
  * Galeri Spasial 3D Melengkung untuk `/galeri` (Pillar 3):
  * Terinspirasi galeri Z-space Heyday, panggung reflektif + filmstrip scrubber
- * Oda Form, dan Apple VisionOS Spatial Carousel.
+ * panggung karusel ruang 3D melengkung.
  * - Menggunakan 9 slot geometri pooled (O(1) memori GPU meski ratusan foto).
  * - Mendukung geser jari/mouse berinersia, klik kartu 3D (raycasting), tombol
  *   panah keyboard, dan lompat instan lewat filmstrip di bawah.

@@ -4,7 +4,7 @@ export interface AspectRatioLimits {
 }
 
 export const MEDIA_ASPECT_LIMITS = {
-  /** Grid Pinterest tetap memberi ruang untuk portrait 1:2 dan panorama 2:1. */
+  /** Grid galeri masonry tetap memberi ruang untuk portrait 1:2 dan panorama 2:1. */
   card: { min: 0.5, max: 2 },
   /** Detail lebih longgar, tetapi metadata ekstrem tidak boleh memanjangkan DOM. */
   detail: { min: 0.25, max: 4 },

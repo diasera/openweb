@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Tombol utama di Dynamic Island (Simpan/Terbitkan/Perbarui) untuk editor
+ * Tombol utama di Kapsul Atas (Simpan/Terbitkan/Perbarui) untuk editor
  * admin. Dipasang lewat useIslandActions hanya selama ada perubahan, jadi
  * kehadirannya sendiri berarti "belum disimpan". Tombol berada di luar
  * <form>: submit memakai atribut `form` atau onClick. Spinner pending

@@ -1,5 +1,5 @@
 /**
- * Kategori media & blog + warna labelnya. Warna merujuk token tone iOS
+ * Kategori media & blog + warna labelnya. Warna merujuk token tone warna
  * (globals.css) varian `-text` sehingga lolos kontras AA di light & dark.
  */
 

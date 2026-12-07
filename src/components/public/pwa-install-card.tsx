@@ -14,7 +14,7 @@ interface BeforeInstallPromptEvent extends Event {
 /**
  * Kartu pemasangan aplikasi PWA untuk /profil:
  * - Android / Desktop Chromium: menangkap `beforeinstallprompt` dan memicu dialog install native.
- * - iOS Safari: menampilkan panduan singkat "Bagikan → Tambahkan ke Layar Utama".
+ * - browser seluler: menampilkan panduan singkat "Bagikan → Tambahkan ke Layar Utama".
  * - Tersembunyi otomatis bila aplikasi sudah berjalan dalam mode `standalone`.
  */
 export function PwaInstallCard({ siteName }: { siteName: string }) {

@@ -106,7 +106,7 @@ async function enrollPushDevice(
     );
     return "granted";
   } catch (error) {
-    // iOS Safari menolak subscribe sebelum situs di-install sebagai PWA.
+    // browser seluler menolak subscribe sebelum situs di-install sebagai PWA.
     if (error instanceof DOMException && error.name === "NotSupportedError") {
       return "ios-needs-install";
     }
@@ -151,7 +151,7 @@ const ENROLL_NOTICES: Record<
   failed: null, // pesan error generik dari catch utama.
 };
 
-/** Satu alur bersama untuk seluruh toggle lonceng + feedback Dynamic Island. */
+/** Satu alur bersama untuk seluruh toggle lonceng + feedback Kapsul Atas. */
 export function useBellSubscription(initialEnabled: boolean) {
   const [enabled, setEnabledState] = useState(initialEnabled);
   const [pending, setPending] = useState(false);

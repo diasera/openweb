@@ -1,4 +1,4 @@
-/* Carousel media ala iOS Photos: swipe native (scroll-snap), page control
+/* Carousel media bergaya modern Photos: swipe native (scroll-snap), page control
  * kapsul kaca, dan burst simpan saat ketuk dua kali. Kurva memakai token
  * spring di motion.css agar terasa sama dengan island, tab bar, dan sheet. */
 
@@ -16,7 +16,7 @@
 
 .slide {
   scroll-snap-align: center;
-  /* Satu usapan = satu slide, seperti carousel Instagram. */
+  /* Satu usapan = satu slide, seperti carousel carousel sosial. */
   scroll-snap-stop: always;
 }
 

@@ -941,7 +941,7 @@ function safeStoryFilename(raw?: string): string {
 }
 
 /**
- * Membagikan Kartu Story 9:16 lewat Web Share API (Instagram/WhatsApp Story di HP)
+ * Membagikan Kartu Story 9:16 lewat Web Share API (Story media sosial di HP)
  * atau langsung mengunduh berkas PNG resolusi tinggi di desktop.
  */
 export async function shareOrDownloadStoryCard(

@@ -22,7 +22,7 @@ import { isExternalHref, normalizeNotificationHref } from "@/lib/utils/url";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Kartu acara bergaya Luma dengan layout responsif berbasis container query:
+ * Kartu acara bergaya editorial modern dengan layout responsif berbasis container query:
  * saat lebar penuh (desktop tanpa pasangan Bento), detail acara dan blok
  * hitung mundur terbagi dua kolom seimbang tanpa ruang mati.
  */

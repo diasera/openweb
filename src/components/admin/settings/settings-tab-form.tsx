@@ -7,7 +7,7 @@ import { useSaveShortcut } from "@/lib/hooks/use-save-shortcut";
 import { IslandSaveButton } from "../island-save";
 
 /**
- * Cangkang form per-tab Pengaturan. Tombol Simpan muncul di Dynamic Island
+ * Cangkang form per-tab Pengaturan. Tombol Simpan muncul di Kapsul Atas
  * hanya selama ada perubahan; setelah tersimpan island kembali normal.
  * Ctrl/⌘+S menyimpan tab yang sedang terbuka.
  */

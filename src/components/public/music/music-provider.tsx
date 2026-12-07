@@ -652,7 +652,7 @@ export function MusicProvider({
           }
         }}
         onPlay={() => {
-          // Seperti presentation transient iOS: baru mengembang setelah audio
+          // Seperti presentation transient antarmuka modern: baru mengembang setelah audio
           // benar-benar berhasil diputar, bukan saat play masih diminta.
           setIsPlaying(true);
           if (currentTrack) failedTrackIds.current.delete(currentTrack.id);

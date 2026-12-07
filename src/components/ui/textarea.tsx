@@ -2,7 +2,7 @@ import type { ComponentPropsWithRef } from "react";
 import { cn } from "@/lib/utils/cn";
 import { fieldClass } from "@/components/ui/input";
 
-/** Textarea bergaya iOS (senada dengan Input). Reusable. */
+/** Textarea bergaya modern (senada dengan Input). Reusable. */
 export function Textarea({
   className,
   ...props
