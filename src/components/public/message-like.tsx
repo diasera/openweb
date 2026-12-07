@@ -57,7 +57,15 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function MessageLike({ id, likes }: { id: string; likes: number }) {
+export function MessageLike({
+  id,
+  likes,
+  className,
+}: {
+  id: string;
+  likes: number;
+  className?: string;
+}) {
   const { toast } = useToast();
   const liked = useSyncExternalStore(
     subscribe,
@@ -115,6 +123,7 @@ export function MessageLike({ id, likes }: { id: string; likes: number }) {
         liked
           ? "border-primary/28 bg-primary/12 text-primary-readable"
           : "text-muted hover:text-primary-readable",
+        className,
       )}
     >
       <span className={cn("inline-flex", bursting && "motion-heart-burst")}>

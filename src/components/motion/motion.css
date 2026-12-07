@@ -179,6 +179,7 @@ html:active-view-transition .route-motion {
 
 .spatial-layer-back {
   transform: translateZ(0px);
+  corner-shape: inherit;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -202,6 +203,49 @@ html:active-view-transition .route-motion {
     inset 0 -1.5px 0 rgb(15 23 42 / 0.08),
     0 14px 32px -14px rgb(15 23 42 / 0.22),
     0 2px 6px -1px rgb(15 23 42 / 0.08);
+}
+
+/* ---- Siluet Organik Liquid Pebble (Pola Sarang Laba-Laba) ------------------
+ * Memecah bentuk kotak kaku dengan 4 profil batu kaca cair berlekuk dalam
+ * (3 lengkung cair besar + 1 ujung tetesan bisikan tajam). Memakai corner-shape: round
+ * agar lengkung organik sejati tidak dipaksa jadi squircle kotak di Chromium 139+. */
+.liquid-pebble {
+  corner-shape: round !important;
+  transition:
+    border-radius 520ms var(--motion-spring),
+    transform var(--motion-sheet) var(--motion-spring-bouncy),
+    box-shadow var(--motion-control) var(--motion-ease-out);
+}
+
+.liquid-pebble-0 {
+  border-radius: 3.1rem 3.75rem 3.1rem 0.65rem / 2.75rem 3.25rem 2.75rem 0.65rem;
+}
+
+.liquid-pebble-1 {
+  border-radius: 3.4rem 0.65rem 3.5rem 2.5rem / 2.85rem 0.65rem 3.05rem 2.35rem;
+}
+
+.liquid-pebble-2 {
+  border-radius: 3.35rem 2.65rem 0.65rem 3.55rem / 2.85rem 2.45rem 0.65rem 3.05rem;
+}
+
+.liquid-pebble-3 {
+  border-radius: 0.65rem 3.55rem 2.75rem 3.35rem / 0.65rem 3.1rem 2.55rem 2.9rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .liquid-pebble-0:hover {
+    border-radius: 3.45rem 3.25rem 3.45rem 0.95rem / 3rem 2.85rem 3rem 0.95rem;
+  }
+  .liquid-pebble-1:hover {
+    border-radius: 3rem 0.95rem 3.15rem 3.15rem / 2.6rem 0.95rem 2.75rem 2.85rem;
+  }
+  .liquid-pebble-2:hover {
+    border-radius: 3.65rem 3.05rem 0.95rem 3.15rem / 3.1rem 2.75rem 0.95rem 2.75rem;
+  }
+  .liquid-pebble-3:hover {
+    border-radius: 0.95rem 3.15rem 3.2rem 2.95rem / 0.95rem 2.75rem 2.85rem 2.6rem;
+  }
 }
 
 .dark .spatial-3d-slab {
@@ -290,6 +334,7 @@ html[data-music-playing="true"] .spatial-audio-alive {
 
 /* ---- 4D Pencahayaan Waktu Nyata (Circadian Specular Rim) ------------------ */
 .spatial-circadian-rim {
+  corner-shape: inherit;
   padding: 1px;
   background: linear-gradient(
     var(--light-angle, 152deg),

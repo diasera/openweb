@@ -239,6 +239,24 @@ export function pastelTint(seed: string): string {
   return `color-mix(in oklab, ${pickPastel(seed)} 24%, rgb(var(--glass-card-bg)))`;
 }
 
+/**
+ * Memilih indeks siluet organik secara deterministik (`0..variants - 1`)
+ * dari seed konten agar tiap kartu punya karakter bentuk unik & stabil saat SSR/hidrasi.
+ */
+export function pickOrganicVariant(seed: string, variants = 4): number {
+  if (variants <= 1) return 0;
+  return hash(seed) % variants;
+}
+
+/**
+ * Aura prisma kaca berwarna adaptif (Light & Dark) untuk kilau internal
+ * batu kaca organik dan pantulan cahaya lantai panggung spasial.
+ */
+export function prismGlowAccent(seed: string, alpha = 0.22): string {
+  const tone = MESH_TONES[hash(seed) % MESH_TONES.length]!;
+  return `rgb(var(--tone-${tone}) / ${alpha})`;
+}
+
 function pickMuted(seed: string): string {
   return MUTED[hash(seed) % MUTED.length]!;
 }

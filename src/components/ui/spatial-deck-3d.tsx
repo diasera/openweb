@@ -9,7 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { triggerHaptic } from "@/components/motion";
 import { useAppearancePrefs } from "@/lib/appearance";
 import { cn } from "@/lib/utils/cn";
@@ -37,16 +37,19 @@ export function SpatialDeck3D<T>({
   items,
   getKey,
   getItemLabel,
+  getAccentColor,
   renderCard,
-  ariaLabel = "Panggung kartu 3D interaktif",
-  cardWidthClassName = "w-[17.25rem] sm:w-[21.5rem]",
-  stageHeightClassName = "min-h-[14.75rem] sm:min-h-[15.75rem]",
+  ariaLabel = "Panggung kartu interaktif",
+  cardWidthClassName = "w-[min(17.75rem,calc(100%-2.5rem))] sm:w-[22.5rem]",
+  stageHeightClassName = "min-h-[16.5rem] sm:min-h-[17.75rem]",
   footerAction,
   className,
 }: {
   items: readonly T[];
   getKey: (item: T) => string;
   getItemLabel: (item: T, index: number) => string;
+  /** Warna aura prisma lembut opsional untuk pantulan lantai di bawah kartu aktif. */
+  getAccentColor?: (item: T) => string;
   renderCard: (
     item: T,
     state: { active: boolean; offset: number; index: number },
@@ -262,6 +265,9 @@ export function SpatialDeck3D<T>({
   const canPrev = count >= 4 || activeIndex > 0;
   const canNext = count >= 4 || activeIndex < count - 1;
   const activeFloat = activeIndex + dragOffset;
+  const activeItem = items[activeIndex];
+  const activeAccent =
+    activeItem && getAccentColor ? getAccentColor(activeItem) : undefined;
 
   // Batasi jumlah titik navigasi bila pesan sangat banyak (mis. halaman /pesan dengan ratusan pesan)
   const dotWindowSize = Math.min(count, 9);
@@ -301,14 +307,33 @@ export function SpatialDeck3D<T>({
           dragging ? "cursor-grabbing" : count > 1 && "cursor-grab",
           stageHeightClassName,
         )}
-        style={{ perspective: eco ? "none" : "1200px" }}
+        style={{
+          perspective: eco ? "none" : "1200px",
+          ...(compactViewport && count > 1
+            ? {
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%)",
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, #000 5.5%, #000 94.5%, transparent 100%)",
+              }
+            : null),
+        }}
       >
-        {/* Bayangan lantai lembut di bawah kartu mengambang aktif agar efek levitasi 3D langsung terasa */}
+        {/* Pantulan kaustik prisma + bayangan levitasi lembut di bawah kartu mengambang aktif */}
         {!eco && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-1.5 left-1/2 h-7 w-52 -translate-x-1/2 rounded-full bg-slate-950/16 blur-xl transition-opacity duration-300 dark:bg-black/55 sm:w-64"
-          />
+          <>
+            {activeAccent && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-72 -translate-x-1/2 -translate-y-1/2 rounded-[48%_52%_58%_42%/56%_44%_56%_44%] blur-3xl transition-colors duration-700 sm:h-52 sm:w-96"
+                style={{ backgroundColor: activeAccent }}
+              />
+            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-2 left-1/2 h-8 w-56 -translate-x-1/2 rounded-full bg-slate-950/15 blur-xl transition-opacity duration-300 dark:bg-black/58 sm:w-72"
+            />
+          </>
         )}
 
         <div
@@ -335,7 +360,7 @@ export function SpatialDeck3D<T>({
             const isActive = index === activeIndex && Math.abs(dragOffset) < 0.35;
             const transform = eco
               ? `translate3d(${slot.x}px, 0px, 0px) scale(${slot.scale})`
-              : `translate3d(${slot.x}px, ${slot.y}px, ${slot.z}px) rotateY(${slot.rotateY}deg) scale(${slot.scale})`;
+              : `translate3d(${slot.x}px, ${slot.y}px, ${slot.z}px) rotateX(${slot.rotateX}deg) rotateY(${slot.rotateY}deg) rotateZ(${slot.rotateZ}deg) scale(${slot.scale})`;
 
             return (
               <div
@@ -373,7 +398,7 @@ export function SpatialDeck3D<T>({
                     type="button"
                     aria-label={getItemLabel(item, index)}
                     onClick={() => selectIndex(index)}
-                    className="absolute inset-0 z-40 cursor-pointer rounded-card bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="absolute inset-0 z-40 cursor-pointer rounded-[2.25rem] bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   />
                 )}
               </div>
@@ -381,8 +406,8 @@ export function SpatialDeck3D<T>({
           })}
         </div>
 
-        {/* Panah navigasi kaca cair kiri & kanan (muncul saat kartu > 1) */}
-        {count > 1 && (
+        {/* Panah navigasi kaca cair kiri & kanan (di samping pada desktop; pindah ke bilah bawah di mobile agar tidak menginjak kartu) */}
+        {count > 1 && !compactViewport && (
           <>
             <button
               type="button"
@@ -408,19 +433,26 @@ export function SpatialDeck3D<T>({
         )}
       </div>
 
-      {/* Bilah kontrol bawah: titik dek 3D + indeks + tautan aksi opsional */}
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-3 px-1">
+      {/* Bilah kontrol bawah: terpusat simetris di desktop, rata kiri-kanan bersama panah di mobile */}
+      <div
+        className={cn(
+          "mt-1 flex flex-wrap items-center justify-between gap-2 px-0.5 sm:gap-3 sm:px-1",
+          !footerAction && "sm:justify-center",
+        )}
+      >
         <div className="flex items-center gap-2">
-          <span className="glass-pill-subtle text-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums">
-            <Sparkles className="text-primary-readable size-3" aria-hidden="true" />
+          <span className="glass-pill-subtle text-foreground inline-flex items-center gap-2 rounded-full px-3 py-1 text-caption2 font-semibold tabular-nums">
+            <span
+              aria-hidden="true"
+              className="bg-primary size-1.5 rounded-full"
+            />
             <span>
-              {eco ? "Mode Ringan" : "Ruang 4D"} ·{" "}
               {String(activeIndex + 1).padStart(2, "0")} /{" "}
               {String(count).padStart(2, "0")}
             </span>
           </span>
 
-          {count > 1 && (
+          {count > 1 && !compactViewport && (
             <div
               role="tablist"
               aria-label="Pilih posisi kartu 3D"
@@ -455,7 +487,33 @@ export function SpatialDeck3D<T>({
           )}
         </div>
 
-        {footerAction}
+        <div className="flex items-center gap-1.5">
+          {count > 1 && compactViewport && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-liquid-jelly
+                disabled={!canPrev}
+                onClick={() => stepBy(-1)}
+                aria-label="Kartu sebelumnya"
+                className="glass-button motion-pressable grid size-9 place-items-center rounded-full text-foreground shadow-xs transition-opacity disabled:pointer-events-none disabled:opacity-30"
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-liquid-jelly
+                disabled={!canNext}
+                onClick={() => stepBy(1)}
+                aria-label="Kartu berikutnya"
+                className="glass-button motion-pressable grid size-9 place-items-center rounded-full text-foreground shadow-xs transition-opacity disabled:pointer-events-none disabled:opacity-30"
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          {footerAction}
+        </div>
       </div>
     </div>
   );

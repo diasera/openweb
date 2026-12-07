@@ -14,8 +14,12 @@ export interface SpatialDeckSlot {
   y: number;
   /** Kedalaman Z (px): positif menonjol ke depan, negatif mundur ke kedalaman. */
   z: number;
+  /** Kemiringan vertikal halus (derajat) saat kartu mundur ke orbit. */
+  rotateX: number;
   /** Rotasi sumbu Y (derajat) menghadap pusat panggung 3D. */
   rotateY: number;
+  /** Kemiringan kipas organik (derajat) agar kartu samping mengambang natural, bukan kaku datar. */
+  rotateZ: number;
   /** Skala perspektif kartu. */
   scale: number;
   /** Opasitas dijaga tinggi (>= 0.84) pada kartu terlihat agar kontras WCAG 2.2 AA aman. */
@@ -66,28 +70,32 @@ export function computeSpatialDeckSlot(
   if (abs > 1.38) {
     return {
       visible: false,
-      x: Math.round(sign * (compact ? 330 : 480)),
-      y: 22,
-      z: -180,
+      x: Math.round(sign * (compact ? 340 : 500)),
+      y: 28,
+      z: -190,
+      rotateX: -5,
       rotateY: Math.round(-sign * 46),
+      rotateZ: Math.round(sign * 6),
       scale: 0.76,
       opacity: 0,
       zIndex: 1,
     };
   }
 
-  const innerSpread = compact ? 234 : 316;
-  const outerSpread = compact ? 150 : 184;
+  const innerSpread = compact ? 268 : 372;
+  const outerSpread = compact ? 156 : 204;
   const x =
     sign *
     (innerSpread * Math.min(abs, 1) + outerSpread * Math.max(0, abs - 1));
 
-  const y = eco ? 0 : Math.min(24, abs * abs * 10);
-  const z = eco ? 0 : 64 - abs * 116 - abs * abs * 12;
-  const rotateY = eco ? 0 : -sign * Math.min(44, abs * 26);
+  const y = eco ? 0 : -5 + Math.min(28, abs * abs * 21);
+  const z = eco ? 0 : 74 - abs * 134 - abs * abs * 14;
+  const rotateX = eco ? 0 : -Math.min(5, abs * 3.2);
+  const rotateY = eco ? 0 : -sign * Math.min(44, abs * 28);
+  const rotateZ = eco ? 0 : sign * Math.min(5.5, abs * 3.8);
   const scale = eco
     ? Math.max(0.88, 1 - abs * 0.06)
-    : Math.max(0.78, 1 - abs * 0.11);
+    : Math.max(0.78, 1 - abs * 0.12);
 
   // Jaga opasitas tinggi di kartu terlihat (pusat & sayap ±1) agar kontras WCAG 2.2 AA selalu lulus;
   // baru memudar halus di luar ambang 1.08 saat kartu masuk/keluar tepi panggung.
@@ -101,7 +109,9 @@ export function computeSpatialDeckSlot(
     x: Number(x.toFixed(1)),
     y: Number(y.toFixed(1)),
     z: Number(z.toFixed(1)),
+    rotateX: Number(rotateX.toFixed(2)),
     rotateY: Number(rotateY.toFixed(2)),
+    rotateZ: Number(rotateZ.toFixed(2)),
     scale: Number(scale.toFixed(3)),
     opacity,
     zIndex,
@@ -128,4 +138,78 @@ export function resolveDeckFlingSteps(
   if (absV >= 0.78 || absX >= 150) return dir * 2;
   if (absV >= 0.28 || absX >= 42) return dir * 1;
   return 0;
+}
+
+/**
+ * Menghitung lebar kolom (skala 12 kolom desktop) untuk mode Papan secara
+ * adaptif terhadap panjang isi tiap kartu sambil mempertahankan urutan persis
+ * kiri → kanan dan memastikan setiap baris penuh 12 kolom tanpa celah kosong.
+ */
+export function computeAdaptiveBoardSpans(
+  items: readonly { textLength: number; hasAttachment?: boolean }[],
+): number[] {
+  const n = items.length;
+  if (n === 0) return [];
+  if (n === 1) return [6];
+  if (n === 2) return [6, 6];
+
+  const desired: number[] = items.map((item) => {
+    if (item.textLength > 95) return 6;
+    if (item.hasAttachment || item.textLength > 30) return 5;
+    if (item.textLength > 14) return 4;
+    return 3;
+  });
+
+  const spans = new Array<number>(n).fill(4);
+  let i = 0;
+  while (i < n) {
+    const remaining = n - i;
+    // Ambil 2 atau 3 kartu per baris; hindari 1 kartu yatim jika sisa = 4 (bagi jadi 2 + 2)
+    let take = Math.min(3, remaining);
+    if (remaining === 4) {
+      take = 2;
+    } else if (take === 3 && desired[i]! + desired[i + 1]! + desired[i + 2]! > 13) {
+      take = 2;
+    }
+
+    const row = desired.slice(i, i + take);
+    let sum = row.reduce((acc, v) => acc + v, 0);
+
+    // Kurangi kartu terlebar bila melebihi 12
+    while (sum > 12) {
+      let maxIdx = 0;
+      for (let k = 1; k < row.length; k++) {
+        if (row[k]! > row[maxIdx]!) maxIdx = k;
+      }
+      if (row[maxIdx]! <= 3) break;
+      row[maxIdx] = row[maxIdx]! - 1;
+      sum -= 1;
+    }
+
+    // Tambahkan sisa kolom ke kartu dengan kepadatan teks tertinggi agar pesan singkat tetap proporsional
+    while (sum < 12) {
+      let bestIdx = 0;
+      let bestScore = -1;
+      for (let k = 0; k < row.length; k++) {
+        if (row[k]! >= 6) continue;
+        const lenK =
+          Math.max(1, items[i + k]!.textLength) +
+          (items[i + k]!.hasAttachment ? 45 : 0);
+        const score = lenK / (row[k]! * row[k]!);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = k;
+        }
+      }
+      row[bestIdx] = row[bestIdx]! + 1;
+      sum += 1;
+    }
+
+    for (let k = 0; k < row.length; k++) {
+      spans[i + k] = row[k]!;
+    }
+    i += take;
+  }
+
+  return spans;
 }

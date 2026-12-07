@@ -10,7 +10,6 @@ import {
   Film,
   ImageIcon,
   Layers,
-  Sparkles,
 } from "lucide-react";
 import {
   CanvasTexture,
@@ -631,9 +630,9 @@ export function SpatialGallery3D({
     >
       {/* Micro-HUD atas yang sangat tenang & presisi */}
       <div className="pointer-events-none absolute inset-x-4 top-3.5 z-10 flex items-center justify-between gap-2 sm:inset-x-5">
-        <span className="glass-pill-subtle inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-caption2 font-semibold tabular-nums">
-          <Sparkles className="text-primary-readable size-3" aria-hidden="true" />
-          Ruang 3D · {counterText}
+        <span className="glass-pill-subtle inline-flex items-center gap-2 rounded-full px-3 py-1 text-caption2 font-semibold tabular-nums">
+          <span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
+          <span>{counterText}</span>
         </span>
         <span className="glass-pill-subtle text-muted hidden rounded-full px-3 py-1 text-caption2 font-medium sm:inline-flex">
           Geser melengkung · Klik kartu tengah untuk buka

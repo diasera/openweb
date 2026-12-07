@@ -34,6 +34,11 @@ import { computeVolumePreservingPinch } from "@/components/motion/use-liquid-jel
 import { resolveGlobalJellyProfile } from "@/components/motion/use-global-liquid-jelly";
 import { resolveClosestCellIndex } from "@/components/motion/use-liquid-chart-scrub";
 import {
+  pickOrganicVariant,
+  prismGlowAccent,
+} from "@/lib/utils/color";
+import {
+  computeAdaptiveBoardSpans,
   computeSpatialDeckSlot,
   resolveDeckFlingSteps,
   shortestDeckOffset,
@@ -425,12 +430,37 @@ describe("Gestur Liquid Glass, fisika pegas & penjaga hidrasi", () => {
     expect(center.visible).toBe(true);
     expect(center.z).toBeGreaterThan(right.z);
     expect(center.rotateY).toBe(0);
+    expect(center.rotateZ).toBe(0);
     expect(right.x).toBeGreaterThan(0);
     expect(right.rotateY).toBeLessThan(0);
+    expect(right.rotateZ).toBeGreaterThan(0);
     expect(right.opacity).toBeGreaterThanOrEqual(0.84);
     expect(far.visible).toBe(false);
     expect(ecoRight.rotateY).toBe(0);
+    expect(ecoRight.rotateZ).toBe(0);
     expect(ecoRight.z).toBe(0);
+
+    // Siluet organik, aura prisma, & lebar Papan adaptif berbasis panjang teks
+    expect(pickOrganicVariant("pesan-a", 4)).toBe(pickOrganicVariant("pesan-a", 4));
+    expect(pickOrganicVariant("pesan-a", 4)).toBeGreaterThanOrEqual(0);
+    expect(pickOrganicVariant("pesan-a", 4)).toBeLessThan(4);
+    expect(prismGlowAccent("pesan-a", 0.25)).toMatch(/^rgb\(var\(--tone-/);
+
+    const spans6 = computeAdaptiveBoardSpans([
+      { textLength: 14 },
+      { textLength: 4 },
+      { textLength: 28 },
+      { textLength: 23 },
+      { textLength: 35 },
+      { textLength: 5 },
+    ]);
+    expect(spans6).toHaveLength(6);
+    expect(spans6[0]! + spans6[1]! + spans6[2]!).toBe(12);
+    expect(spans6[3]! + spans6[4]! + spans6[5]!).toBe(12);
+    // Pesan terpanjang di tiap baris mendapat kolom lebih lebar dibanding pesan sangat singkat
+    expect(spans6[2]!).toBeGreaterThan(spans6[1]!);
+    expect(spans6[4]!).toBeGreaterThan(spans6[5]!);
+    expect(computeAdaptiveBoardSpans([{ textLength: 10 }, { textLength: 40 }])).toEqual([6, 6]);
 
     // 4D Fling Momentum
     expect(resolveDeckFlingSteps(10, 0.05)).toBe(0);

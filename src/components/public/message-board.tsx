@@ -2,8 +2,6 @@ import { MessageSquare } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
-import { cardClass } from "@/components/ui/card";
-import { cn } from "@/lib/utils/cn";
 import { MessageComposer } from "./message-composer";
 import { MessageDeck3D } from "./message-deck-3d";
 import { MessageFeedBrowser } from "./message-feed-browser";
@@ -14,11 +12,10 @@ const SUBTITLE = "Kirim pesan atau Songfess tanpa nama & tanpa login.";
 
 /**
  * Section pesan reusable:
- * - `section` (Beranda): panggung **Spatial Deck 3D/4D** maks. 8 kartu melayang
- *   melengkung di ruang perspektif (bisa digeser, diklik maju ke depan, & miring
- *   mengikuti kursor) — menggantikan baris 2D datar sambil tetap ringkas.
+ * - `section` (Beranda): panggung terbuka tanpa bingkai kotak agar kartu kaca
+ *   organik melayang bebas di ruang kanvas (maks. 8 pesan terbaru).
  * - `page` (/pesan): penjelajah lengkap dengan pencarian, filter, urut, serta
- *   pilihan tampilan **Ruang 3D** dan **Papan** masonry 3D.
+ *   pilihan tampilan **Panggung** dan **Papan** editorial asimetris.
  */
 export function MessageBoard({
   messages,
@@ -42,15 +39,12 @@ export function MessageBoard({
     <section
       id="pesan"
       aria-labelledby={panel ? "pesan-title" : undefined}
-      className={cn(
-        "scroll-mt-24",
-        panel && cardClass("elevated", "relative overflow-x-clip p-4 sm:p-6"),
-      )}
+      className="relative scroll-mt-24 overflow-x-clip"
     >
       {variant === "page" ? (
         <PageHeader size="large" title={TITLE} description={SUBTITLE} />
       ) : (
-        <div className="mb-4 space-y-1">
+        <div className="mb-4 space-y-2">
           <SectionHeader
             id="pesan-title"
             title={TITLE}
@@ -73,7 +67,7 @@ export function MessageBoard({
           emptyDescription={emptyDescription}
         />
       ) : previewMessages.length > 0 ? (
-        <MessageDeck3D messages={previewMessages} actionHref={actionHref} />
+        <MessageDeck3D messages={previewMessages} />
       ) : (
         <EmptyState
           illustration="messages"

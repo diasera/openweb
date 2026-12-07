@@ -5,12 +5,13 @@ import { MotionLink } from "@/components/motion";
 import { SpatialDeck3D } from "@/components/ui/spatial-deck-3d";
 import type { PublicMessage } from "@/lib/data";
 import { parseSongfessContent } from "@/lib/messages/songfess";
+import { prismGlowAccent } from "@/lib/utils/color";
 import { MessageCard } from "./message-card";
 
 /**
- * Panggung 3D/4D Pesan Anonim terpusat (Pola Sarang Laba-Laba):
+ * Panggung Pesan Anonim spasial terpusat (Pola Sarang Laba-Laba):
  * Dipakai bersama oleh section Beranda (`MessageBoard`) dan halaman `/pesan`
- * (`MessageFeedBrowser`) sehingga perilaku orbit 3D, geser sentuh, klik kartu
+ * (`MessageFeedBrowser`) sehingga orbit spasial, geser sentuh, klik kartu
  * samping, dan navigasi keyboard 100% seragam.
  */
 export function MessageDeck3D({
@@ -26,13 +27,14 @@ export function MessageDeck3D({
     <SpatialDeck3D
       items={messages}
       getKey={(item) => item.id}
+      getAccentColor={(item) => prismGlowAccent(item.id, 0.28)}
       getItemLabel={(item, idx) => {
         const preview = parseSongfessContent(item.content).text.slice(0, 40);
         return `Tampilkan pesan ke-${idx + 1} di depan: ${preview}`;
       }}
       ariaLabel="Panggung Pesan Anonim 3D"
-      cardWidthClassName="w-[15.25rem] sm:w-[19.5rem]"
-      stageHeightClassName="min-h-[15rem] sm:min-h-[16rem]"
+      cardWidthClassName="w-[min(16.25rem,calc(100%-3.75rem))] sm:w-[20.75rem]"
+      stageHeightClassName="min-h-[15.25rem] sm:min-h-[16.25rem]"
       renderCard={(item, { active }) => (
         <MessageCard message={item} compact deckActive={active} inDeck />
       )}

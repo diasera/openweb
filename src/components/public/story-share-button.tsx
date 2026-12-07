@@ -19,7 +19,7 @@ export function StoryShareButton({
   className,
 }: {
   spec: StoryCardSpec;
-  variant?: "subtle" | "icon" | "outlineSm";
+  variant?: "subtle" | "icon" | "outlineSm" | "pillSm";
   label?: string;
   className?: string;
 }) {
@@ -84,6 +84,29 @@ export function StoryShareButton({
           <Sparkles className="size-3.5" aria-hidden="true" />
         )}
         {label}
+      </button>
+    );
+  }
+
+  if (variant === "pillSm") {
+    return (
+      <button
+        type="button"
+        onClick={handleShare}
+        disabled={busy}
+        aria-label="Bagikan sebagai Kartu Story 9:16"
+        title="Kartu Story 9:16"
+        className={cn(
+          "motion-pressable glass-pill-subtle text-foreground hover:text-primary-readable inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-caption2 font-semibold transition-colors disabled:opacity-45 sm:px-2.5",
+          className,
+        )}
+      >
+        {busy ? (
+          <LoaderCircle className="size-3.25 animate-spin" aria-hidden="true" />
+        ) : (
+          <Sparkles className="size-3.25" aria-hidden="true" />
+        )}
+        <span>Story</span>
       </button>
     );
   }

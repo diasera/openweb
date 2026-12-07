@@ -55,11 +55,11 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
       />
       <ToggleRow
         icon={<IconPlate icon={Box} size="sm" className="bg-tone-indigo text-white" />}
-        label="Ruang 3D & 4D"
+        label="Tampilan Spasial"
         description={
           appearance.spatialMode === "4d"
-            ? "Kartu 4D balik 180°, giroskop HP, cahaya waktu nyata, audio Songfess, & koridor gulir aktif."
-            : "Mode hemat daya — tampilan kartu 3D/4D diratakan otomatis."
+            ? "Kartu balik dua sisi, respons gerak perangkat, cahaya waktu nyata, spektrum audio, & kedalaman gulir aktif."
+            : "Mode hemat daya — tampilan kedalaman kartu diratakan otomatis."
         }
         checked={appearance.spatialMode === "4d"}
         onChange={(checked) => setSpatialModePref(checked ? "4d" : "eco")}

@@ -124,7 +124,7 @@ test.describe("Keyboard & dialog interactions", () => {
   test("Liquid Glass chrome aktif tanpa CSS Backdrop Root di desktop & mobile", async ({
     page,
   }) => {
-    // 1. Desktop: Dynamic Island memakai @onlymoein/liquidglass (.lg-glass) dengan lensa SDF aktif + latar GLSL
+    // 1. Desktop: Kapsul Atas memakai @onlymoein/liquidglass (.lg-glass) dengan lensa SDF aktif + latar GLSL
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForFunction(() => {
@@ -513,11 +513,11 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
 
     const stage = page.locator('[aria-label="Galeri Spasial 3D"]');
     await expect(stage).toBeVisible();
-    await expect(stage.getByText(/Ruang 3D · 01 \//)).toBeVisible();
+    await expect(stage.getByText(/01 \//)).toBeVisible();
 
     await stage.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(stage.getByText(/Ruang 3D · 02 \//)).toBeVisible();
+    await expect(stage.getByText(/02 \//)).toBeVisible();
 
     const gridBtn = page.getByRole("button", { name: "Tampilan grid nyaman" });
     await gridBtn.click();
@@ -574,7 +574,7 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     await page.keyboard.press("End");
     await expect(page.getByText("Pekat").first()).toBeVisible();
 
-    const spatialSwitch = page.getByRole("switch", { name: /Ruang 3D & 4D/i });
+    const spatialSwitch = page.getByRole("switch", { name: /Tampilan Spasial/i });
     await expect(spatialSwitch).toBeVisible();
     await spatialSwitch.click();
 
@@ -663,23 +663,39 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     await expect(homeDeck).toBeVisible();
     await expect(page.locator("#pesan").getByText(/01 \//)).toBeVisible();
 
-    // Uji Balik Kartu 4D 180° (sisi depan -> sisi belakang -> kembali ke depan)
+    // Uji Balik Kartu 180° (sisi depan -> sisi belakang -> kembali ke depan)
     const activeCard = page.locator('#pesan [data-deck-active="true"] [data-message-flip-card]');
     await activeCard.locator("[data-flip-trigger]").click();
     await expect(activeCard).toHaveAttribute("data-flipped", "true");
-    await expect(activeCard.getByText("Sisi Belakang · Kartu 4D")).toBeVisible();
+    await expect(activeCard.getByText("Kartu Pesan")).toBeVisible();
     await activeCard.locator("[data-flip-back-trigger]").click();
     await expect(activeCard).toHaveAttribute("data-flipped", "false");
 
     await page.locator('#pesan button[aria-label="Kartu berikutnya"]').click();
     await expect(page.locator("#pesan").getByText(/02 \//)).toBeVisible();
 
-    // Halaman /pesan: default Ruang 3D aktif dan dapat beralih ke mode Papan
+    // Halaman /pesan: default Panggung aktif dan dapat beralih ke mode Papan
     await page.goto("/pesan", { waitUntil: "networkidle" });
     await expect(page.locator('[aria-label="Panggung Pesan Anonim 3D"]')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Panggung" })).toBeVisible();
 
     await page.getByRole("button", { name: "Papan" }).click();
     await expect(page.locator('[aria-label="Panggung Pesan Anonim 3D"]')).toHaveCount(0);
+
+    // Mobile 390×844: panah navigasi pindah ke bilah bawah (tidak tumpang tindih dengan kartu)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const mobileNextBtn = page.locator('#pesan button[aria-label="Kartu berikutnya"]');
+    const mobileActiveCard = page.locator('#pesan [data-deck-active="true"] [data-message-flip-card]');
+    await expect(mobileNextBtn).toBeVisible();
+    const [btnBox, cardBox] = await Promise.all([
+      mobileNextBtn.boundingBox(),
+      mobileActiveCard.boundingBox(),
+    ]);
+    expect(btnBox && cardBox).toBeTruthy();
+    expect(btnBox!.y).toBeGreaterThanOrEqual(cardBox!.y + cardBox!.height - 2);
+    await mobileNextBtn.click();
+    await expect(page.locator("#pesan").getByText(/02 \//)).toBeVisible();
 
     expect(pageErrors, "Page errors Pesan Anonim 3D").toEqual([]);
     expect(consoleErrors, "Console errors Pesan Anonim 3D").toEqual([]);

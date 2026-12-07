@@ -1,7 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Music2, Pause, Play, RotateCcw, RotateCw } from "lucide-react";
+import {
+  Check,
+  Cloud,
+  Copy,
+  Feather,
+  Heart,
+  MessageCircleHeart,
+  Music2,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Sparkles,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { useToast } from "@/components/ui/toast";
@@ -9,7 +22,11 @@ import { triggerHaptic } from "@/components/motion";
 import { useMusic } from "@/components/public/music";
 import type { PublicMessage } from "@/lib/data";
 import { parseSongfessContent } from "@/lib/messages/songfess";
-import { pastelTint } from "@/lib/utils/color";
+import {
+  pastelTint,
+  pickOrganicVariant,
+  prismGlowAccent,
+} from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
 import { formatSiteDate } from "@/lib/utils/time";
 import { MessageLike } from "./message-like";
@@ -23,6 +40,13 @@ import { StoryShareButton } from "./story-share-button";
  * - Sisi belakang (`rotateY(180deg)`): pratinjau mini Kartu Story 9:16, stempel
  *   tanggal lengkap, salin teks satu klik, unduh Story, dan tombol kembali ke depan.
  */
+const WHISPER_EMBLEMS = [
+  Sparkles,
+  MessageCircleHeart,
+  Feather,
+  Cloud,
+] as const;
+
 export function MessageCard({
   message,
   compact = false,
@@ -43,7 +67,34 @@ export function MessageCard({
   const [copied, setCopied] = useState(false);
 
   const isFlipped = flipped && (!inDeck || deckActive);
+  const shapeIndex = pickOrganicVariant(message.id, 4);
+  const pebbleShapeClass = `liquid-pebble liquid-pebble-${shapeIndex}`;
+  // Posisikan tetesan waktu & satelit aksi menjauhi ujung lancip batu kaca agar siluet terasa alami.
+  const topPillAnchor = shapeIndex === 3 ? "right-7" : "left-7";
+  const bottomDockAnchor = shapeIndex === 2 ? "left-5" : "right-5";
+  const emblemCorner = shapeIndex === 3 ? "left-5 top-4" : "right-5 top-4";
+  const satellitePillSurface =
+    "bg-white/78 hover:bg-white/94 border-white/85 shadow-[0_6px_18px_-8px_rgb(15_23_42/0.22),inset_0_1px_0_rgb(255_255_255/0.92)] dark:bg-slate-950/84 dark:hover:bg-slate-900/92 dark:border-white/18 dark:shadow-[0_8px_20px_-8px_rgb(0_0_0/0.62),inset_0_1px_0_rgb(255_255_255/0.2)]";
+
   const parsed = parseSongfessContent(message.content);
+  const textLen = parsed.text.trim().length;
+  const isCenteredQuote = textLen <= 46 && !parsed.trackId;
+  const expressiveTextClass =
+    textLen <= 14
+      ? compact
+        ? "font-display text-[1.78rem] font-bold leading-[1.12] tracking-[-0.03em] text-center text-balance sm:text-[2.1rem]"
+        : "font-display text-[1.65rem] font-bold leading-[1.14] tracking-[-0.03em] text-center text-balance sm:text-[1.9rem]"
+      : textLen <= 46
+        ? compact
+          ? "font-display text-[1.35rem] font-semibold leading-[1.24] tracking-[-0.02em] text-center text-balance sm:text-[1.54rem]"
+          : "font-display text-[1.24rem] font-semibold leading-[1.26] tracking-[-0.02em] text-center text-balance sm:text-[1.4rem]"
+        : textLen <= 115
+          ? "text-[0.98rem] font-medium leading-relaxed sm:text-[1.0625rem]"
+          : "text-subhead leading-relaxed";
+
+  const EmblemIcon = parsed.trackId
+    ? Music2
+    : WHISPER_EMBLEMS[pickOrganicVariant(`${message.id}:emblem`, WHISPER_EMBLEMS.length)]!;
   const attachedTrack = parsed.trackId
     ? music.tracks.find((item) => item.id === parsed.trackId) ?? null
     : null;
@@ -96,30 +147,31 @@ export function MessageCard({
 
   const cardSurfaceClass = cn(
     "spatial-3d spatial-3d-slab",
+    pebbleShapeClass,
     isThisTrackPlaying && "spatial-audio-alive ring-1 ring-primary/40",
     deckActive &&
-      "bg-white/28 ring-1 ring-white/85 dark:bg-slate-950/38 dark:ring-white/25",
+      "bg-white/32 ring-1 ring-white/88 dark:bg-slate-950/44 dark:ring-white/25",
     compact
-      ? "flex min-h-[10.75rem] flex-col justify-between p-4 sm:min-h-[11.5rem] sm:p-4.5"
-      : "flex min-h-[10.25rem] flex-col justify-between p-3.5 sm:p-4",
+      ? "flex min-h-[9.5rem] flex-col justify-center px-6 pt-6 pb-7 sm:min-h-[10.5rem] sm:px-7 sm:pt-7 sm:pb-8"
+      : "flex h-full min-h-[7.25rem] flex-col justify-center px-5 pt-5.5 pb-7 sm:min-h-[7.75rem] sm:px-6 sm:pt-6 sm:pb-7.5",
   );
 
   return (
     <div
       data-message-flip-card
       data-flipped={isFlipped ? "true" : "false"}
-      className="spatial-flip-scene relative"
+      className="spatial-flip-scene relative h-full pt-3.5 pb-4.5"
     >
       <div
-        className="spatial-flip-inner relative"
+        className="spatial-flip-inner relative h-full"
         style={{
           transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
         }}
       >
-        {/* ---- SISI DEPAN KARTU 4D ---- */}
+        {/* ---- SISI DEPAN: BATU KACA ORGANIK + SATELIT ORBIT 4D ---- */}
         <div
           className={cn(
-            "spatial-flip-face relative",
+            "spatial-flip-face relative h-full",
             isFlipped ? "pointer-events-none invisible z-0" : "visible z-10",
           )}
           inert={isFlipped}
@@ -127,21 +179,55 @@ export function MessageCard({
           <Card variant="elevated" data-depth-tilt className={cardSurfaceClass}>
             <span
               aria-hidden="true"
-              className="spatial-layer-back pointer-events-none absolute inset-0 overflow-hidden rounded-card"
+              className="spatial-layer-back pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
             >
               <span
-                className="absolute inset-0 opacity-75 dark:opacity-55"
+                className="absolute inset-0 opacity-95 dark:opacity-78"
                 style={{
-                  backgroundImage: `radial-gradient(120% 95% at 0% 0%, ${pastelTint(message.id)}, transparent 78%)`,
+                  backgroundImage: [
+                    `radial-gradient(108% 92% at 10% 4%, ${pastelTint(message.id)}, transparent 68%)`,
+                    `radial-gradient(86% 84% at 92% 94%, ${prismGlowAccent(message.id, 0.28)}, transparent 68%)`,
+                    `linear-gradient(132deg, rgb(255 255 255 / 0.34) 0%, transparent 40%, rgb(255 255 255 / 0.14) 100%)`,
+                  ].join(", "),
                 }}
               />
-              <span className="spatial-circadian-rim absolute inset-0 rounded-card" />
+              {/* Lingkar kaustik kaca lembut di sudut berlawanan agar volume batu kaca terasa hidup */}
+              <span
+                className="absolute -right-7 -bottom-8 size-28 rounded-full opacity-55 blur-xl dark:opacity-40"
+                style={{ backgroundColor: prismGlowAccent(message.id, 0.42) }}
+              />
+              <span className="spatial-circadian-rim absolute inset-0 rounded-[inherit]" />
+            </span>
+
+            {/* Tetesan waktu melayang menembus tepi atas pada kedalaman Z depan */}
+            <span
+              className={cn(
+                "spatial-layer-front glass-pill-subtle text-muted absolute -top-3 z-20 inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-medium whitespace-nowrap",
+                topPillAnchor,
+                satellitePillSurface,
+              )}
+            >
+              <RelativeTime iso={message.created_at} />
+            </span>
+
+            {/* Emblem kristal mini organik di sudut berlawanan (pengisi keseimbangan ruang tanpa ramai) */}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "spatial-layer-mid pointer-events-none absolute grid size-7.5 place-items-center rounded-full border border-white/65 shadow-[inset_0_1px_0_rgb(255_255_255/0.85)] dark:border-white/15 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]",
+                emblemCorner,
+              )}
+              style={{ backgroundColor: prismGlowAccent(message.id, 0.2) }}
+            >
+              <EmblemIcon className="text-foreground/60 size-3.5 dark:text-white/70" />
             </span>
 
             <p
               className={cn(
-                "spatial-layer-mid text-foreground relative leading-relaxed whitespace-pre-line wrap-break-word",
-                compact ? "line-clamp-4 text-subhead font-medium" : "text-subhead",
+                "spatial-layer-mid text-foreground relative whitespace-pre-line wrap-break-word",
+                isCenteredQuote ? "mx-auto max-w-[20ch] px-3" : "pr-8",
+                expressiveTextClass,
+                compact && "line-clamp-4",
               )}
             >
               {parsed.text}
@@ -156,7 +242,7 @@ export function MessageCard({
                     ? `Jeda lagu ${attachedTrack.title}`
                     : `Putar lagu ${attachedTrack.title}`
                 }
-                className="spatial-layer-front motion-pressable glass-well relative mt-3 flex w-full items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-white/40 dark:hover:bg-white/10"
+                className="spatial-layer-front motion-pressable glass-well relative mt-3.5 flex w-full items-center gap-2.5 rounded-full px-2.5 py-2 text-left transition-colors hover:bg-white/40 dark:hover:bg-white/10"
               >
                 <span className="gloss bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full">
                   {isThisTrackPlaying ? (
@@ -177,7 +263,7 @@ export function MessageCard({
                   <span
                     aria-hidden="true"
                     data-audio-spectrum
-                    className="flex h-4 shrink-0 items-end gap-[2.5px] px-0.5"
+                    className="flex h-4 shrink-0 items-end gap-[2.5px] px-1"
                   >
                     <span className="spatial-eq-bar spatial-eq-bass" />
                     <span className="spatial-eq-bar spatial-eq-mid" />
@@ -187,42 +273,47 @@ export function MessageCard({
                 )}
               </button>
             ) : parsed.trackId ? (
-              <p className="spatial-layer-mid glass-pill-subtle text-muted relative mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium">
+              <p className="spatial-layer-mid glass-pill-subtle text-muted relative mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium">
                 <Music2 className="size-3 shrink-0" aria-hidden="true" />
                 Lagu Songfess sudah tidak tersedia di playlist
               </p>
             ) : null}
 
+            {/* Gugus kapsul kontrol melayang terpisah di tepi bawah batu kaca (Z-depth +32px) */}
             <div
               className={cn(
-                "spatial-layer-mid text-muted relative flex items-center justify-between gap-2 text-caption1",
-                compact
-                  ? "mt-3 border-t border-white/45 pt-2.5 dark:border-white/10"
-                  : "mt-2.5",
+                "spatial-layer-front absolute -bottom-4 z-20 flex items-center gap-1.5",
+                bottomDockAnchor,
               )}
             >
-              <span className="shrink-0 whitespace-nowrap">
-                <RelativeTime iso={message.created_at} />
-              </span>
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handleToggleFlip}
-                  aria-label="Balik kartu 3D untuk detail & Story"
-                  title="Balik kartu 3D"
-                  data-flip-trigger
-                  className="motion-pressable text-muted hover:bg-foreground/6 hover:text-foreground inline-grid min-h-8 min-w-8 place-items-center rounded-full transition-colors"
-                >
-                  <RotateCw className="size-3.5" aria-hidden="true" />
-                </button>
-                <StoryShareButton spec={storySpec} />
-                <MessageLike id={message.id} likes={message.likes} />
-              </div>
+              <button
+                type="button"
+                onClick={handleToggleFlip}
+                aria-label="Balik kartu untuk detail & Story"
+                title="Detail & Story"
+                data-flip-trigger
+                className={cn(
+                  "motion-pressable glass-pill-subtle text-muted hover:text-foreground inline-grid size-8.5 place-items-center rounded-full transition-colors",
+                  satellitePillSurface,
+                )}
+              >
+                <RotateCw className="size-3.5" aria-hidden="true" />
+              </button>
+              <StoryShareButton
+                spec={storySpec}
+                variant="pillSm"
+                className={cn("min-h-8.5", satellitePillSurface)}
+              />
+              <MessageLike
+                id={message.id}
+                likes={message.likes}
+                className={satellitePillSurface}
+              />
             </div>
           </Card>
         </div>
 
-        {/* ---- SISI BELAKANG KARTU 4D (ROTATE Y 180°) ---- */}
+        {/* ---- SISI BELAKANG: KARTU PESAN (ROTATE Y 180°) ---- */}
         <div
           className={cn(
             "spatial-flip-face spatial-flip-back absolute inset-0",
@@ -233,79 +324,111 @@ export function MessageCard({
           <Card
             variant="elevated"
             className={cn(
-              "spatial-3d-slab flex h-full flex-col justify-between bg-white/46 p-4 ring-1 ring-white/85 dark:bg-slate-950/64 dark:ring-white/25",
-              !compact && "p-3.5 sm:p-4",
+              "spatial-3d-slab flex h-full flex-col justify-center bg-white/50 px-5.5 pt-6 pb-7.5 ring-1 ring-white/85 dark:bg-slate-950/68 dark:ring-white/25 sm:px-6.5",
+              pebbleShapeClass,
             )}
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-card"
+              className="spatial-layer-back pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
             >
               <span
-                className="absolute inset-0 opacity-85 dark:opacity-65"
+                className="absolute inset-0 opacity-95 dark:opacity-76"
                 style={{
-                  backgroundImage: `radial-gradient(120% 100% at 100% 0%, ${pastelTint(message.id)}, transparent 76%)`,
+                  backgroundImage: [
+                    `radial-gradient(115% 100% at 94% 6%, ${pastelTint(message.id)}, transparent 70%)`,
+                    `radial-gradient(88% 82% at 10% 94%, ${prismGlowAccent(message.id, 0.28)}, transparent 68%)`,
+                  ].join(", "),
                 }}
               />
-              <span className="spatial-circadian-rim absolute inset-0 rounded-card" />
+              <span className="spatial-circadian-rim absolute inset-0 rounded-[inherit]" />
             </span>
 
-            <div className="relative flex items-start justify-between gap-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="text-primary-readable text-[11px] font-bold tracking-wide uppercase">
-                  Sisi Belakang · Kartu 4D
-                </p>
-                <p className="text-muted mt-0.5 text-caption2 tabular-nums">
-                  {fullDate}
-                </p>
-                {songLabel && (
-                  <p className="text-foreground mt-1.5 flex items-center gap-1 truncate text-caption2 font-semibold">
-                    <Music2 className="text-primary-readable size-3 shrink-0" aria-hidden="true" />
+            {/* Tetesan label sisi belakang melayang di tepi atas */}
+            <span
+              className={cn(
+                "spatial-layer-front glass-pill-subtle font-display text-primary-readable absolute -top-3 z-20 inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap",
+                topPillAnchor,
+                satellitePillSurface,
+              )}
+            >
+              Kartu Pesan
+            </span>
+
+            <div className="relative flex items-center justify-between gap-3.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="text-muted flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-caption2 font-medium tabular-nums">
+                  <span>{fullDate}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <Heart className="text-primary-readable size-3" aria-hidden="true" />
+                    {message.likes} suka
+                  </span>
+                </div>
+                {songLabel ? (
+                  <p className="text-foreground flex items-center gap-1.5 truncate text-footnote font-semibold">
+                    <Music2 className="text-primary-readable size-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{songLabel}</span>
+                  </p>
+                ) : (
+                  <p className="font-display text-foreground line-clamp-2 text-[1.02rem] font-medium italic leading-snug sm:text-[1.1rem]">
+                    &ldquo;{parsed.text}&rdquo;
                   </p>
                 )}
               </div>
 
-              {/* Mini pratinjau proporsi Kartu Story 9:16 */}
+              {/* Mini pratinjau proporsi Kartu Story 9:16 miring halus seperti kartu koleksi */}
               <div
                 aria-hidden="true"
-                className="glass-well flex h-14 w-9 shrink-0 flex-col justify-between overflow-hidden rounded-lg p-1.5 text-[6px] leading-tight shadow-xs"
+                className="flex h-[4.55rem] w-[2.95rem] shrink-0 rotate-2 flex-col justify-between overflow-hidden rounded-2xl border border-white/75 p-1.5 text-[6.5px] leading-tight shadow-sm dark:border-white/20"
                 style={{
-                  backgroundImage: `linear-gradient(155deg, ${pastelTint(message.id)}, transparent 88%)`,
+                  backgroundImage: `linear-gradient(155deg, ${pastelTint(message.id)}, ${prismGlowAccent(message.id, 0.3)} 92%)`,
                 }}
               >
-                <span className="bg-primary/70 block h-0.5 w-3 rounded-full" />
+                <span className="bg-primary/75 block h-0.5 w-3.5 rounded-full" />
                 <span className="text-foreground line-clamp-3 font-semibold">
                   {parsed.text}
                 </span>
-                <span className="text-muted truncate text-[5px]">9:16</span>
+                <span className="text-muted truncate text-[5.5px] font-medium">Story 9:16</span>
               </div>
             </div>
 
-            <div className="relative mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-white/45 pt-2.5 dark:border-white/10">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handleCopyMessage}
-                  aria-label="Salin isi pesan"
-                  className="motion-pressable glass-pill-subtle text-foreground hover:text-primary-readable inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-caption2 font-semibold transition-colors"
-                >
-                  {copied ? (
-                    <Check className="size-3.25 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                  ) : (
-                    <Copy className="size-3.25" aria-hidden="true" />
-                  )}
-                  <span>{copied ? "Tersalin" : "Salin"}</span>
-                </button>
-                <StoryShareButton spec={storySpec} />
-              </div>
-
+            {/* Gugus aksi belakang melayang terpisah di tepi bawah */}
+            <div
+              className={cn(
+                "spatial-layer-front absolute -bottom-4 z-20 flex items-center gap-1.5",
+                bottomDockAnchor,
+              )}
+            >
+              <button
+                type="button"
+                onClick={handleCopyMessage}
+                aria-label="Salin isi pesan"
+                className={cn(
+                  "motion-pressable glass-pill-subtle text-foreground hover:text-primary-readable inline-flex min-h-8.5 items-center gap-1 rounded-full px-2.5 text-caption2 font-semibold transition-colors",
+                  satellitePillSurface,
+                )}
+              >
+                {copied ? (
+                  <Check className="size-3.25 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <Copy className="size-3.25" aria-hidden="true" />
+                )}
+                <span>{copied ? "Tersalin" : "Salin"}</span>
+              </button>
+              <StoryShareButton
+                spec={storySpec}
+                variant="pillSm"
+                className={cn("min-h-8.5", satellitePillSurface)}
+              />
               <button
                 type="button"
                 onClick={handleToggleFlip}
                 aria-label="Kembali ke sisi depan kartu"
                 data-flip-back-trigger
-                className="motion-pressable glass-pill-subtle text-primary-readable inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-caption2 font-semibold"
+                className={cn(
+                  "motion-pressable glass-pill-subtle text-primary-readable inline-flex min-h-8.5 items-center gap-1 rounded-full px-2.5 text-caption2 font-semibold",
+                  satellitePillSurface,
+                )}
               >
                 <RotateCcw className="size-3.25" aria-hidden="true" />
                 <span>Depan</span>

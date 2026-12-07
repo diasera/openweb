@@ -1,16 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Box, LayoutGrid, MessageSquare } from "lucide-react";
+import { Layers, LayoutGrid, MessageSquare } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
-import { Masonry } from "@/components/ui/masonry";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
+import { computeAdaptiveBoardSpans } from "@/components/ui/spatial-deck-math";
 import { Button } from "@/components/ui/button";
 import { listReveal } from "@/components/motion";
 import type { PublicMessage } from "@/lib/data";
 import { parseSongfessContent } from "@/lib/messages/songfess";
+import { cn } from "@/lib/utils/cn";
 import { MessageCard } from "./message-card";
 import { MessageDeck3D } from "./message-deck-3d";
 
@@ -20,10 +21,18 @@ type MessageViewMode = "spatial" | "board";
 
 const PAGE_STEP = 18;
 
+/** Peta kelas span eksplisit agar Tailwind JIT selalu menyertakan seluruh kolom Papan. */
+const BOARD_COL_CLASS: Record<number, string> = {
+  3: "lg:col-span-3",
+  4: "lg:col-span-4",
+  5: "lg:col-span-5",
+  6: "lg:col-span-6",
+};
+
 /**
  * Penjelajah papan pesan khusus halaman /pesan: pencarian teks, filter
  * Semua/Songfess/Pesan biasa, urutan Terbaru/Terpopuler, pilihan tampilan
- * **Ruang 3D** (karusel spasial) ↔ **Papan** (grid masonry 3D), & paginasi.
+ * **Panggung** (orbit kartu terbuka) ↔ **Papan** (ritme editorial asimetris), & paginasi.
  */
 export function MessageFeedBrowser({
   messages,
@@ -65,6 +74,19 @@ export function MessageFeedBrowser({
 
   const visible = filtered.slice(0, visibleCount);
   const remaining = Math.max(0, filtered.length - visible.length);
+  const boardSpans = useMemo(
+    () =>
+      computeAdaptiveBoardSpans(
+        visible.map((m) => {
+          const parsed = parseSongfessContent(m.content);
+          return {
+            textLength: parsed.text.trim().length,
+            hasAttachment: Boolean(parsed.trackId),
+          };
+        }),
+      ),
+    [visible],
+  );
 
   if (messages.length === 0) {
     return (
@@ -95,7 +117,7 @@ export function MessageFeedBrowser({
             </div>
           )}
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
             {messages.length > 3 && (
               <LiquidPillScrubber
                 role="group"
@@ -119,8 +141,8 @@ export function MessageFeedBrowser({
               options={[
                 {
                   value: "spatial",
-                  label: "Ruang 3D",
-                  icon: <Box className="size-3.5" aria-hidden="true" />,
+                  label: "Panggung",
+                  icon: <Layers className="size-3.5" aria-hidden="true" />,
                 },
                 {
                   value: "board",
@@ -157,18 +179,26 @@ export function MessageFeedBrowser({
           description="Coba kata kunci lain atau ubah penyaring jenis pesan."
         />
       ) : viewMode === "spatial" ? (
-        <div className="glass-card rounded-card overflow-x-clip px-3 py-4 sm:px-5 sm:py-5">
+        <div className="pt-1">
           <MessageDeck3D messages={filtered} />
         </div>
       ) : (
         <>
-          <Masonry mobileCols={1} itemCount={visible.length}>
-            {visible.map((m, index) => (
-              <div key={m.id} {...listReveal(index)}>
-                <MessageCard message={m} />
-              </div>
-            ))}
-          </Masonry>
+          <div className="grid grid-cols-1 gap-x-5 gap-y-2 pt-1 sm:grid-cols-2 lg:grid-cols-12">
+            {visible.map((m, index) => {
+              const reveal = listReveal(index);
+              const spanClass = BOARD_COL_CLASS[boardSpans[index] ?? 4] ?? "lg:col-span-4";
+              return (
+                <div
+                  key={m.id}
+                  style={reveal.style}
+                  className={cn(reveal.className, spanClass)}
+                >
+                  <MessageCard message={m} />
+                </div>
+              );
+            })}
+          </div>
 
           {remaining > 0 && (
             <div className="flex justify-center pt-2">
