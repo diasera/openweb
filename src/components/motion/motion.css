@@ -662,21 +662,8 @@ html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:h
   }
 }
 
-.motion-tabbar-shell {
-  transition:
-    opacity var(--motion-control) ease-out,
-    transform var(--motion-control) ease-out;
-}
-
 .motion-tab-icon {
   transition:
-    opacity var(--motion-control) ease-out,
-    transform var(--motion-control) ease-out;
-}
-
-.motion-tab-label {
-  transition:
-    max-height var(--motion-control) ease-out,
     opacity var(--motion-control) ease-out,
     transform var(--motion-control) ease-out;
 }

@@ -28,7 +28,6 @@ import {
 } from "@/components/public/destination-icons";
 import { APP_TAB_ROUTES, getActiveAppTabIndex } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
-import { resolveTabBarMinimized } from "./scroll-state";
 
 const LiquidMetaballMenu = dynamic(
   () =>
@@ -75,46 +74,11 @@ const TABS = APP_TAB_ROUTES.map(({ id, href, label }) => ({
   icon: destinationIcon(href),
 }));
 
-function useCompactOnScroll(pathname: string, enabled: boolean) {
-  const [compact, setCompact] = useState(false);
-  const lastY = useRef(0);
-  const ticking = useRef(false);
-
-  useEffect(() => {
-    const resetFrame = requestAnimationFrame(() => setCompact(false));
-    if (!enabled) {
-      return () => cancelAnimationFrame(resetFrame);
-    }
-    let scrollFrame = 0;
-    lastY.current = window.scrollY;
-    function onScroll() {
-      if (ticking.current) return;
-      ticking.current = true;
-      scrollFrame = requestAnimationFrame(() => {
-        const y = window.scrollY;
-        const delta = y - lastY.current;
-        setCompact((prev) => resolveTabBarMinimized(y, delta, prev));
-        lastY.current = y;
-        ticking.current = false;
-      });
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(resetFrame);
-      cancelAnimationFrame(scrollFrame);
-      ticking.current = false;
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, [enabled, pathname]);
-
-  return enabled ? compact : false;
-}
-
 /**
  * Tab Bar Mobile/Tablet bergaya kapsul modern Split Capsule Liquid Glass +
  * Liquid Metaball Quick-Action Orb (`+`) di Mobile & Desktop:
- * - Scroll ke bawah mengecilkan kapsul tab secara adaptif (`data-minimized="true"`),
- *   scroll ke atas memekarkannya kembali.
+ * - Tampilan kapsul & label teks selalu konsisten penuh (56px === 56px) di
+ *   puncak maupun saat halaman digulir turun/naik agar navigasi stabil.
  * - Ketuk singkat `+` di mobile langsung ke `/buat`; tarik `+` ke atas atau tekan
  *   tahan membelah cair (SVG Metaball Union) memunculkan 3 aksi cepat kaca.
  * - Di desktop (`>= lg`), orb `+` kanan-bawah yang tenang membuka menu metaball
@@ -130,7 +94,6 @@ export const TabBar = memo(function TabBar({
   const viewport = useViewportMode();
   const isMobile = viewport === "mobile";
   const isDesktop = viewport === "desktop";
-  const compact = useCompactOnScroll(pathname, isMobile);
   const activeIndex = getActiveAppTabIndex(pathname);
   const listRef = useRef<HTMLDivElement>(null);
   const fabWrapRef = useRef<HTMLDivElement>(null);
@@ -143,25 +106,31 @@ export const TabBar = memo(function TabBar({
   const [desktopMetaballMounted, setDesktopMetaballMounted] = useState(false);
 
   const openMobileMetaball = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
-    setMobileMetaballOpen((prev) => {
-      const value = typeof next === "function" ? next(prev) : next;
-      if (value) setMobileMetaballMounted(true);
-      return value;
-    });
+    if (next !== false) setMobileMetaballMounted(true);
+    setMobileMetaballOpen(next);
   }, []);
 
   const openDesktopMetaball = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
-    setDesktopMetaballOpen((prev) => {
-      const value = typeof next === "function" ? next(prev) : next;
-      if (value) setDesktopMetaballMounted(true);
-      return value;
-    });
+    if (next !== false) setDesktopMetaballMounted(true);
+    setDesktopMetaballOpen(next);
   }, []);
 
   const closeAllMetaball = useCallback(() => {
     setMobileMetaballOpen(false);
     setDesktopMetaballOpen(false);
   }, []);
+
+  useEffect(() => {
+    if (!mobileMetaballOpen && !desktopMetaballOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeAllMetaball();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [closeAllMetaball, desktopMetaballOpen, mobileMetaballOpen]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(closeAllMetaball);
@@ -218,7 +187,6 @@ export const TabBar = memo(function TabBar({
     activeIndex,
     itemSelector: "[data-tab-index]",
     onCommit: handleScrubCommit,
-    measureKey: compact,
     verticalPinch: true,
     horizontalOverdrag: true,
     popOutScale: 1.24,
@@ -267,11 +235,7 @@ export const TabBar = memo(function TabBar({
     <>
       {/* ---- Mobile & Tablet Split Capsule Tab Bar + Metaball Orb ---- */}
       <nav
-        data-minimized={compact ? "true" : "false"}
-        className={cn(
-          "motion-tabbar-shell safe-bottom safe-inline pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 lg:hidden",
-          compact && "translate-y-1",
-        )}
+        className="safe-bottom safe-inline pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 lg:hidden"
         aria-label="Navigasi utama"
       >
         <m.div
@@ -294,7 +258,7 @@ export const TabBar = memo(function TabBar({
               aria-hidden="true"
               fill
               clarity="sheet"
-              bezel={compact ? 16 : 20}
+              bezel={20}
               thickness={12}
               className="pointer-events-none z-0 rounded-full"
             />
@@ -323,10 +287,7 @@ export const TabBar = memo(function TabBar({
           <m.div
             data-tabbar-base
             style={{ clipPath: scrub.baseCutoutClipPath }}
-            className={cn(
-              "z-10 flex items-center gap-0.5 transition-[padding] duration-[var(--motion-control)] ease-out",
-              compact ? "p-1" : "p-1.5",
-            )}
+            className="z-10 flex items-center gap-0.5 p-1.5"
           >
             {TABS.map((tab, index) => (
               <TabLink
@@ -337,7 +298,6 @@ export const TabBar = memo(function TabBar({
                 active={activeIndex === index}
                 highlighted={!scrub.lifted && scrub.previewIndex === index}
                 dragging={scrub.dragging}
-                compact={compact}
               />
             ))}
           </m.div>
@@ -348,8 +308,7 @@ export const TabBar = memo(function TabBar({
               aria-hidden="true"
               style={{ clipPath: scrub.loupeClipPath }}
               className={cn(
-                "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 transition-opacity duration-150",
-                compact ? "p-1" : "p-1.5",
+                "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 p-1.5 transition-opacity duration-150",
                 scrub.lifted ? "opacity-100" : "opacity-0",
               )}
             >
@@ -359,27 +318,17 @@ export const TabBar = memo(function TabBar({
                 return (
                   <span
                     key={`loupe-${tab.id}`}
-                    className={cn(
-                      "flex flex-col items-center justify-center rounded-full text-primary-readable",
-                      compact ? "h-9.5 w-13 gap-0" : "h-11 w-15.5 gap-0.5",
-                    )}
+                    className="flex h-11 w-15.5 flex-col items-center justify-center gap-0.5 rounded-full text-primary-readable"
                   >
-                    <span
-                      className={cn(
-                        "flex origin-center scale-[1.12] flex-col items-center justify-center",
-                        compact ? "gap-0" : "gap-0.5",
-                      )}
-                    >
+                    <span className="flex origin-center scale-[1.12] flex-col items-center justify-center gap-0.5">
                       <Icon
                         className="size-5 fill-current/20"
                         strokeWidth={2.3}
                         aria-hidden="true"
                       />
-                      {!compact && (
-                        <span className="text-caption2 font-semibold">
-                          {label}
-                        </span>
-                      )}
+                      <span className="text-caption2 font-semibold">
+                        {label}
+                      </span>
                     </span>
                   </span>
                 );
@@ -440,10 +389,7 @@ export const TabBar = memo(function TabBar({
                 openMobileMetaball(false);
               }
             }}
-            className={cn(
-              "floating-action-button group relative z-10 grid shrink-0 touch-none select-none place-items-center rounded-full text-foreground transition-[width,height,color] duration-[var(--motion-control)] ease-out",
-              compact ? "size-11.5" : "size-14",
-            )}
+            className="floating-action-button group relative z-10 grid size-14 shrink-0 touch-none select-none place-items-center rounded-full text-foreground"
           >
             {isMobile && (
               <CrystalGlass
@@ -451,15 +397,14 @@ export const TabBar = memo(function TabBar({
                 fill
                 clarity="sheet"
                 variant={mobileMetaballOpen ? "tinted" : "regular"}
-                bezel={compact ? 16 : 18}
+                bezel={18}
                 thickness={12}
                 className="pointer-events-none z-0 rounded-full"
               />
             )}
             <CreateIcon
               className={cn(
-                "motion-fab-icon relative z-10 transition-transform duration-300 group-hover:text-primary-readable",
-                compact ? "size-5" : "size-5.5",
+                "motion-fab-icon relative z-10 size-5.5 transition-transform duration-300 group-hover:text-primary-readable",
                 mobileMetaballOpen && "rotate-45 text-primary-readable",
               )}
               strokeWidth={2.4}
@@ -539,7 +484,6 @@ function TabLink({
   highlighted,
   dragging,
   index,
-  compact,
 }: {
   href: string;
   label: string;
@@ -548,7 +492,6 @@ function TabLink({
   highlighted: boolean;
   dragging: boolean;
   index: number;
-  compact: boolean;
 }) {
   return (
     <MotionLink
@@ -566,8 +509,7 @@ function TabLink({
       data-tab-index={index}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative z-10 flex touch-none select-none flex-col items-center justify-center rounded-full transition-[width,height,gap,color] duration-[var(--motion-control)] ease-out",
-        compact ? "h-9.5 w-13 gap-0" : "h-11 w-15.5 gap-0.5",
+        "relative z-10 flex h-11 w-15.5 touch-none select-none flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-[var(--motion-fast)] ease-out",
         highlighted ? "text-primary-readable" : "text-muted hover:text-foreground",
       )}
     >
@@ -580,16 +522,7 @@ function TabLink({
         strokeWidth={highlighted ? 2.3 : 2}
         aria-hidden="true"
       />
-      <span
-        className={cn(
-          "motion-tab-label text-caption2 font-semibold",
-          compact
-            ? "max-h-0 -translate-y-0.5 overflow-hidden opacity-0"
-            : "max-h-5 translate-y-0 opacity-100",
-        )}
-      >
-        {label}
-      </span>
+      <span className="text-caption2 font-semibold">{label}</span>
     </MotionLink>
   );
 }

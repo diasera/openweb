@@ -64,7 +64,6 @@ import {
   glassLookLabel,
 } from "@/lib/appearance";
 import { computeOriginMorphVector } from "@/components/motion/trigger-origin";
-import { resolveTabBarMinimized } from "@/components/public/tab-bar/scroll-state";
 import { isDepthTargetHydrated } from "@/components/motion/use-depth-pointer";
 import { rubberBandSigned } from "@/components/motion/springs";
 import { computeSliderValue } from "@/components/ui/liquid-slider";
@@ -408,11 +407,6 @@ describe("Gestur Liquid Glass, fisika pegas & penjaga hidrasi", () => {
     const bottomRight = computeOriginMorphVector({ x: 1100, y: 740 }, 1200, 800);
     expect(bottomRight.initialX).toBeGreaterThan(0);
     expect(bottomRight.initialY).toBeGreaterThan(0);
-
-    expect(resolveTabBarMinimized(20, 40, true)).toBe(false);
-    expect(resolveTabBarMinimized(160, 24, false)).toBe(true);
-    expect(resolveTabBarMinimized(164, 4, true)).toBe(true);
-    expect(resolveTabBarMinimized(120, -18, true)).toBe(false);
   });
 
   it("menghitung orbit melingkar & lengkung perspektif SpatialDeck3D secara deterministik", () => {

@@ -597,7 +597,7 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     expect(consoleErrors, "Console errors preferensi 4D").toEqual([]);
   });
 
-  test("Liquid Metaball Orb di desktop membelah cair jadi 3 aksi & Tab Bar mobile menciut saat scroll", async ({
+  test("Liquid Metaball Orb di desktop membelah cair jadi 3 aksi & Tab Bar mobile tetap konsisten saat scroll", async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -621,22 +621,49 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     await page.keyboard.press("Escape");
     await expect(page.locator('[data-metaball-action="upload"]')).toHaveCount(0);
 
-    // Mobile Scroll-Adaptive Minimization
+    // Mobile Tab Bar selalu konsisten (ikon + label tetap utuh & tinggi 1:1 saat scroll turun/naik)
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     const nav = page.locator('nav[aria-label="Navigasi utama"]');
-    await expect(nav).toHaveAttribute("data-minimized", "false");
+    await expect(nav).toBeVisible();
+    const measureTabBar = () =>
+      page.evaluate(() => {
+        const root = document.querySelector('nav[aria-label="Navigasi utama"]');
+        const bar = root?.querySelector(".floating-tabbar")?.getBoundingClientRect();
+        const fabBox = root?.querySelector("[data-tab-fab]")?.getBoundingClientRect();
+        const labels = [...(root?.querySelectorAll("[data-tab-index] span") ?? [])].map((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return { text: el.textContent?.trim() ?? "", height: rect.height, opacity: Number(style.opacity) };
+        });
+        return {
+          barH: bar ? Math.round(bar.height) : 0,
+          barW: bar ? Math.round(bar.width) : 0,
+          fabH: fabBox ? Math.round(fabBox.height) : 0,
+          labels,
+        };
+      });
 
-    await page.evaluate(() => window.scrollTo(0, 320));
-    await page.waitForTimeout(250);
-    await expect(nav).toHaveAttribute("data-minimized", "true");
+    const atTop = await measureTabBar();
+    expect(atTop.barH).toBe(56);
+    expect(atTop.fabH).toBe(56);
+    expect(atTop.labels.every((l) => l.height > 8 && l.opacity === 1)).toBe(true);
+
+    await page.evaluate(() => window.scrollTo(0, 480));
+    await page.waitForTimeout(300);
+    const scrolledDown = await measureTabBar();
+    expect(scrolledDown.barH).toBe(atTop.barH);
+    expect(scrolledDown.barW).toBe(atTop.barW);
+    expect(scrolledDown.fabH).toBe(atTop.fabH);
+    expect(scrolledDown.labels).toEqual(atTop.labels);
 
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(250);
-    await expect(nav).toHaveAttribute("data-minimized", "false");
+    await page.waitForTimeout(300);
+    const scrolledUp = await measureTabBar();
+    expect(scrolledUp).toEqual(atTop);
 
-    expect(pageErrors, "Page errors Metaball & Scroll 4D").toEqual([]);
-    expect(consoleErrors, "Console errors Metaball & Scroll 4D").toEqual([]);
+    expect(pageErrors, "Page errors Metaball & Tab Bar").toEqual([]);
+    expect(consoleErrors, "Console errors Metaball & Tab Bar").toEqual([]);
   });
 
   test("Panggung Pesan Anonim 3D aktif di Beranda & /pesan (tanpa cacing latar) dan responsif navigasi", async ({
