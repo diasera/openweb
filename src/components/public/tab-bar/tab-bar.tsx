@@ -1,6 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import dynamic from "next/dynamic";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import * as m from "motion/react-m";
@@ -12,10 +21,7 @@ import {
 } from "lucide-react";
 import { MotionLink, useLiquidJelly, useLiquidScrub } from "@/components/motion";
 import { CrystalGlass } from "@/components/ui/crystal-glass";
-import {
-  LiquidMetaballMenu,
-  type MetaballOrbAction,
-} from "@/components/ui/liquid-metaball";
+import type { MetaballOrbAction } from "@/components/ui/liquid-metaball";
 import {
   DESTINATION_ICONS,
   destinationIcon,
@@ -23,6 +29,42 @@ import {
 import { APP_TAB_ROUTES, getActiveAppTabIndex } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
 import { resolveTabBarMinimized } from "./scroll-state";
+
+const LiquidMetaballMenu = dynamic(
+  () =>
+    import("@/components/ui/liquid-metaball").then(
+      (mod) => mod.LiquidMetaballMenu,
+    ),
+  { ssr: false },
+);
+
+const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
+
+type ViewportMode = "ssr" | "mobile" | "desktop";
+
+function subscribeDesktopMedia(onChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+function getViewportModeSnapshot(): ViewportMode {
+  if (typeof window === "undefined") return "ssr";
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches ? "desktop" : "mobile";
+}
+
+function getViewportModeServerSnapshot(): ViewportMode {
+  return "ssr";
+}
+
+function useViewportMode(): ViewportMode {
+  return useSyncExternalStore(
+    subscribeDesktopMedia,
+    getViewportModeSnapshot,
+    getViewportModeServerSnapshot,
+  );
+}
 
 const CreateIcon = DESTINATION_ICONS["/buat"];
 
@@ -33,13 +75,16 @@ const TABS = APP_TAB_ROUTES.map(({ id, href, label }) => ({
   icon: destinationIcon(href),
 }));
 
-function useCompactOnScroll(pathname: string) {
+function useCompactOnScroll(pathname: string, enabled: boolean) {
   const [compact, setCompact] = useState(false);
   const lastY = useRef(0);
   const ticking = useRef(false);
 
   useEffect(() => {
     const resetFrame = requestAnimationFrame(() => setCompact(false));
+    if (!enabled) {
+      return () => cancelAnimationFrame(resetFrame);
+    }
     let scrollFrame = 0;
     lastY.current = window.scrollY;
     function onScroll() {
@@ -60,9 +105,9 @@ function useCompactOnScroll(pathname: string) {
       ticking.current = false;
       window.removeEventListener("scroll", onScroll);
     };
-  }, [pathname]);
+  }, [enabled, pathname]);
 
-  return compact;
+  return enabled ? compact : false;
 }
 
 /**
@@ -75,10 +120,17 @@ function useCompactOnScroll(pathname: string) {
  * - Di desktop (`>= lg`), orb `+` kanan-bawah yang tenang membuka menu metaball
  *   yang sama dengan satu klik.
  */
-export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
+export const TabBar = memo(function TabBar({
+  profileLabel = "Profil",
+}: {
+  profileLabel?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
-  const compact = useCompactOnScroll(pathname);
+  const viewport = useViewportMode();
+  const isMobile = viewport === "mobile";
+  const isDesktop = viewport === "desktop";
+  const compact = useCompactOnScroll(pathname, isMobile);
   const activeIndex = getActiveAppTabIndex(pathname);
   const listRef = useRef<HTMLDivElement>(null);
   const fabWrapRef = useRef<HTMLDivElement>(null);
@@ -86,7 +138,25 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
   const holdTimerRef = useRef<number>(0);
   const suppressNextClickRef = useRef(false);
   const [mobileMetaballOpen, setMobileMetaballOpen] = useState(false);
+  const [mobileMetaballMounted, setMobileMetaballMounted] = useState(false);
   const [desktopMetaballOpen, setDesktopMetaballOpen] = useState(false);
+  const [desktopMetaballMounted, setDesktopMetaballMounted] = useState(false);
+
+  const openMobileMetaball = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
+    setMobileMetaballOpen((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      if (value) setMobileMetaballMounted(true);
+      return value;
+    });
+  }, []);
+
+  const openDesktopMetaball = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
+    setDesktopMetaballOpen((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      if (value) setDesktopMetaballMounted(true);
+      return value;
+    });
+  }, []);
 
   const closeAllMetaball = useCallback(() => {
     setMobileMetaballOpen(false);
@@ -154,13 +224,16 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
     popOutScale: 1.24,
   });
 
-  const handleFabPull = useCallback((direction: "up" | "down" | "left" | "right") => {
-    if (direction === "up") {
-      setMobileMetaballOpen(true);
-    } else if (direction === "down") {
-      setMobileMetaballOpen(false);
-    }
-  }, []);
+  const handleFabPull = useCallback(
+    (direction: "up" | "down" | "left" | "right") => {
+      if (direction === "up") {
+        openMobileMetaball(true);
+      } else if (direction === "down") {
+        openMobileMetaball(false);
+      }
+    },
+    [openMobileMetaball],
+  );
 
   const fabJelly = useLiquidJelly(fabWrapRef, {
     axis: "both",
@@ -173,6 +246,13 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
     onCommitPull: handleFabPull,
   });
 
+  const handleDesktopOrbPull = useCallback(
+    (dir: "up" | "down" | "left" | "right") => {
+      if (dir === "up") openDesktopMetaball(true);
+    },
+    [openDesktopMetaball],
+  );
+
   const desktopJelly = useLiquidJelly(desktopOrbRef, {
     axis: "both",
     maxShiftX: 10,
@@ -180,9 +260,7 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
     maxStretchX: 0.14,
     maxStretchY: 0.16,
     commitThresholdUpPx: 26,
-    onCommitPull: (dir) => {
-      if (dir === "up") setDesktopMetaballOpen(true);
-    },
+    onCommitPull: handleDesktopOrbPull,
   });
 
   return (
@@ -191,8 +269,8 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
       <nav
         data-minimized={compact ? "true" : "false"}
         className={cn(
-          "motion-tabbar-shell safe-bottom safe-inline pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 transition-transform duration-300 lg:hidden",
-          compact && "translate-y-1.5 scale-[0.95]",
+          "motion-tabbar-shell safe-bottom safe-inline pointer-events-none fixed inset-x-0 bottom-0 z-40 flex items-center justify-center gap-2.5 lg:hidden",
+          compact && "translate-y-1",
         )}
         aria-label="Navigasi utama"
       >
@@ -209,23 +287,28 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
           data-pinching={scrub.pinching || undefined}
           data-lifted={scrub.lifted || undefined}
           {...scrub.handlers}
-          className="motion-tabbar-body floating-tabbar pointer-events-auto relative flex touch-none select-none items-center overflow-visible"
+          className="floating-tabbar pointer-events-auto relative flex touch-none select-none items-center overflow-visible"
         >
-          <CrystalGlass
-            aria-hidden="true"
-            fill
-            clarity="sheet"
-            bezel={20}
-            thickness={12}
-            className="pointer-events-none z-0 rounded-full"
-          />
+          {isMobile && (
+            <CrystalGlass
+              aria-hidden="true"
+              fill
+              clarity="sheet"
+              bezel={compact ? 16 : 20}
+              thickness={12}
+              className="pointer-events-none z-0 rounded-full"
+            />
+          )}
 
           {scrub.ready && (
             <m.span
               aria-hidden="true"
               data-dragging={scrub.dragging ? "true" : "false"}
               data-lifted={scrub.lifted ? "true" : "false"}
-              className={cn("tab-active-pill", scrub.lifted ? "z-20" : "z-[1]")}
+              className={cn(
+                "liquid-pill-thumb pointer-events-none absolute left-0 top-0 rounded-full",
+                scrub.lifted ? "z-20" : "z-[1]",
+              )}
               style={{
                 x: scrub.motionValues.x,
                 y: scrub.motionValues.y,
@@ -241,8 +324,8 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
             data-tabbar-base
             style={{ clipPath: scrub.baseCutoutClipPath }}
             className={cn(
-              "relative z-10 flex items-center gap-0.5 transition-[padding] duration-300",
-              compact ? "px-1.5 py-1" : "px-2 py-1.5",
+              "z-10 flex items-center gap-0.5 transition-[padding] duration-[var(--motion-control)] ease-out",
+              compact ? "p-1" : "p-1.5",
             )}
           >
             {TABS.map((tab, index) => (
@@ -266,7 +349,7 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
               style={{ clipPath: scrub.loupeClipPath }}
               className={cn(
                 "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 transition-opacity duration-150",
-                compact ? "px-1.5 py-1" : "px-2 py-1.5",
+                compact ? "p-1" : "p-1.5",
                 scrub.lifted ? "opacity-100" : "opacity-0",
               )}
             >
@@ -278,17 +361,22 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
                     key={`loupe-${tab.id}`}
                     className={cn(
                       "flex flex-col items-center justify-center rounded-full text-primary-readable",
-                      compact ? "h-9.5 w-13 gap-0" : "h-11.5 w-15.5 gap-0.5",
+                      compact ? "h-9.5 w-13 gap-0" : "h-11 w-15.5 gap-0.5",
                     )}
                   >
-                    <span className="flex origin-center scale-[1.12] flex-col items-center justify-center gap-0.5">
+                    <span
+                      className={cn(
+                        "flex origin-center scale-[1.12] flex-col items-center justify-center",
+                        compact ? "gap-0" : "gap-0.5",
+                      )}
+                    >
                       <Icon
                         className="size-5 fill-current/20"
                         strokeWidth={2.3}
                         aria-hidden="true"
                       />
                       {!compact && (
-                        <span className="text-caption2 font-semibold leading-normal">
+                        <span className="text-caption2 font-semibold">
                           {label}
                         </span>
                       )}
@@ -313,12 +401,14 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
           }}
           className="pointer-events-auto relative shrink-0 touch-none select-none overflow-visible"
         >
-          <LiquidMetaballMenu
-            open={mobileMetaballOpen}
-            onClose={() => setMobileMetaballOpen(false)}
-            actions={metaballActions}
-            ariaLabel="Aksi cepat cair"
-          />
+          {(mobileMetaballMounted || mobileMetaballOpen) && (
+            <LiquidMetaballMenu
+              open={mobileMetaballOpen}
+              onClose={() => openMobileMetaball(false)}
+              actions={metaballActions}
+              ariaLabel="Aksi cepat cair"
+            />
+          )}
 
           <MotionLink
             href="/buat"
@@ -330,14 +420,14 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
               window.clearTimeout(holdTimerRef.current);
               holdTimerRef.current = window.setTimeout(() => {
                 suppressNextClickRef.current = true;
-                setMobileMetaballOpen((prev) => !prev);
+                openMobileMetaball((prev) => !prev);
               }, 340);
             }}
             onPointerUp={() => window.clearTimeout(holdTimerRef.current)}
             onPointerCancel={() => window.clearTimeout(holdTimerRef.current)}
             onContextMenu={(event) => {
               event.preventDefault();
-              setMobileMetaballOpen((prev) => !prev);
+              openMobileMetaball((prev) => !prev);
             }}
             onClick={(event) => {
               if (suppressNextClickRef.current || fabJelly.isClickSuppressed()) {
@@ -347,23 +437,25 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
               }
               if (mobileMetaballOpen) {
                 event.preventDefault();
-                setMobileMetaballOpen(false);
+                openMobileMetaball(false);
               }
             }}
             className={cn(
-              "floating-action-button group relative z-10 grid shrink-0 touch-none select-none place-items-center rounded-full text-foreground transition-[width,height,color] duration-300",
-              compact ? "size-11.5" : "size-13.5",
+              "floating-action-button group relative z-10 grid shrink-0 touch-none select-none place-items-center rounded-full text-foreground transition-[width,height,color] duration-[var(--motion-control)] ease-out",
+              compact ? "size-11.5" : "size-14",
             )}
           >
-            <CrystalGlass
-              aria-hidden="true"
-              fill
-              clarity="sheet"
-              variant={mobileMetaballOpen ? "tinted" : "regular"}
-              bezel={18}
-              thickness={12}
-              className="pointer-events-none z-0 rounded-full"
-            />
+            {isMobile && (
+              <CrystalGlass
+                aria-hidden="true"
+                fill
+                clarity="sheet"
+                variant={mobileMetaballOpen ? "tinted" : "regular"}
+                bezel={compact ? 16 : 18}
+                thickness={12}
+                className="pointer-events-none z-0 rounded-full"
+              />
+            )}
             <CreateIcon
               className={cn(
                 "motion-fab-icon relative z-10 transition-transform duration-300 group-hover:text-primary-readable",
@@ -392,12 +484,14 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
           }}
           className="pointer-events-auto relative overflow-visible"
         >
-          <LiquidMetaballMenu
-            open={desktopMetaballOpen}
-            onClose={() => setDesktopMetaballOpen(false)}
-            actions={metaballActions}
-            ariaLabel="Aksi cepat cair"
-          />
+          {(desktopMetaballMounted || desktopMetaballOpen) && (
+            <LiquidMetaballMenu
+              open={desktopMetaballOpen}
+              onClose={() => openDesktopMetaball(false)}
+              actions={metaballActions}
+              ariaLabel="Aksi cepat cair"
+            />
+          )}
 
           <button
             type="button"
@@ -407,19 +501,21 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
             aria-haspopup="menu"
             onClick={() => {
               if (desktopJelly.isClickSuppressed()) return;
-              setDesktopMetaballOpen((prev) => !prev);
+              openDesktopMetaball((prev) => !prev);
             }}
             className="floating-action-button group relative z-10 grid size-12.5 place-items-center rounded-full text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <CrystalGlass
-              aria-hidden="true"
-              fill
-              clarity="sheet"
-              variant={desktopMetaballOpen ? "tinted" : "regular"}
-              bezel={18}
-              thickness={12}
-              className="pointer-events-none z-0 rounded-full"
-            />
+            {isDesktop && (
+              <CrystalGlass
+                aria-hidden="true"
+                fill
+                clarity="sheet"
+                variant={desktopMetaballOpen ? "tinted" : "regular"}
+                bezel={18}
+                thickness={12}
+                className="pointer-events-none z-0 rounded-full"
+              />
+            )}
             <CreateIcon
               className={cn(
                 "relative z-10 size-5.5 transition-transform duration-300 group-hover:text-primary-readable",
@@ -433,7 +529,7 @@ export function TabBar({ profileLabel = "Profil" }: { profileLabel?: string }) {
       </div>
     </>
   );
-}
+});
 
 function TabLink({
   href,
@@ -470,15 +566,14 @@ function TabLink({
       data-tab-index={index}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "motion-tab-item relative z-10 flex touch-none select-none flex-col items-center justify-center rounded-full transition-[width,height,gap,color] duration-200",
-        compact ? "h-9.5 w-13 gap-0" : "h-11.5 w-15.5 gap-0.5",
+        "relative z-10 flex touch-none select-none flex-col items-center justify-center rounded-full transition-[width,height,gap,color] duration-[var(--motion-control)] ease-out",
+        compact ? "h-9.5 w-13 gap-0" : "h-11 w-15.5 gap-0.5",
         highlighted ? "text-primary-readable" : "text-muted hover:text-foreground",
       )}
     >
       <Icon
         className={cn(
-          "motion-tab-icon transition-transform duration-200",
-          "size-5",
+          "motion-tab-icon size-5",
           !highlighted && "opacity-80",
           active && !dragging && "animate-tab-pop fill-current/18",
         )}
@@ -487,7 +582,7 @@ function TabLink({
       />
       <span
         className={cn(
-          "motion-tab-label text-caption2 font-semibold leading-normal",
+          "motion-tab-label text-caption2 font-semibold",
           compact
             ? "max-h-0 -translate-y-0.5 overflow-hidden opacity-0"
             : "max-h-5 translate-y-0 opacity-100",

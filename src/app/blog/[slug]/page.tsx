@@ -87,15 +87,15 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [post, settings, recentPosts] = await Promise.all([
-    getPostBySlug(slug),
-    getSettings(),
-    getPublishedPosts(30),
-  ]);
+  const settingsPromise = getSettings();
+  const recentPostsPromise = getPublishedPosts(12);
+  const post = await getPostBySlug(slug);
   if (!post) notFound();
   // Slug lama (judul pernah diganti) dialihkan permanen ke URL kanonis.
   if (post.slug !== slug) permanentRedirect(`/blog/${post.slug}`);
-  const [mentionedMembers, reactions] = await Promise.all([
+  const [settings, recentPosts, mentionedMembers, reactions] = await Promise.all([
+    settingsPromise,
+    recentPostsPromise,
     getMentionedMembersForPost(post),
     getContentReactions("blog", post.id),
   ]);
@@ -229,7 +229,7 @@ export default async function ArticlePage({
       </article>
 
       {related.length > 0 && (
-        <section aria-label="Artikel terkait" className="mx-auto mt-8 w-full max-w-2xl">
+        <section aria-label="Artikel terkait" className="cv-auto mx-auto mt-8 w-full max-w-2xl">
           <h2 className="font-display mb-3 text-lg font-bold">Artikel Terkait</h2>
           <div className="space-y-3">
             {related.map((p, index) => (

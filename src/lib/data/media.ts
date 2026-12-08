@@ -245,6 +245,43 @@ export async function getApprovedMedia({
   return slideCounts ? withSlideCounts(rows) : rows;
 }
 
+/** Baris ringkas pin dalam satu album untuk navigasi Sebelumnya/Berikutnya di /pin/[id]. */
+export type AlbumPeerLink = Pick<
+  MediaRow,
+  "id" | "title" | "caption" | "type" | "category" | "created_at"
+>;
+
+export async function getAlbumPeerLinks(
+  albumId: string,
+  limit = 120,
+): Promise<AlbumPeerLink[]> {
+  if (!isSupabaseConfigured()) {
+    return DEMO_MEDIA.filter((item) => item.album_id === albumId)
+      .slice(0, limit)
+      .map(({ id, title, caption, type, category, created_at }) => ({
+        id,
+        title,
+        caption,
+        type,
+        category,
+        created_at,
+      }));
+  }
+  if (!isUuid(albumId)) return [];
+  return unwrapFeature(
+    "album-peer-links",
+    await createPublicSupabase()
+      .from("media")
+      .select("id, title, caption, type, category, created_at")
+      .eq("status", "approved")
+      .eq("album_id", albumId)
+      .order("is_pinned", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    [],
+  );
+}
+
 /** Pin approved berdasarkan daftar id, mengikuti urutan permintaan. */
 export async function getMediaByIds(
   ids: readonly string[],

@@ -2,7 +2,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/public";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import type { MessageRow } from "@/lib/types/database";
 import { DEMO_MESSAGES } from "./demo";
-import { unwrap } from "./read";
+import { optionalRead, unwrap, unwrapCount } from "./read";
 
 /** Pesan versi publik: hanya kolom aman (tanpa IP/device/user_agent). */
 export type PublicMessage = Pick<
@@ -48,4 +48,20 @@ export async function getPublicMessages({
       .range(offset, offset + limit - 1),
   );
   return data ?? [];
+}
+
+/** Jumlah total pesan anonim tanpa menarik teks pesan (untuk ringkasan /tentang). */
+export async function getPublicMessageCount(): Promise<number> {
+  if (!isSupabaseConfigured()) return DEMO_MESSAGES.length;
+  return optionalRead(
+    "messages-count",
+    async () =>
+      unwrapCount(
+        "messages-count",
+        await createAdminSupabase()
+          .from("messages")
+          .select("id", { count: "exact", head: true }),
+      ),
+    0,
+  );
 }

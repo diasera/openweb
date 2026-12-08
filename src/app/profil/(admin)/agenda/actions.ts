@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireFeature } from "@/lib/auth";
 import { createAdminSupabase } from "@/lib/supabase/admin";
@@ -60,6 +60,8 @@ const schema = z
 
 /** Acara terdekat tampil di Kapsul Atas semua halaman dan di beranda. */
 function revalidateAgenda() {
+  updateTag("events");
+  updateTag("wrapped");
   revalidatePath(adminFeatureHref("agenda"));
   revalidatePath("/agenda");
   revalidatePath("/", "layout");

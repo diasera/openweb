@@ -87,7 +87,7 @@ export function AlbumBrowser({ albums }: { albums: AlbumSummaryRow[] }) {
         <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {filtered.map((album, index) => (
             <div key={album.id} {...listReveal(index)}>
-              <AlbumCard album={album} />
+              <AlbumCard album={album} priority={index < 2} />
             </div>
           ))}
         </div>

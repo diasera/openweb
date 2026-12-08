@@ -119,15 +119,24 @@ export function LiquidPopover({
         anchorRef.current?.focus();
       }
     }
+    let rafId = 0;
+    const scheduleReposition = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        reposition();
+      });
+    };
     window.addEventListener("pointerdown", onPointerDown, true);
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("resize", reposition, { passive: true });
-    window.addEventListener("scroll", reposition, { passive: true, capture: true });
+    window.addEventListener("resize", scheduleReposition, { passive: true });
+    window.addEventListener("scroll", scheduleReposition, { passive: true, capture: true });
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", scheduleReposition);
+      window.removeEventListener("scroll", scheduleReposition, true);
     };
   }, [anchorRef, onClose, open, reposition]);
 

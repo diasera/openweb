@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
@@ -14,14 +15,27 @@ import type {
   IslandNotice,
   IslandRouteConfig,
 } from "./dynamic-island.types";
-import { NoticeView } from "./views/notice-view";
 import { RouteView } from "./views/route-view";
-import { ExpandedRouteView } from "./views/expanded-route-view";
-import { MusicIslandView } from "./views/music-island-view";
 import { useUnreadAnnouncement } from "./views/announcement-activity";
 import { useMusic } from "@/components/public/music";
 import { CrystalGlass } from "@/components/ui/crystal-glass";
 import styles from "./dynamic-island.module.css";
+
+const NoticeView = dynamic(
+  () => import("./views/notice-view").then((mod) => mod.NoticeView),
+  { ssr: false },
+);
+
+const ExpandedRouteView = dynamic(
+  () =>
+    import("./views/expanded-route-view").then((mod) => mod.ExpandedRouteView),
+  { ssr: false },
+);
+
+const MusicIslandView = dynamic(
+  () => import("./views/music-island-view").then((mod) => mod.MusicIslandView),
+  { ssr: false },
+);
 
 type IslandView =
   | { key: string; kind: "route"; config: IslandRouteConfig }
@@ -89,7 +103,7 @@ const ISLAND_VIEW_TRANSITION = {
  *   dijalankan penuh oleh Motion `<AnimatePresence mode="popLayout" initial={false}>`
  *   tanpa state machine CSS `onAnimationEnd` yang rentan deadlock `opacity: 0` di Android Chrome.
  */
-export function DynamicIslandViewport({
+export const DynamicIslandViewport = memo(function DynamicIslandViewport({
   route,
   notice,
   brand,
@@ -296,4 +310,4 @@ export function DynamicIslandViewport({
       </div>
     </>
   );
-}
+});

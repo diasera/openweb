@@ -25,12 +25,14 @@ export function MediaCard({
   showMeta,
   balancedAspect = false,
   enableMorph = true,
+  priority = false,
 }: {
   media: MediaWithSlideCount;
   showMeta?: boolean;
   /** Rentang rasio harmonis untuk pratinjau Sorotan Beranda agar 3 kolom seimbang. */
   balancedAspect?: boolean;
   enableMorph?: boolean;
+  priority?: boolean;
 }) {
   const rawRatio = mediaDisplayAspectRatio(
     media.width,
@@ -59,6 +61,7 @@ export function MediaCard({
               alt={label ?? `Media oleh ${uploader}`}
               sizes="(max-width: 767px) 50vw, (max-width: 1023px) 288px, 280px"
               seed={media.id}
+              priority={priority}
               className="motion-media-image"
             />
             <span className="media-tint" aria-hidden="true" />

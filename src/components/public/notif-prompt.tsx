@@ -6,6 +6,7 @@ import { Bell, X } from "lucide-react";
 import { useLiquidJelly } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { CrystalGlass } from "@/components/ui/crystal-glass";
+import { IconButton } from "@/components/ui/icon-button";
 import { IconPlate } from "@/components/ui/icon-plate";
 import {
   hasStorage,
@@ -102,7 +103,7 @@ export function NotifPrompt({
           clarity="sheet"
           bezel={22}
           thickness={12}
-          className="animate-fade-in flex w-full items-center gap-3 rounded-ios-lg py-2.5 pl-2.5 pr-2"
+          className="animate-fade-in flex w-full items-center gap-3 rounded-ios-lg p-2.5"
         >
           <IconPlate icon={Bell} className="gloss bg-primary text-primary-foreground" />
           <div className="min-w-0 flex-1">
@@ -121,15 +122,14 @@ export function NotifPrompt({
           >
             {bell.pending ? "Mengaktifkan…" : "Izinkan"}
           </Button>
-          <button
-            type="button"
+          <IconButton
             onClick={snooze}
             aria-label="Ingatkan lagi nanti"
             title="Tunda 7 hari"
-            className="motion-pressable text-muted hover:bg-foreground/8 hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full transition-colors"
+            className="shrink-0"
           >
             <X className="size-4.5" aria-hidden="true" />
-          </button>
+          </IconButton>
         </CrystalGlass>
       </m.section>
     </div>

@@ -27,9 +27,11 @@ import { paletteToThreeColors, type ThemePalette3D } from "./theme-bridge";
  */
 export function WrappedCrystal3D({
   label = "Trofi kristal 3D Kilas Balik. Geser untuk memutar.",
+  paused = false,
   className,
 }: {
   label?: string;
+  paused?: boolean;
   className?: string;
 }) {
   const setup = useCallback((ctx: SpatialSceneContext): SpatialSceneController => {
@@ -163,6 +165,8 @@ export function WrappedCrystal3D({
       setup={setup}
       fov={35}
       cameraPosition={[0, 0, 5.1]}
+      fpsCap={30}
+      paused={paused}
       role="img"
       ariaLabel={label}
       canvasClassName="cursor-grab active:cursor-grabbing touch-pan-y"

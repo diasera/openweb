@@ -54,7 +54,7 @@ export function normalizeArticleHtml(html: string) {
     allowedTags: [...ARTICLE_TAGS],
     allowedAttributes: {
       a: ["href", "target", "rel"],
-      img: ["src", "alt", "title", "width", "height"],
+      img: ["src", "alt", "title", "width", "height", "loading", "decoding"],
       ol: ["start"],
       li: ["value"],
       p: ["style"],
@@ -106,6 +106,8 @@ export function normalizeArticleHtml(html: string) {
           tagName: "img",
           attribs: {
             src,
+            loading: "lazy",
+            decoding: "async",
             ...(attributes.alt ? { alt: attributes.alt } : {}),
             ...(attributes.title ? { title: attributes.title } : {}),
             ...(attributes.width ? { width: attributes.width } : {}),

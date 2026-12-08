@@ -18,7 +18,7 @@ import {
   useLiquidScrub,
 } from "@/components/motion";
 import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
-import { eventPhase } from "@/lib/agenda/status";
+import { eventClockIntervalMs, eventPhase } from "@/lib/agenda/status";
 import { useNow } from "@/lib/hooks/use-now";
 import { APP_TAB_ROUTES, getActiveAppTabIndex } from "@/lib/navigation/app-routes";
 import type {
@@ -266,6 +266,37 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
   );
 }
 
+/**
+ * Daun kecil khusus lencana acara/pengumuman agar detak jam (adaptif)
+ * tidak pernah me-re-render seluruh bilah navigasi `RouteView` tiap detik.
+ */
+function IslandLiveChip({
+  event,
+  announcement,
+  onExpand,
+}: {
+  event: IslandEvent | null;
+  announcement: IslandAnnouncement | null;
+  onExpand: () => void;
+}) {
+  const intervalMs = eventClockIntervalMs(event);
+  const now = useNow(intervalMs ?? 60_000, intervalMs !== null);
+  const eventOngoing = Boolean(
+    event && now !== null && eventPhase(event, now) === "ongoing",
+  );
+
+  if (eventOngoing) {
+    return <IslandEventChip event={event} onExpand={onExpand} />;
+  }
+  return (
+    <IslandAnnouncementChip
+      announcement={announcement}
+      onExpand={onExpand}
+      fallback={<IslandEventChip event={event} onExpand={onExpand} />}
+    />
+  );
+}
+
 export function RouteView({
   config,
   brand,
@@ -282,33 +313,15 @@ export function RouteView({
   onExpand: (options?: IslandExpandOptions) => void;
 }) {
   const { goBack } = useAppMotion();
-  const now = useNow();
   const { unread: hasUnreadAnnouncement } = useUnreadAnnouncement(announcement);
-  const eventOngoing = Boolean(
-    event && now !== null && eventPhase(event, now) === "ongoing",
-  );
+  const handleExpandChip = useCallback(() => onExpand(), [onExpand]);
 
-  function renderLiveChip(fallback: React.ReactNode = null) {
-    if (eventOngoing) {
-      return (
-        <IslandEventChip
-          event={event}
-          onExpand={() => onExpand()}
-          fallback={fallback}
-        />
-      );
-    }
+  function renderLiveChip() {
     return (
-      <IslandAnnouncementChip
+      <IslandLiveChip
+        event={event}
         announcement={announcement}
-        onExpand={() => onExpand()}
-        fallback={
-          <IslandEventChip
-            event={event}
-            onExpand={() => onExpand()}
-            fallback={fallback}
-          />
-        }
+        onExpand={handleExpandChip}
       />
     );
   }
@@ -383,9 +396,9 @@ export function RouteView({
             className="shrink-0"
           >
             {config.close ? (
-              <X className="h-5 w-5" />
+              <X className="size-5" />
             ) : (
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="size-5" />
             )}
           </IconButton>
           <ExpandTrigger
@@ -419,7 +432,7 @@ export function RouteView({
   }
 
   return (
-    <div className="flex h-full items-center justify-between gap-2 px-2.5 lg:px-3">
+    <div className="flex h-full items-center justify-between gap-2 px-2 lg:px-3">
       <div className="flex min-w-0 items-center gap-2">
         <ExpandTrigger
           onExpand={onExpand}
@@ -427,7 +440,7 @@ export function RouteView({
           className="motion-pressable flex min-w-0 items-center gap-2 pr-1"
         >
           <span className="hidden lg:inline-flex">
-            <SiteLogo name={brand.siteName} url={brand.logoUrl} size={30} />
+            <SiteLogo name={brand.siteName} url={brand.logoUrl} size={32} />
           </span>
           <span className="font-display truncate text-subhead font-bold">
             {config.title}

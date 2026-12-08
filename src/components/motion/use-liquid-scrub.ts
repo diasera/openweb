@@ -27,6 +27,38 @@ export interface ScrubSlotRect {
 }
 
 /**
+ * Menghitung koordinat `el` relatif terhadap padding-box `container` dengan
+ * menelusuri rantai `offsetParent`. Kebal terhadap wrapper `position: relative`
+ * perantara (seperti di EventCountdown atau TabBar) dan kebal terhadap transform
+ * scale sementara pada ancestor.
+ */
+export function measureSlotRelativeToContainer(
+  el: HTMLElement,
+  container: HTMLElement,
+): ScrubSlotRect {
+  let x = 0;
+  let y = 0;
+  let node: HTMLElement | null = el;
+  while (node && node !== container) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+    const parent = node.offsetParent as HTMLElement | null;
+    if (!parent) break;
+    if (parent !== container) {
+      x += parent.clientLeft;
+      y += parent.clientTop;
+    }
+    node = parent;
+  }
+  return {
+    x,
+    y,
+    w: el.offsetWidth,
+    h: el.offsetHeight,
+  };
+}
+
+/**
  * Menentukan indeks slot terdekat terhadap pusat koordinat lokal X.
  * Fungsi murni agar mudah diuji deterministik dan dipakai bersama lintas komponen.
  */
@@ -115,11 +147,16 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
 
   const slotsRef = useRef<ScrubSlotRect[]>([]);
   const commitRef = useRef(onCommit);
+  const activeIndexRef = useRef<number>(activeIndex);
   const prevActiveIndexRef = useRef<number>(activeIndex);
 
   useEffect(() => {
     commitRef.current = onCommit;
   }, [onCommit]);
+
+  useLayoutEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
 
   // MotionValues tetesan aktif
   const rawX = useMotionValue(0);
@@ -266,26 +303,40 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
 
     let frame = 0;
     const measure = () => {
-      containerW.set(container.offsetWidth);
-      containerH.set(container.offsetHeight);
+      const cw = container.offsetWidth;
+      const ch = container.offsetHeight;
+      if (cw === 0 || ch === 0) return;
+
+      containerW.set(cw);
+      containerH.set(ch);
 
       const elements = Array.from(
         container.querySelectorAll<HTMLElement>(itemSelector),
       );
-      const nextSlots: ScrubSlotRect[] = elements.map((el) => ({
-        x: el.offsetLeft,
-        y: el.offsetTop,
-        w: el.offsetWidth,
-        h: el.offsetHeight,
-      }));
-      slotsRef.current = nextSlots;
-      setSlots(nextSlots);
+      const nextSlots: ScrubSlotRect[] = elements.map((el) =>
+        measureSlotRelativeToContainer(el, container),
+      );
+      const prevSlots = slotsRef.current;
+      const changed =
+        nextSlots.length !== prevSlots.length ||
+        nextSlots.some(
+          (s, idx) =>
+            s.x !== prevSlots[idx]!.x ||
+            s.y !== prevSlots[idx]!.y ||
+            s.w !== prevSlots[idx]!.w ||
+            s.h !== prevSlots[idx]!.h,
+        );
+      if (changed) {
+        slotsRef.current = nextSlots;
+        setSlots(nextSlots);
+      }
 
+      const currentActive = activeIndexRef.current;
       if (
         (!dragStateRef.current || dragStateRef.current.mode === "none") &&
-        activeIndex >= 0
+        currentActive >= 0
       ) {
-        const slot = nextSlots[activeIndex];
+        const slot = nextSlots[currentActive];
         if (slot) {
           syncToSlot(slot, !initializedRef.current);
           initializedRef.current = true;
@@ -320,7 +371,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       window.removeEventListener("resize", schedule);
       window.visualViewport?.removeEventListener("resize", schedule);
     };
-  }, [activeIndex, containerH, containerRef, containerW, itemSelector, measureKey, syncToSlot]);
+  }, [containerH, containerRef, containerW, itemSelector, measureKey, syncToSlot]);
 
   // Sinkronisasi perpindahan tap/klik normal dengan regangan cairan (traveling stretch)
   useEffect(() => {
@@ -556,7 +607,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
 
       const currentSlots = slotsRef.current;
       const nextIdx = resolveScrubTargetIndex(currentSlots, localX);
-      if (nextIdx >= 0) {
+      if (nextIdx >= 0 && nextIdx !== state.targetIndex) {
         state.targetIndex = nextIdx;
         setPreviewIndex(nextIdx);
       }

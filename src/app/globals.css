@@ -516,8 +516,8 @@
   -webkit-backdrop-filter: none;
 }
 
-/* Efek tepi gulir optik (Scroll Edge Refraction bergaya optik modern):
-   melunakkan konten saat meluncur tepat di bawah Kapsul Atas & Tab Bar. */
+/* Efek tepi gulir lembut (scroll edge fade): melunakkan konten saat meluncur
+   tepat di bawah Kapsul Atas & Tab Bar tanpa menambah lapisan backdrop-filter penuh. */
 @utility scroll-edge-top {
   pointer-events: none;
   position: fixed;
@@ -527,17 +527,12 @@
   height: calc(var(--island-bottom) + var(--safe-top) + 1.25rem);
   background: linear-gradient(
     to bottom,
-    rgb(var(--bg) / 0.34) 0%,
-    rgb(var(--bg) / 0.12) 48%,
+    rgb(var(--bg) / 0.42) 0%,
+    rgb(var(--bg) / 0.14) 52%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
-
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    backdrop-filter: blur(6px) saturate(1.18);
-    -webkit-backdrop-filter: blur(6px) saturate(1.18);
-  }
 }
 
 @utility scroll-edge-bottom {
@@ -549,17 +544,12 @@
   height: calc(var(--tabbar-clearance) + var(--safe-bottom) + 0.5rem);
   background: linear-gradient(
     to top,
-    rgb(var(--bg) / 0.3) 0%,
-    rgb(var(--bg) / 0.1) 46%,
+    rgb(var(--bg) / 0.36) 0%,
+    rgb(var(--bg) / 0.12) 48%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(to top, #000 0%, #000 54%, transparent 100%);
   mask-image: linear-gradient(to top, #000 0%, #000 54%, transparent 100%);
-
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    backdrop-filter: blur(5px) saturate(1.15);
-    -webkit-backdrop-filter: blur(5px) saturate(1.15);
-  }
 }
 
 @utility cv-auto {
@@ -586,13 +576,6 @@
     padding-left: max(1rem, var(--safe-left));
     padding-right: max(1rem, var(--safe-right));
   }
-}
-
-@utility concentric {
-  border-radius: max(
-    0.5rem,
-    calc(var(--concentric-outer, var(--surface-radius-card)) - var(--concentric-gap, 0.5rem))
-  );
 }
 
 @utility liquid-gradient {
@@ -1153,6 +1136,11 @@
       radial-gradient(54rem 38rem at 88% 92%, rgb(var(--accent) / 0.18), transparent 62%);
   }
 
+  /* Setelah kanvas WebGL2 aurora siap, nonaktifkan 5 gradien full-viewport fallback. */
+  html[data-backdrop-webgl='ready'] body::before {
+    display: none;
+  }
+
   @media (prefers-contrast: more) {
     body::before {
       display: none;
@@ -1286,13 +1274,13 @@ dialog::backdrop {
   );
 }
 
-/* Transisi Optical Materialize (lensing + specular bloom tanpa opacity polos kaku). */
+/* Transisi Optical Materialize (bloom spekular GPU-ringan tanpa menumpuk filter blur di atas SVG refraction). */
 @keyframes glass-materialize-in {
   0% {
-    filter: brightness(1.14) saturate(1.42) blur(4px);
+    filter: brightness(1.12) saturate(1.32);
   }
   100% {
-    filter: brightness(1) saturate(1) blur(0);
+    filter: brightness(1) saturate(1);
   }
 }
 
@@ -1368,7 +1356,6 @@ dialog::backdrop {
   }
 
   .floating-action-button,
-  .tab-active-pill,
   .liquid-pill-thumb {
     border-color: Highlight;
     background: Highlight;

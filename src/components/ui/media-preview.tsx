@@ -18,6 +18,7 @@ export function MediaPreview({
   alt,
   sizes,
   seed,
+  priority = false,
   unoptimized = false,
   stillOnly = false,
   className,
@@ -27,6 +28,8 @@ export function MediaPreview({
   sizes: string;
   /** Kunci gradien placeholder (biasanya id media). */
   seed: string;
+  /** Tandai gambar LCP di atas lipatan agar dimuat segera (`fetchPriority="high"`). */
+  priority?: boolean;
   /** Signed URL/blob tidak boleh disimpan cache optimizer Next. */
   unoptimized?: boolean;
   /** Dekorasi (mis. dinding gerbang Auth): video tanpa poster jadi gradien, tidak diunduh. */
@@ -40,6 +43,8 @@ export function MediaPreview({
         src={still}
         alt={alt}
         fill
+        preload={priority}
+        fetchPriority={priority ? "high" : undefined}
         sizes={sizes}
         unoptimized={unoptimized}
         draggable={false}

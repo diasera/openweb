@@ -1,4 +1,5 @@
 import { buttonClass } from "@/components/ui/button";
+import { PrismaticDisplay } from "@/components/ui/prismatic-display";
 import { StatusCard } from "@/components/ui/status-card";
 import { SpotlightTriggerButton } from "@/components/public/spotlight-trigger-button";
 import { MotionLink, MotionPage } from "@/components/motion";
@@ -9,7 +10,14 @@ export default function NotFound() {
       <MotionPage profile="fade" className="w-full max-w-sm">
         <StatusCard
           code="404"
-          prismatic
+          hero={
+            <PrismaticDisplay
+              text="404"
+              label="Kode status 404"
+              size="lg"
+              className="mb-4"
+            />
+          }
           title="Halaman tidak ditemukan"
           description="Mungkin sudah dipindahkan, dihapus, atau tautannya tidak valid."
         >

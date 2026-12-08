@@ -1,5 +1,5 @@
 import "server-only";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 
 /** Antrean dan daftar moderasi admin; cukup untuk kiriman yang masih pending. */
@@ -15,6 +15,7 @@ export function revalidateMediaAdminPages() {
  * kembali ke inbox privat sehingga tampil rusak).
  */
 export function revalidateMediaPages(mediaId?: string) {
+  revalidateTag("wrapped", "max");
   revalidateMediaAdminPages();
   revalidatePath("/");
   revalidatePath("/galeri");

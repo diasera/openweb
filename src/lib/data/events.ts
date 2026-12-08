@@ -1,10 +1,11 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createPublicSupabase, isSupabaseConfigured } from "@/lib/supabase/public";
 import { EVENT_DEFAULT_DURATION_MS } from "@/lib/agenda/status";
 import type { EventRow } from "@/lib/types/database";
 import { isUuid } from "@/lib/utils/id";
 import { DEMO_EVENTS } from "./demo";
-import { optionalRead, unwrapFeature } from "./read";
+import { optionalRead, unwrapCount, unwrapFeature } from "./read";
 
 /** Agenda versi publik (tanpa id pembuat). */
 export type PublicEvent = Omit<EventRow, "created_by">;
@@ -70,15 +71,43 @@ export async function getPastEvents(limit = 20): Promise<PublicEvent[]> {
   );
 }
 
-/** Acara terdekat untuk Island & beranda; tidak pernah menjatuhkan layout. */
-export const getNextEvent = cache(
+const readCachedNextEvent = unstable_cache(
   async (): Promise<PublicEvent | null> =>
     optionalRead(
       "event-next",
       async () => (await getUpcomingEvents(1))[0] ?? null,
       null,
     ),
+  ["public-next-event"],
+  { revalidate: 60, tags: ["events"] },
 );
+
+/** Acara terdekat untuk Island & beranda; di-cache lintas request & tidak menjatuhkan layout. */
+export const getNextEvent = cache(async (): Promise<PublicEvent | null> => {
+  if (!isSupabaseConfigured()) {
+    return (await getUpcomingEvents(1))[0] ?? null;
+  }
+  return readCachedNextEvent();
+});
+
+/** Jumlah total agenda terbit tanpa menarik isi baris acara (untuk ringkasan /tentang). */
+export async function getPublishedEventCount(): Promise<number> {
+  if (!isSupabaseConfigured()) {
+    return DEMO_EVENTS.filter((event) => event.is_published).length;
+  }
+  return optionalRead(
+    "events-count",
+    async () =>
+      unwrapCount(
+        "events-count",
+        await createPublicSupabase()
+          .from("events")
+          .select("id", { count: "exact", head: true })
+          .eq("is_published", true),
+      ),
+    0,
+  );
+}
 
 export const getEventById = cache(async (id: string): Promise<PublicEvent | null> => {
   if (!isSupabaseConfigured()) {

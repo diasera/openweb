@@ -4,10 +4,12 @@ import { useCallback, useRef, useState } from "react";
 import * as m from "motion/react-m";
 import { useLiquidScrub } from "@/components/motion";
 import { Chip } from "@/components/ui/chip";
-import { useNow } from "@/lib/hooks/use-now";
+import { useHydrated, useNow } from "@/lib/hooks/use-now";
 import { countdownParts } from "@/lib/utils/time";
 import {
   compactCountdown,
+  eventClockIntervalMs,
+  eventEndMs,
   eventPhase,
   type EventTiming,
 } from "@/lib/agenda/status";
@@ -190,7 +192,7 @@ export function EventCountdown({
 
         <m.div
           style={{ clipPath: scrub.baseCutoutClipPath }}
-          className="relative z-10 grid w-full grid-cols-4 gap-1.5 sm:gap-2"
+          className="z-10 grid w-full grid-cols-4 gap-1.5 sm:gap-2"
         >
           {UNITS.map(([key, label], index) => {
             const highlighted = !scrub.lifted && focusedIndex === index;
@@ -274,8 +276,11 @@ export function EventCountdown({
  * header kartu agenda bergaya editorial modern.
  */
 export function EventStatusBadge({ event }: { event: EventTiming }) {
-  const current = useNow();
-  if (current === null) return null;
+  const hydrated = useHydrated();
+  const intervalMs = eventClockIntervalMs(event);
+  const tick = useNow(intervalMs ?? 60_000, intervalMs !== null);
+  if (!hydrated) return null;
+  const current = tick ?? eventEndMs(event) + 1;
   const phase = eventPhase(event, current);
   if (phase === "past") {
     return (

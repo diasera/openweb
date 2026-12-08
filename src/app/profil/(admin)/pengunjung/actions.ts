@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
 import { requireFeature } from "@/lib/auth";
@@ -87,6 +87,7 @@ export async function sendNotification(formData: FormData): Promise<ActionResult
     }
   });
 
+  updateTag("notifications");
   revalidateVisitors();
   revalidatePath("/notifikasi");
   revalidatePath("/", "layout");
@@ -161,6 +162,7 @@ export async function deleteNotification(id: string): Promise<ActionResult> {
     createAdminSupabase().from("notifications").delete().eq("id", id).select("id").maybeSingle(),
   );
   if (!deleted.ok) return { error: deleted.error };
+  updateTag("notifications");
   revalidateVisitors();
   revalidatePath("/notifikasi");
   revalidatePath("/", "layout");

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import {
   validationErrorMessage,
   type ActionResult,
@@ -211,6 +211,7 @@ async function persistSiteSection(
   await removeManagedImagesIfUnused(replacedAssets, isSiteImageReferenced);
 
   // Identitas, tema, dan hero dibaca root layout: seluruh halaman ikut segar.
+  updateTag("settings");
   revalidatePath("/", "layout");
   // Canonical URL dan sakelar indexing menentukan isi robots/sitemap/feed/ads.txt.
   revalidatePath("/robots.txt");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   Check,
   Cloud,
@@ -19,9 +19,10 @@ import { Card } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { useToast } from "@/components/ui/toast";
 import { triggerHaptic } from "@/components/motion";
-import { useMusic } from "@/components/public/music";
+import { useMusic, useSiteName } from "@/components/public/music";
 import type { PublicMessage } from "@/lib/data";
-import { parseSongfessContent } from "@/lib/messages/songfess";
+import type { PublicMusicTrack } from "@/lib/music/types";
+import { parseSongfessContent, type ParsedSongfess } from "@/lib/messages/songfess";
 import {
   pastelTint,
   pickOrganicVariant,
@@ -47,12 +48,7 @@ const WHISPER_EMBLEMS = [
   Cloud,
 ] as const;
 
-export function MessageCard({
-  message,
-  compact = false,
-  deckActive = false,
-  inDeck = false,
-}: {
+interface MessageCardProps {
   message: PublicMessage;
   /** Mode ringkas untuk panggung 4D agar proporsi kartu seimbang & rapi. */
   compact?: boolean;
@@ -60,10 +56,96 @@ export function MessageCard({
   deckActive?: boolean;
   /** Menandakan kartu berada dalam SpatialDeck3D (otomatis menutup sisi balik saat berpindah). */
   inDeck?: boolean;
-}) {
+}
+
+/**
+ * Titik masuk memoized: pesan biasa hanya membaca `useSiteName()` sehingga
+ * pemutaran musik tidak pernah me-render ulang seluruh daftar pesan anonim.
+ */
+export const MessageCard = memo(function MessageCard(props: MessageCardProps) {
+  const parsed = useMemo(
+    () => parseSongfessContent(props.message.content),
+    [props.message.content],
+  );
+  if (parsed.trackId) {
+    return <SongfessMessageCard {...props} parsed={parsed} />;
+  }
+  return <PlainMessageCard {...props} parsed={parsed} />;
+});
+
+function PlainMessageCard({
+  parsed,
+  ...props
+}: MessageCardProps & { parsed: ParsedSongfess }) {
+  const siteName = useSiteName();
+  return (
+    <MessageCardView
+      {...props}
+      parsed={parsed}
+      siteName={siteName}
+      attachedTrack={null}
+      isThisTrackPlaying={false}
+    />
+  );
+}
+
+function SongfessMessageCard({
+  parsed,
+  ...props
+}: MessageCardProps & { parsed: ParsedSongfess }) {
   const music = useMusic();
   const { toast } = useToast();
+  const attachedTrack = parsed.trackId
+    ? music.tracks.find((item) => item.id === parsed.trackId) ?? null
+    : null;
+  const isThisTrackPlaying =
+    Boolean(attachedTrack) &&
+    music.enabled &&
+    music.isPlaying &&
+    music.currentTrack?.id === attachedTrack?.id;
+
+  function handlePlaySongfess() {
+    if (!attachedTrack) return;
+    triggerHaptic("tap");
+    void music.playTrackById(attachedTrack.id).catch((error: unknown) => {
+      toast.error(
+        error instanceof Error ? error.message : "Lagu tidak dapat diputar.",
+      );
+    });
+  }
+
+  return (
+    <MessageCardView
+      {...props}
+      parsed={parsed}
+      siteName={music.siteName}
+      attachedTrack={attachedTrack}
+      isThisTrackPlaying={isThisTrackPlaying}
+      onPlaySongfess={handlePlaySongfess}
+    />
+  );
+}
+
+function MessageCardView({
+  message,
+  parsed,
+  siteName,
+  attachedTrack,
+  isThisTrackPlaying,
+  onPlaySongfess,
+  compact = false,
+  deckActive = false,
+  inDeck = false,
+}: MessageCardProps & {
+  parsed: ParsedSongfess;
+  siteName: string;
+  attachedTrack: PublicMusicTrack | null;
+  isThisTrackPlaying: boolean;
+  onPlaySongfess?: () => void;
+}) {
+  const { toast } = useToast();
   const [flipped, setFlipped] = useState(false);
+  const [backMounted, setBackMounted] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const isFlipped = flipped && (!inDeck || deckActive);
@@ -76,7 +158,6 @@ export function MessageCard({
   const satellitePillSurface =
     "bg-white/78 hover:bg-white/94 border-white/85 shadow-[0_6px_18px_-8px_rgb(15_23_42/0.22),inset_0_1px_0_rgb(255_255_255/0.92)] dark:bg-slate-950/84 dark:hover:bg-slate-900/92 dark:border-white/18 dark:shadow-[0_8px_20px_-8px_rgb(0_0_0/0.62),inset_0_1px_0_rgb(255_255_255/0.2)]";
 
-  const parsed = parseSongfessContent(message.content);
   const textLen = parsed.text.trim().length;
   const isCenteredQuote = textLen <= 46 && !parsed.trackId;
   const expressiveTextClass =
@@ -95,14 +176,6 @@ export function MessageCard({
   const EmblemIcon = parsed.trackId
     ? Music2
     : WHISPER_EMBLEMS[pickOrganicVariant(`${message.id}:emblem`, WHISPER_EMBLEMS.length)]!;
-  const attachedTrack = parsed.trackId
-    ? music.tracks.find((item) => item.id === parsed.trackId) ?? null
-    : null;
-  const isThisTrackPlaying =
-    Boolean(attachedTrack) &&
-    music.enabled &&
-    music.isPlaying &&
-    music.currentTrack?.id === attachedTrack?.id;
 
   const songLabel = attachedTrack
     ? `${attachedTrack.title}${attachedTrack.artist ? ` — ${attachedTrack.artist}` : ""}`
@@ -111,25 +184,16 @@ export function MessageCard({
   const fullDate = formatSiteDate(message.created_at);
   const storySpec = {
     kind: "quote" as const,
-    siteName: music.siteName,
+    siteName,
     text: parsed.text,
     songLabel,
     dateLabel: fullDate,
     filename: `pesan-${message.id.slice(0, 8)}`,
   };
 
-  function handlePlaySongfess() {
-    if (!attachedTrack) return;
-    triggerHaptic("tap");
-    void music.playTrackById(attachedTrack.id).catch((error: unknown) => {
-      toast.error(
-        error instanceof Error ? error.message : "Lagu tidak dapat diputar.",
-      );
-    });
-  }
-
   function handleToggleFlip() {
     triggerHaptic("tap");
+    setBackMounted(true);
     setFlipped((prev) => !prev);
   }
 
@@ -191,10 +255,12 @@ export function MessageCard({
                   ].join(", "),
                 }}
               />
-              {/* Lingkar kaustik kaca lembut di sudut berlawanan agar volume batu kaca terasa hidup */}
+              {/* Lingkar kaustik kaca lembut (radial-gradient GPU-ringan tanpa filter blur) */}
               <span
-                className="absolute -right-7 -bottom-8 size-28 rounded-full opacity-55 blur-xl dark:opacity-40"
-                style={{ backgroundColor: prismGlowAccent(message.id, 0.42) }}
+                className="absolute -right-7 -bottom-8 size-32 rounded-full opacity-75 dark:opacity-55"
+                style={{
+                  backgroundImage: `radial-gradient(circle, ${prismGlowAccent(message.id, 0.36)} 0%, transparent 72%)`,
+                }}
               />
               <span className="spatial-circadian-rim absolute inset-0 rounded-[inherit]" />
             </span>
@@ -236,7 +302,7 @@ export function MessageCard({
             {attachedTrack ? (
               <button
                 type="button"
-                onClick={handlePlaySongfess}
+                onClick={onPlaySongfess}
                 aria-label={
                   isThisTrackPlaying
                     ? `Jeda lagu ${attachedTrack.title}`
@@ -313,14 +379,15 @@ export function MessageCard({
           </Card>
         </div>
 
-        {/* ---- SISI BELAKANG: KARTU PESAN (ROTATE Y 180°) ---- */}
-        <div
-          className={cn(
-            "spatial-flip-face spatial-flip-back absolute inset-0",
-            !isFlipped ? "pointer-events-none invisible z-0" : "visible z-10",
-          )}
-          inert={!isFlipped}
-        >
+        {/* ---- SISI BELAKANG: KARTU PESAN (ROTATE Y 180°, dipasang malas saat dibalik) ---- */}
+        {(backMounted || isFlipped) && (
+          <div
+            className={cn(
+              "spatial-flip-face spatial-flip-back absolute inset-0",
+              !isFlipped ? "pointer-events-none invisible z-0" : "visible z-10",
+            )}
+            inert={!isFlipped}
+          >
           <Card
             variant="elevated"
             className={cn(
@@ -435,7 +502,8 @@ export function MessageCard({
               </button>
             </div>
           </Card>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

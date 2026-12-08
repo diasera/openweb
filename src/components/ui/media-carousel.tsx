@@ -413,6 +413,7 @@ function SlideMedia({
       fill
       sizes={sizes}
       preload={preload}
+      fetchPriority={preload ? "high" : undefined}
       loading={preload ? undefined : near ? "eager" : "lazy"}
       unoptimized={unoptimized}
       draggable={false}

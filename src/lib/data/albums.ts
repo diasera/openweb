@@ -105,3 +105,34 @@ export const getAlbumForEvent = cache(
     );
   },
 );
+
+export type EventAlbumLink = {
+  event_id: string;
+  slug: string;
+  title: string;
+};
+
+/** Peta tautan acara -> album tanpa menjalankan RPC agregasi sampul semua album. */
+export async function getEventAlbumLinks(): Promise<EventAlbumLink[]> {
+  if (!isSupabaseConfigured()) {
+    return DEMO_ALBUMS.flatMap((album) =>
+      album.event_id
+        ? [{ event_id: album.event_id, slug: album.slug, title: album.title }]
+        : [],
+    );
+  }
+  const rows = unwrapFeature(
+    "event-album-links",
+    await createPublicSupabase()
+      .from("albums")
+      .select("event_id, slug, title")
+      .not("event_id", "is", null)
+      .order("created_at", { ascending: false }),
+    [],
+  );
+  return rows.flatMap((row) =>
+    row.event_id
+      ? [{ event_id: row.event_id, slug: row.slug, title: row.title }]
+      : [],
+  );
+}

@@ -4,7 +4,13 @@ import { MediaPreview } from "@/components/ui/media-preview";
 import type { AlbumSummaryRow } from "@/lib/types/database";
 
 /** Kartu album: sampul media terbaru + judul + jumlah media. */
-export function AlbumCard({ album }: { album: AlbumSummaryRow }) {
+export function AlbumCard({
+  album,
+  priority = false,
+}: {
+  album: AlbumSummaryRow;
+  priority?: boolean;
+}) {
   return (
     <MotionLink href={`/album/${album.slug}`} prefetch={false} className="group block">
       <div
@@ -19,6 +25,7 @@ export function AlbumCard({ album }: { album: AlbumSummaryRow }) {
           alt=""
           sizes="(max-width: 768px) 50vw, 320px"
           seed={album.id}
+          priority={priority}
           className="motion-media-image"
         />
         <span className="media-tint" aria-hidden="true" />

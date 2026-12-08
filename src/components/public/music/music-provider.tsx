@@ -25,10 +25,7 @@ import {
   readMusicTime,
   readMusicTrackId,
 } from "@/lib/music/persistence";
-import {
-  AudioReactorController,
-  isCorsSafeAudioUrl,
-} from "@/lib/audio/audio-reactor";
+import type { AudioReactorController } from "@/lib/audio/audio-reactor";
 import type { PublicMusicTrack } from "@/lib/music/types";
 
 type LibraryStatus = "idle" | "loading" | "ready" | "empty" | "error";
@@ -68,6 +65,7 @@ interface MusicPlaybackTimeValue {
   duration: number;
 }
 
+const SiteNameContext = createContext<string>("Ruang Bersama");
 const MusicContext = createContext<MusicContextValue | null>(null);
 const MusicPlaybackTimeContext = createContext<MusicPlaybackTimeValue>({
   currentTime: 0,
@@ -105,6 +103,7 @@ export function MusicProvider({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioReactorRef = useRef<AudioReactorController | null>(null);
   const loadPromise = useRef<Promise<PublicMusicTrack[]> | null>(
@@ -134,6 +133,7 @@ export function MusicProvider({
   const queueOpen = expanded && queueExpandedPath === pathname;
 
   useEffect(() => {
+    pathnameRef.current = pathname;
     // Presentasi expanded bersifat transient dan tidak boleh hidup kembali
     // ketika pengguna kembali ke pathname lama.
     const frame = window.requestAnimationFrame(() => setExpandedPath(null));
@@ -142,15 +142,25 @@ export function MusicProvider({
 
   useEffect(() => {
     // Sinyal status audio + reaktor frekuensi Web Audio API ke kartu 4D & aurora GLSL.
+    // AudioReactorController dimuat malas saat lagu benar-benar diputar agar tidak membebani bundle awal.
+    let cancelled = false;
     document.documentElement.dataset.musicPlaying = isPlaying ? "true" : "false";
     const audio = audioRef.current;
     if (isPlaying && audio) {
-      audioReactorRef.current ??= new AudioReactorController();
-      audioReactorRef.current.start(audio);
+      if (audioReactorRef.current) {
+        audioReactorRef.current.start(audio);
+      } else {
+        void import("@/lib/audio/audio-reactor").then(({ AudioReactorController }) => {
+          if (cancelled) return;
+          audioReactorRef.current ??= new AudioReactorController();
+          audioReactorRef.current.start(audio);
+        });
+      }
     } else {
       audioReactorRef.current?.stop();
     }
     return () => {
+      cancelled = true;
       document.documentElement.dataset.musicPlaying = "false";
     };
   }, [isPlaying]);
@@ -229,6 +239,7 @@ export function MusicProvider({
       persistMusicTrackId(track.id);
       persistMusicTime(0);
       if (audio.src !== track.audio_url) {
+        const { isCorsSafeAudioUrl } = await import("@/lib/audio/audio-reactor");
         if (isCorsSafeAudioUrl(track.audio_url, window.location.origin)) {
           audio.crossOrigin = "anonymous";
         } else {
@@ -283,7 +294,7 @@ export function MusicProvider({
     if (available.length === 0) {
       setEnabledState(false);
       persistMusicEnabled(false);
-      setExpandedPath(pathname);
+      setExpandedPath(pathnameRef.current);
       throw new Error(
         "Playlist belum berisi lagu yang kompatibel dengan browser ini.",
       );
@@ -291,7 +302,7 @@ export function MusicProvider({
     const savedId = readMusicTrackId();
     const savedIndex = available.findIndex((track) => track.id === savedId);
     await selectTrack(savedIndex >= 0 ? savedIndex : 0, true, available);
-  }, [loadTracks, pathname, selectTrack, tracks.length]);
+  }, [loadTracks, selectTrack, tracks.length]);
 
   const setEnabled = useCallback(
     async (value: boolean) => {
@@ -308,7 +319,7 @@ export function MusicProvider({
   );
 
   const openPlayer = useCallback(async () => {
-    setExpandedPath(pathname);
+    setExpandedPath(pathnameRef.current);
     if (!enabled) {
       await enable();
       return;
@@ -322,7 +333,7 @@ export function MusicProvider({
     ) {
       await selectTrack(0, isPlaying, available);
     }
-  }, [currentTrack?.id, enable, enabled, isPlaying, loadTracks, pathname, selectTrack]);
+  }, [currentTrack?.id, enable, enabled, isPlaying, loadTracks, selectTrack]);
 
   const closePlayer = useCallback(() => {
     setQueueExpandedPath(null);
@@ -330,8 +341,9 @@ export function MusicProvider({
   }, []);
 
   const toggleQueue = useCallback(() => {
-    setQueueExpandedPath((prev) => (prev === pathname ? null : pathname));
-  }, [pathname]);
+    const current = pathnameRef.current;
+    setQueueExpandedPath((prev) => (prev === current ? null : current));
+  }, []);
 
   const playTrackAt = useCallback(
     async (index: number) => {
@@ -383,8 +395,9 @@ export function MusicProvider({
 
   const playTrackById = useCallback(
     async (trackId: string) => {
+      const current = pathnameRef.current;
       if (enabled && currentTrack?.id === trackId) {
-        setExpandedPath(pathname);
+        setExpandedPath(current);
         await togglePlayback();
         return;
       }
@@ -398,10 +411,10 @@ export function MusicProvider({
       }
       setEnabledState(true);
       persistMusicEnabled(true);
-      setExpandedPath(pathname);
+      setExpandedPath(current);
       await selectTrack(targetIdx, true, available);
     },
-    [currentTrack?.id, enabled, loadTracks, pathname, selectTrack, togglePlayback, tracks],
+    [currentTrack?.id, enabled, loadTracks, selectTrack, togglePlayback, tracks],
   );
 
   const toggleMute = useCallback(() => {
@@ -613,77 +626,84 @@ export function MusicProvider({
   );
 
   return (
-    <MusicContext value={context}>
-      <MusicPlaybackTimeContext value={playbackTime}>
-        {children}
-      </MusicPlaybackTimeContext>
-      <audio
-        ref={audioRef}
-        preload="metadata"
-        onLoadedMetadata={(event) => {
-          const audio = event.currentTarget;
-          setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-          if (resumeTime.current > 0 && resumeTime.current < audio.duration) {
-            audio.currentTime = resumeTime.current;
-            resumeTime.current = 0;
-          }
-        }}
-        onDurationChange={(event) => {
-          const value = event.currentTarget.duration;
-          if (Number.isFinite(value)) setDuration(value);
-        }}
-        onTimeUpdate={(event) => {
-          const value = event.currentTarget.currentTime;
-          setCurrentTime(value);
-          const second = Math.floor(value);
-          if (second !== persistedSecond.current && second % 5 === 0) {
-            persistedSecond.current = second;
-            persistMusicTime(value);
-          }
-          if (
-            Number.isFinite(event.currentTarget.duration) &&
-            event.currentTarget.duration > 0
-          ) {
-            setMediaSessionPosition({
-              duration: event.currentTarget.duration,
-              playbackRate: event.currentTarget.playbackRate,
-              position: Math.min(value, event.currentTarget.duration),
-            });
-          }
-        }}
-        onPlay={() => {
-          // Seperti presentation transient antarmuka modern: baru mengembang setelah audio
-          // benar-benar berhasil diputar, bukan saat play masih diminta.
-          setIsPlaying(true);
-          if (currentTrack) failedTrackIds.current.delete(currentTrack.id);
-          setExpandedPath(pathname);
-        }}
-        onPause={(event) => {
-          setIsPlaying(false);
-          persistMusicTime(event.currentTarget.currentTime);
-        }}
-        muted={muted}
-        onEnded={() => {
-          const nextIdx = pickNextIndex(false);
-          if (nextIdx === null) {
+    <SiteNameContext value={siteName}>
+      <MusicContext value={context}>
+        <MusicPlaybackTimeContext value={playbackTime}>
+          {children}
+        </MusicPlaybackTimeContext>
+        <audio
+          ref={audioRef}
+          preload="metadata"
+          onLoadedMetadata={(event) => {
+            const audio = event.currentTarget;
+            setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+            if (resumeTime.current > 0 && resumeTime.current < audio.duration) {
+              audio.currentTime = resumeTime.current;
+              resumeTime.current = 0;
+            }
+          }}
+          onDurationChange={(event) => {
+            const value = event.currentTarget.duration;
+            if (Number.isFinite(value)) setDuration(value);
+          }}
+          onTimeUpdate={(event) => {
+            const value = event.currentTarget.currentTime;
+            setCurrentTime(value);
+            const second = Math.floor(value);
+            if (second !== persistedSecond.current && second % 5 === 0) {
+              persistedSecond.current = second;
+              persistMusicTime(value);
+            }
+            if (
+              Number.isFinite(event.currentTarget.duration) &&
+              event.currentTarget.duration > 0
+            ) {
+              setMediaSessionPosition({
+                duration: event.currentTarget.duration,
+                playbackRate: event.currentTarget.playbackRate,
+                position: Math.min(value, event.currentTarget.duration),
+              });
+            }
+          }}
+          onPlay={() => {
+            // Seperti presentation transient antarmuka modern: baru mengembang setelah audio
+            // benar-benar berhasil diputar, bukan saat play masih diminta.
+            setIsPlaying(true);
+            if (currentTrack) failedTrackIds.current.delete(currentTrack.id);
+            setExpandedPath(pathnameRef.current);
+          }}
+          onPause={(event) => {
             setIsPlaying(false);
-            return;
-          }
-          if (repeatMode === "one" && audioRef.current) {
-            audioRef.current.currentTime = 0;
-            void playAudio(audioRef.current).catch((reason: unknown) => {
-              setError(reason instanceof Error ? reason.message : "Gagal mengulang lagu.");
+            persistMusicTime(event.currentTarget.currentTime);
+          }}
+          muted={muted}
+          onEnded={() => {
+            const nextIdx = pickNextIndex(false);
+            if (nextIdx === null) {
+              setIsPlaying(false);
+              return;
+            }
+            if (repeatMode === "one" && audioRef.current) {
+              audioRef.current.currentTime = 0;
+              void playAudio(audioRef.current).catch((reason: unknown) => {
+                setError(reason instanceof Error ? reason.message : "Gagal mengulang lagu.");
+              });
+              return;
+            }
+            void selectTrack(nextIdx, true).catch((reason: unknown) => {
+              setError(reason instanceof Error ? reason.message : "Lagu berikutnya gagal diputar.");
             });
-            return;
-          }
-          void selectTrack(nextIdx, true).catch((reason: unknown) => {
-            setError(reason instanceof Error ? reason.message : "Lagu berikutnya gagal diputar.");
-          });
-        }}
-        onError={recoverFromPlaybackError}
-      />
-    </MusicContext>
+          }}
+          onError={recoverFromPlaybackError}
+        />
+      </MusicContext>
+    </SiteNameContext>
   );
+}
+
+/** Nama situs statis tanpa berlangganan pembaruan pemutar musik. */
+export function useSiteName() {
+  return useContext(SiteNameContext);
 }
 
 export function useMusic() {

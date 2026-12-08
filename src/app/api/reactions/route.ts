@@ -8,7 +8,7 @@ import {
   isSchemaOutdatedError,
   SCHEMA_OUTDATED_MESSAGE,
 } from "@/lib/database/errors";
-import { reactionToggleSchema } from "@/lib/reactions";
+import { reactionToggleSchema } from "@/lib/reactions/schema";
 import { RATE_LIMITS } from "@/lib/security/rate-limit";
 import { getVisitorId } from "@/lib/visitors";
 

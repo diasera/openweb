@@ -13,7 +13,10 @@ import {
 } from "react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
-import { LazyMotion, MotionConfig, domMax } from "motion/react";
+import { LazyMotion, MotionConfig } from "motion/react";
+
+const loadMotionFeatures = () =>
+  import("./motion-features").then((mod) => mod.default);
 import { getRouteMotion, type RouteMotionKind } from "./route-motion";
 import { useDepthPointer } from "./use-depth-pointer";
 import { useGlobalLiquidJelly } from "./use-global-liquid-jelly";
@@ -192,7 +195,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
         <MotionContext value={value}>{children}</MotionContext>
       </MotionConfig>

@@ -1,5 +1,3 @@
-"use client";
-
 import { Avatar } from "@/components/ui/avatar";
 import { HorizontalRail } from "@/components/ui/horizontal-rail";
 import type { MemberRow } from "@/lib/types/database";

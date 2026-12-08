@@ -3,11 +3,10 @@ import { ArrowUpRight, AtSign, Mail, MapPin, Phone } from "lucide-react";
 import {
   getApprovedMediaCount,
   getMembers,
-  getPastEvents,
-  getPublicMessages,
+  getPublicMessageCount,
+  getPublishedEventCount,
   getPublishedPostCount,
   getSettings,
-  getUpcomingEvents,
 } from "@/lib/data";
 import { getPublicMusicTracks } from "@/lib/data/music";
 import { optionalRead } from "@/lib/data/read";
@@ -31,7 +30,7 @@ import {
 } from "@/lib/site-config";
 import { listReveal, MotionLink } from "@/components/motion";
 
-export const revalidate = 30;
+export const revalidate = 120;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata(await getSettings(), PUBLIC_PAGE_SEO.tentang);
@@ -62,18 +61,16 @@ export default async function TentangPage() {
     members,
     mediaCount,
     postCount,
-    upcomingEvents,
-    pastEvents,
-    messages,
+    eventCount,
+    messageCount,
     tracks,
   ] = await Promise.all([
     getSettings(),
     getMembers(),
     getApprovedMediaCount(),
     getPublishedPostCount(),
-    optionalRead("tentang-events-up", () => getUpcomingEvents(50), []),
-    optionalRead("tentang-events-past", () => getPastEvents(50), []),
-    optionalRead("tentang-messages", () => getPublicMessages({ limit: 100 }), []),
+    getPublishedEventCount(),
+    getPublicMessageCount(),
     optionalRead("tentang-music", () => getPublicMusicTracks(), []),
   ]);
   const coreMembers = members.filter((member) => member.is_pengurus);
@@ -157,8 +154,8 @@ export default async function TentangPage() {
             members: members.length,
             media: mediaCount,
             posts: postCount,
-            events: upcomingEvents.length + pastEvents.length,
-            messages: messages.length,
+            events: eventCount,
+            messages: messageCount,
             tracks: tracks.length,
           }}
         />

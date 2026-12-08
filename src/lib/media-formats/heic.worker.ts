@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-import { heicTo, isHeic } from "heic-to/next";
+import { heicTo, isHeic } from "heic-to/csp";
 
 interface ConvertRequest {
   file: File;

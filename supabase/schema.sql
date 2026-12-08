@@ -430,6 +430,8 @@ alter table public.media add constraint media_mime_type_matches_type check (
   public.media_mime_matches_type(type, mime_type)
 );
 create index if not exists media_status_idx on public.media (status, created_at desc);
+create index if not exists media_approved_pin_created_idx
+  on public.media (is_pinned desc, created_at desc) where status = 'approved';
 create index if not exists media_pinned_idx on public.media (is_pinned) where is_pinned;
 -- Satu objek signed-upload hanya boleh difinalisasi menjadi satu baris media.
 create unique index if not exists media_url_unique_idx on public.media (url);
@@ -600,6 +602,8 @@ create table if not exists public.messages (
   created_at timestamptz not null default now()
 );
 create index if not exists messages_created_idx on public.messages (created_at desc);
+create index if not exists messages_pin_created_idx
+  on public.messages (is_pinned desc, created_at desc);
 create index if not exists messages_pinned_idx
   on public.messages (created_at desc) where is_pinned;
 
@@ -811,6 +815,8 @@ drop trigger if exists trg_blog_updated on public.blog_posts;
 create trigger trg_blog_updated before update on public.blog_posts
   for each row execute function public.set_updated_at();
 create index if not exists blog_status_idx on public.blog_posts (status, published_at desc);
+create index if not exists blog_posts_tags_gin_idx
+  on public.blog_posts using gin (tags);
 
 -- ---- music_tracks (playlist Dynamic Island) --------------------------------
 create table if not exists public.music_tracks (
@@ -916,6 +922,10 @@ create table if not exists public.member_mentions (
 );
 create index if not exists member_mentions_member_idx
   on public.member_mentions (member_id, created_at desc);
+create index if not exists member_mentions_media_idx
+  on public.member_mentions (media_id) where media_id is not null;
+create index if not exists member_mentions_blog_idx
+  on public.member_mentions (blog_post_id) where blog_post_id is not null;
 
 --- ---- events (agenda + hitung mundur Dynamic Island) -----------------------
 create table if not exists public.events (
@@ -960,6 +970,8 @@ create table if not exists public.albums (
 drop trigger if exists trg_albums_updated on public.albums;
 create trigger trg_albums_updated before update on public.albums
   for each row execute function public.set_updated_at();
+create index if not exists albums_event_idx
+  on public.albums (event_id, created_at desc) where event_id is not null;
 
 alter table public.media
   add column if not exists album_id uuid references public.albums(id) on delete set null;

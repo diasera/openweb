@@ -76,6 +76,7 @@ export function LiquidSlider({
   className?: string;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const trackRectRef = useRef<DOMRect | null>(null);
   const draggingRef = useRef<number | null>(null);
   const latestRef = useRef(value);
   const [dragging, setDragging] = useState(false);
@@ -85,11 +86,10 @@ export function LiquidSlider({
   const isDark = tone === "dark";
 
   const updateFromClientX = useCallback(
-    (clientX: number) => {
-      const track = trackRef.current;
-      if (!track) return clamped;
-      const rect = track.getBoundingClientRect();
-      const next = computeSliderValue(clientX, rect.left, rect.width, min, max, step);
+    (clientX: number, rect?: DOMRect | null) => {
+      const resolved = rect ?? trackRectRef.current ?? trackRef.current?.getBoundingClientRect();
+      if (!resolved) return clamped;
+      const next = computeSliderValue(clientX, resolved.left, resolved.width, min, max, step);
       latestRef.current = next;
       if (next !== clamped) onChange(next);
       return next;
@@ -101,6 +101,8 @@ export function LiquidSlider({
     if (disabled || event.button > 0) return;
     event.stopPropagation();
     draggingRef.current = event.pointerId;
+    const rect = trackRef.current?.getBoundingClientRect() ?? null;
+    trackRectRef.current = rect;
     setDragging(true);
     onStart?.();
     try {
@@ -108,7 +110,7 @@ export function LiquidSlider({
     } catch {
       // Aman diabaikan
     }
-    updateFromClientX(event.clientX);
+    updateFromClientX(event.clientX, rect);
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
@@ -120,6 +122,7 @@ export function LiquidSlider({
   function onPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
     if (draggingRef.current !== event.pointerId) return;
     draggingRef.current = null;
+    trackRectRef.current = null;
     setDragging(false);
     try {
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {

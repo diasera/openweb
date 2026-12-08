@@ -46,17 +46,20 @@ export default async function BlogListPage({
 }: {
   searchParams: Promise<{ page?: string; category?: string; tag?: string }>;
 }) {
-  const [{ page: pageParam, category: categoryParam, tag: tagParam }, settings] =
-    await Promise.all([searchParams, getSettings()]);
+  const settingsPromise = getSettings();
+  const categoriesPromise = getPublishedPostCategories();
+  const { page: pageParam, category: categoryParam, tag: tagParam } =
+    await searchParams;
   const page = parsePageParam(pageParam);
   const category = normalizeQueryFilter(categoryParam);
   const tag = normalizeQueryFilter(tagParam);
   const filter = { category, tag };
 
-  const [posts, total, categories] = await Promise.all([
+  const [settings, categories, posts, total] = await Promise.all([
+    settingsPromise,
+    categoriesPromise,
     getPublishedPosts(PAGE_SIZE, (page - 1) * PAGE_SIZE, filter),
     getPublishedPostCount(filter),
-    getPublishedPostCategories(),
   ]);
   const totalPages = Math.ceil(total / PAGE_SIZE);
   if (page > totalPages && totalPages > 0) notFound();
@@ -136,7 +139,8 @@ export default async function BlogListPage({
                       alt={featured.title}
                       fill
                       preload
-                      sizes="(max-width: 768px) 100vw, 896px"
+                      fetchPriority="high"
+                      sizes="(max-width: 767px) calc(100vw - 2rem), 1104px"
                       className="motion-parallax"
                       style={{ objectFit: BLOG_COVER_FRAME.objectFit }}
                     />

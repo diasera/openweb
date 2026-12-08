@@ -124,10 +124,14 @@ export function HeroGlassStage3D({ className }: { className?: string }) {
     let curY = 0;
 
     const host = canvas.closest("[data-site-hero]") ?? canvas.parentElement ?? canvas;
+    let hostRect: DOMRect | null = null;
+    const refreshRect = () => {
+      hostRect = host.getBoundingClientRect();
+    };
     const onMove = (event: Event) => {
       if (isCoarseTouch) return;
       const pe = event as PointerEvent;
-      const rect = host.getBoundingClientRect();
+      const rect = hostRect ?? (hostRect = host.getBoundingClientRect());
       if (rect.width <= 0 || rect.height <= 0) return;
       targetX = clamp(((pe.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
       targetY = clamp(((pe.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
@@ -136,15 +140,21 @@ export function HeroGlassStage3D({ className }: { className?: string }) {
       targetX = 0;
       targetY = 0;
     };
+    const invalidateRect = () => {
+      hostRect = null;
+    };
 
+    host.addEventListener("pointerenter", refreshRect, { passive: true });
     host.addEventListener("pointermove", onMove, { passive: true });
     host.addEventListener("pointerleave", onLeave, { passive: true });
+    window.addEventListener("scroll", invalidateRect, { passive: true });
 
     let baseX = 1.45;
     let baseY = 0.15;
 
     return {
       onResize: (w, h) => {
+        hostRect = null;
         const aspect = w / Math.max(1, h);
         const wide = aspect > 1.35;
         baseX = wide ? 1.55 : 0.65;
@@ -178,8 +188,10 @@ export function HeroGlassStage3D({ className }: { className?: string }) {
         camera.lookAt(baseX * 0.35, 0, 0);
       },
       dispose: () => {
+        host.removeEventListener("pointerenter", refreshRect);
         host.removeEventListener("pointermove", onMove);
         host.removeEventListener("pointerleave", onLeave);
+        window.removeEventListener("scroll", invalidateRect);
       },
     };
   }, []);
@@ -189,6 +201,7 @@ export function HeroGlassStage3D({ className }: { className?: string }) {
       setup={setup}
       fov={38}
       cameraPosition={[0, 0, 6.2]}
+      fpsCap={30}
       ariaHidden
       className={className}
     />

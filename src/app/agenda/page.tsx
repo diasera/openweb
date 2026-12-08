@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CalendarDays } from "lucide-react";
 import {
-  getAlbumSummaries,
+  getEventAlbumLinks,
   getPastEvents,
   getSettings,
   getUpcomingEvents,
@@ -26,17 +26,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AgendaPage() {
-  const [settings, upcoming, past, albums] = await Promise.all([
+  const [settings, upcoming, past, albumLinks] = await Promise.all([
     getSettings(),
     getUpcomingEvents(20),
     getPastEvents(12),
-    getAlbumSummaries(),
+    getEventAlbumLinks(),
   ]);
   const siteUrl = getSiteUrl(settings);
   const albumByEvent = new Map(
-    albums.flatMap((album) =>
-      album.event_id ? [[album.event_id, { slug: album.slug, title: album.title }] as const] : [],
-    ),
+    albumLinks.map((album) => [
+      album.event_id,
+      { slug: album.slug, title: album.title },
+    ]),
   );
   const [next, ...later] = upcoming;
 
@@ -90,7 +91,7 @@ export default async function AgendaPage() {
         )}
 
         {past.length > 0 && (
-          <section>
+          <section className="cv-auto">
             <SectionHeader title="Sudah lewat" />
             <div className="grid gap-3 md:grid-cols-2">
               {past.map((event) => (

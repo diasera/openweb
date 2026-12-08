@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import { MotionLink } from "@/components/motion";
 import { useNow } from "@/lib/hooks/use-now";
-import { compactCountdown, eventPhase, isIslandWorthy } from "@/lib/agenda/status";
+import {
+  compactCountdown,
+  eventClockIntervalMs,
+  eventPhase,
+  isIslandWorthy,
+} from "@/lib/agenda/status";
 import { eventPagePath } from "@/lib/agenda/calendar";
 import { eventDateTile, formatEventSchedule } from "@/lib/utils/time";
 import type { IslandEvent } from "../dynamic-island.types";
@@ -23,7 +28,8 @@ export function IslandEventChip({
   onExpand: () => void;
   fallback?: ReactNode;
 }) {
-  const now = useNow();
+  const intervalMs = eventClockIntervalMs(event);
+  const now = useNow(intervalMs ?? 60_000, intervalMs !== null);
   if (!event || now === null || !isIslandWorthy(event, now)) return fallback;
   const label = compactCountdown(event, now);
   if (!label) return fallback;
@@ -57,7 +63,8 @@ export function IslandEventCard({
   event: IslandEvent;
   onNavigate: () => void;
 }) {
-  const now = useNow();
+  const intervalMs = eventClockIntervalMs(event);
+  const now = useNow(intervalMs ?? 60_000, intervalMs !== null);
   const tile = eventDateTile(event.starts_at);
   const phase = now === null ? "upcoming" : eventPhase(event, now);
   const status =

@@ -1,19 +1,19 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { PrismaticDisplay } from "@/components/ui/prismatic-display";
 
 /** Kartu status layar penuh bersama untuk 404, error rute, dan error global. */
 export function StatusCard({
   code,
   title,
   description,
-  prismatic = false,
+  hero,
   children,
 }: {
   code: string;
   title: string;
   description: string;
-  prismatic?: boolean;
+  /** Elemen tampilan khusus (mis. PrismaticDisplay 3D di halaman 404) agar error boundary tetap ringan. */
+  hero?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -21,14 +21,7 @@ export function StatusCard({
       variant="elevated"
       className="rounded-ios-lg w-full max-w-sm p-7 text-center"
     >
-      {prismatic ? (
-        <PrismaticDisplay
-          text={code}
-          label={`Kode status ${code}`}
-          size="lg"
-          className="mb-4"
-        />
-      ) : (
+      {hero ?? (
         <p className="liquid-gradient font-display bg-clip-text text-7xl font-extrabold leading-none tracking-tight text-transparent forced-colors:bg-none forced-colors:text-[CanvasText]">
           {code}
         </p>

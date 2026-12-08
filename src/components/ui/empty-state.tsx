@@ -39,7 +39,13 @@ export function EmptyState({
       ) : (
         icon && (
           <div aria-hidden="true" className="relative mb-4 grid size-32 place-items-center">
-            <span className="bg-primary/10 absolute size-20 rounded-full blur-2xl" />
+            <span
+              className="absolute size-28 rounded-full"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle, rgb(var(--primary) / 0.14) 0%, transparent 70%)",
+              }}
+            />
             <span className="border-primary/12 absolute size-24 rounded-[2rem] border" />
             <span className="border-primary/6 absolute inset-0 rounded-[2.5rem] border" />
             <div className="motion-float glass-card text-primary-readable relative grid size-18 place-items-center rounded-3xl">

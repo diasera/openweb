@@ -252,6 +252,7 @@ export function Emblem3D({
       setup={setup}
       fov={34}
       cameraPosition={[0, 0, 4.9]}
+      fpsCap={30}
       role="img"
       ariaLabel={`Medali kaca 3D ${siteName}. Geser horizontal untuk memutar.`}
       fallback={fallback}

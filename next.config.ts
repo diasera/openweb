@@ -170,7 +170,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Native Rust port dari React Compiler di dalam Turbopack (tanpa Babel).
     turbopackRustReactCompiler: true,
-    optimizePackageImports: ["lucide-react"],
+    optimizePackageImports: ["lucide-react", "motion", "motion/react"],
     // Seluruh aset gambar, video, dan audio kini dikirim browser langsung ke
     // Supabase Storage (signed URL / TUS) dan Server Action hanya menerima teks
     // + tiket JWT. Batas 2 MB mencegah DoS memori pra-autentikasi dan tetap

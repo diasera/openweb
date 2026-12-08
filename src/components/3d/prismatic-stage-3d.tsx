@@ -166,6 +166,7 @@ export function PrismaticStage3D({
       setup={setup}
       fov={36}
       cameraPosition={[0, 0, compact ? 4.8 : 5.4]}
+      fpsCap={30}
       ariaHidden
       canvasClassName="cursor-grab active:cursor-grabbing touch-pan-y"
       className={className}

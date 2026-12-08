@@ -8,13 +8,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import {
   getAdminRouteNavigation,
   isAdminAuthRoute,
-} from "@/lib/constants";
+} from "@/lib/navigation/admin-routes";
 import { resolveAppChrome } from "@/lib/navigation/app-routes";
-import { NotifPrompt } from "./notif-prompt";
 import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
@@ -31,6 +31,11 @@ import type {
   PageChromeConfig,
   PageChromeRegistration,
 } from "./dynamic-island/dynamic-island.types";
+
+const NotifPrompt = dynamic(
+  () => import("./notif-prompt").then((mod) => mod.NotifPrompt),
+  { ssr: false },
+);
 
 function resolveChromeConfig(
   pathname: string,
@@ -216,6 +221,17 @@ export function AppChromeProvider({
       : fallback;
   const visible = isAppChromeRoute(pathname);
 
+  const brand = useMemo(
+    () => ({ siteName, logoUrl, tagline }),
+    [siteName, logoUrl, tagline],
+  );
+  const activePageActions =
+    pageActions?.pathname === pathname ? pageActions.actions : null;
+  const islandRoute = useMemo(
+    () => withPageActions(page.island, activePageActions),
+    [activePageActions, page.island],
+  );
+
   return (
     <DynamicIslandContext value={context}>
       <LiquidBackdrop />
@@ -224,12 +240,9 @@ export function AppChromeProvider({
           <>
             <div className="scroll-edge-top" aria-hidden="true" />
             <DynamicIslandViewport
-              route={withPageActions(
-                page.island,
-                pageActions?.pathname === pathname ? pageActions.actions : null,
-              )}
+              route={islandRoute}
               notice={notice}
-              brand={{ siteName, logoUrl, tagline }}
+              brand={brand}
               profileLabel={page.profileTabLabel}
               event={nextEvent}
               announcement={latestAnnouncement}

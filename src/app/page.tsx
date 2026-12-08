@@ -39,7 +39,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 
 // Segarkan konten berkala setelah media atau pesan dikelola admin.
-export const revalidate = 30;
+export const revalidate = 120;
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -54,19 +54,30 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [settings, members, media, messages, memories, nextEvent, latestPosts] =
-    await Promise.all([
-      getSettings(),
-      getMembers(),
-      getApprovedMedia({ limit: 12, pinnedOnly: true }),
-      getPublicMessages({ limit: 8, pinnedOnly: true }),
-      getMemoriesToday(),
-      getNextEvent(),
-      optionalRead("home-posts", () => getPublishedPosts(3), []),
-    ]);
-  const nextEventAlbum = nextEvent
-    ? await optionalRead("home-next-event-album", () => getAlbumForEvent(nextEvent.id), null)
-    : null;
+  const nextEventPromise = getNextEvent();
+  const [
+    settings,
+    members,
+    media,
+    messages,
+    memories,
+    nextEvent,
+    nextEventAlbum,
+    latestPosts,
+  ] = await Promise.all([
+    getSettings(),
+    getMembers(),
+    getApprovedMedia({ limit: 12, pinnedOnly: true }),
+    getPublicMessages({ limit: 8, pinnedOnly: true }),
+    getMemoriesToday(),
+    nextEventPromise,
+    nextEventPromise.then((event) =>
+      event
+        ? optionalRead("home-next-event-album", () => getAlbumForEvent(event.id), null)
+        : null,
+    ),
+    optionalRead("home-posts", () => getPublishedPosts(3), []),
+  ]);
   const labels = getContentLabels(settings);
   const memberLabel = toDisplayLabel(labels.memberPlural, settings.locale);
   const hasEventAndPosts = Boolean(nextEvent && latestPosts.length > 0);

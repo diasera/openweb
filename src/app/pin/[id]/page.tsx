@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import {
   getAlbumById,
+  getAlbumPeerLinks,
   getApprovedMedia,
   getComments,
   getContentReactions,
@@ -101,15 +102,9 @@ export default async function PinPage({
     reactions,
   ] = await Promise.all([
     getComments(media.id),
-    getApprovedMedia({ limit: 30 }),
+    getApprovedMedia({ limit: 12 }),
     media.album_id ? getAlbumById(media.album_id) : Promise.resolve(null),
-    media.album_id
-      ? getApprovedMedia({
-          albumId: media.album_id,
-          limit: 120,
-          slideCounts: false,
-        })
-      : Promise.resolve([]),
+    media.album_id ? getAlbumPeerLinks(media.album_id) : Promise.resolve([]),
     getMediaSlides(media),
     getMentionedMembersForMedia(media),
     getContentReactions("media", media.id),
@@ -339,7 +334,7 @@ export default async function PinPage({
       {related.length > 0 && (
         <section
           aria-label="Pin lainnya"
-          className="mx-auto mt-8 w-full max-w-5xl"
+          className="cv-auto mx-auto mt-8 w-full max-w-5xl"
         >
           <h2 className="font-display mb-3 text-title2 font-bold">
             Pin Lainnya

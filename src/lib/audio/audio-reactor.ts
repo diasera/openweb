@@ -78,14 +78,23 @@ export class AudioReactorController {
   private lastTick = 0;
   private smooth: AudioBands = { ...ZERO_BANDS };
   private silentFrames = 0;
+  private lastWrittenSig = "";
+  private listenersBound = false;
 
   private writeRootVars(bands: AudioBands) {
     if (typeof document === "undefined") return;
+    const b = bands.bass.toFixed(3);
+    const m = bands.mid.toFixed(3);
+    const t = bands.treble.toFixed(3);
+    const e = bands.energy.toFixed(3);
+    const sig = `${b}|${m}|${t}|${e}`;
+    if (sig === this.lastWrittenSig) return;
+    this.lastWrittenSig = sig;
     const style = document.documentElement.style;
-    style.setProperty("--audio-bass", bands.bass.toFixed(3));
-    style.setProperty("--audio-mid", bands.mid.toFixed(3));
-    style.setProperty("--audio-treble", bands.treble.toFixed(3));
-    style.setProperty("--audio-energy", bands.energy.toFixed(3));
+    style.setProperty("--audio-bass", b);
+    style.setProperty("--audio-mid", m);
+    style.setProperty("--audio-treble", t);
+    style.setProperty("--audio-energy", e);
   }
 
   private tryAttachAnalyser(audio: HTMLAudioElement) {
@@ -115,6 +124,90 @@ export class AudioReactorController {
     }
   }
 
+  private isPausedByEnv(): boolean {
+    if (typeof document === "undefined") return true;
+    return document.hidden || document.documentElement.dataset.spatial === "eco";
+  }
+
+  private readonly handleEnvChange = () => {
+    if (!this.running) return;
+    if (this.isPausedByEnv()) {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
+      }
+      this.smooth = { ...ZERO_BANDS };
+      this.writeRootVars(ZERO_BANDS);
+    } else if (!this.rafId) {
+      this.lastTick = performance.now();
+      this.rafId = requestAnimationFrame(this.tickLoop);
+    }
+  };
+
+  private readonly tickLoop = (now: number) => {
+    this.rafId = 0;
+    if (!this.running) return;
+    if (this.isPausedByEnv()) {
+      this.smooth = { ...ZERO_BANDS };
+      this.writeRootVars(ZERO_BANDS);
+      return;
+    }
+
+    if (now - this.lastTick >= 32) {
+      this.lastTick = now;
+      let target: AudioBands = ZERO_BANDS;
+
+      if (this.analyser && this.bins) {
+        this.analyser.getByteFrequencyData(this.bins);
+        target = computeAudioBands(this.bins);
+      }
+
+      // Bila FFT kosong (non-CORS audio atau intro senyap), aktifkan pulsa harmonik lembut
+      if (target.energy < 0.015) {
+        this.silentFrames += 1;
+        if (this.silentFrames > 18) {
+          const t = now / 1000;
+          const bass = 0.28 + 0.24 * Math.sin(t * 2.8);
+          const mid = 0.24 + 0.22 * Math.sin(t * 4.1 + 1.1);
+          const treble = 0.2 + 0.18 * Math.cos(t * 5.3 + 2.2);
+          target = {
+            bass,
+            mid,
+            treble,
+            energy: bass * 0.5 + mid * 0.35 + treble * 0.15,
+          };
+        }
+      } else {
+        this.silentFrames = 0;
+      }
+
+      const k = 0.24;
+      this.smooth = {
+        bass: this.smooth.bass + (target.bass - this.smooth.bass) * k,
+        mid: this.smooth.mid + (target.mid - this.smooth.mid) * k,
+        treble: this.smooth.treble + (target.treble - this.smooth.treble) * k,
+        energy: this.smooth.energy + (target.energy - this.smooth.energy) * k,
+      };
+      this.writeRootVars(this.smooth);
+    }
+
+    this.rafId = requestAnimationFrame(this.tickLoop);
+  };
+
+  private bindListeners() {
+    if (this.listenersBound || typeof window === "undefined") return;
+    this.listenersBound = true;
+    document.addEventListener("visibilitychange", this.handleEnvChange);
+    window.addEventListener("openweb:appearance-updated", this.handleEnvChange);
+  }
+
+  private unbindListeners() {
+    if (!this.listenersBound || typeof window === "undefined") return;
+    this.listenersBound = false;
+    document.removeEventListener("visibilitychange", this.handleEnvChange);
+    window.removeEventListener("openweb:appearance-updated", this.handleEnvChange);
+  }
+
   start(audio: HTMLAudioElement) {
     this.tryAttachAnalyser(audio);
     if (this.ctx && this.ctx.state === "suspended") {
@@ -123,63 +216,18 @@ export class AudioReactorController {
     if (this.running) return;
     this.running = true;
     this.silentFrames = 0;
+    this.bindListeners();
+    if (this.isPausedByEnv()) {
+      this.writeRootVars(ZERO_BANDS);
+      return;
+    }
     this.lastTick = performance.now();
-
-    const loop = (now: number) => {
-      this.rafId = 0;
-      if (!this.running) return;
-      if (document.hidden || document.documentElement.dataset.spatial === "eco") {
-        this.writeRootVars(ZERO_BANDS);
-        this.rafId = requestAnimationFrame(loop);
-        return;
-      }
-
-      if (now - this.lastTick >= 30) {
-        this.lastTick = now;
-        let target: AudioBands = ZERO_BANDS;
-
-        if (this.analyser && this.bins) {
-          this.analyser.getByteFrequencyData(this.bins);
-          target = computeAudioBands(this.bins);
-        }
-
-        // Bila FFT kosong (non-CORS audio atau intro senyap), aktifkan pulsa harmonik lembut
-        if (target.energy < 0.015) {
-          this.silentFrames += 1;
-          if (this.silentFrames > 18) {
-            const t = now / 1000;
-            const bass = 0.28 + 0.24 * Math.sin(t * 2.8);
-            const mid = 0.24 + 0.22 * Math.sin(t * 4.1 + 1.1);
-            const treble = 0.2 + 0.18 * Math.cos(t * 5.3 + 2.2);
-            target = {
-              bass,
-              mid,
-              treble,
-              energy: bass * 0.5 + mid * 0.35 + treble * 0.15,
-            };
-          }
-        } else {
-          this.silentFrames = 0;
-        }
-
-        const k = 0.24;
-        this.smooth = {
-          bass: this.smooth.bass + (target.bass - this.smooth.bass) * k,
-          mid: this.smooth.mid + (target.mid - this.smooth.mid) * k,
-          treble: this.smooth.treble + (target.treble - this.smooth.treble) * k,
-          energy: this.smooth.energy + (target.energy - this.smooth.energy) * k,
-        };
-        this.writeRootVars(this.smooth);
-      }
-
-      this.rafId = requestAnimationFrame(loop);
-    };
-
-    this.rafId = requestAnimationFrame(loop);
+    this.rafId = requestAnimationFrame(this.tickLoop);
   }
 
   stop() {
     this.running = false;
+    this.unbindListeners();
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;

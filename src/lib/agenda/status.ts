@@ -44,3 +44,22 @@ export function isIslandWorthy(event: EventTiming, now: number): boolean {
     ISLAND_EVENT_WINDOW_DAYS
   );
 }
+
+/**
+ * Resolusi jam adaptif untuk lencana status & chip acara (Pola Sarang Laba-Laba):
+ * - `null`: acara kosong atau sudah selesai (0 timer aktif).
+ * - `1000ms`: hanya saat hitung mundur menampilkan detik (< 1 jam) atau sedang berlangsung.
+ * - `60_000ms`: saat label berupa menit/jam/hari ("3j 12m", "Besok", "H-6").
+ */
+export function eventClockIntervalMs(
+  event: EventTiming | null,
+  refNow?: number,
+): number | null {
+  if (!event) return null;
+  const now = refNow ?? Date.now();
+  const end = eventEndMs(event);
+  if (now >= end) return null;
+  const start = Date.parse(event.starts_at);
+  if (start - now <= 60 * 60 * 1000) return 1000;
+  return 60_000;
+}

@@ -26,22 +26,54 @@ function sharedClock(intervalMs: number): SharedClock {
 
   let now = 0;
   let timer: ReturnType<typeof setInterval> | null = null;
+  let visBound = false;
   const listeners = new Set<() => void>();
+
+  const tick = () => {
+    now = Date.now();
+    for (const notify of listeners) notify();
+  };
+
+  const startTimer = () => {
+    if (timer || listeners.size === 0) return;
+    if (typeof document !== "undefined" && document.hidden) return;
+    timer = setInterval(tick, intervalMs);
+  };
+
+  const stopTimer = () => {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = null;
+  };
+
+  const onVisibility = () => {
+    if (document.hidden) {
+      stopTimer();
+    } else if (listeners.size > 0) {
+      tick();
+      startTimer();
+    }
+  };
+
   const clock: SharedClock = {
     subscribe(listener) {
       listeners.add(listener);
-      if (!timer) {
+      if (listeners.size === 1) {
         now = Date.now();
-        timer = setInterval(() => {
-          now = Date.now();
-          for (const notify of listeners) notify();
-        }, intervalMs);
+        if (typeof document !== "undefined" && !visBound) {
+          document.addEventListener("visibilitychange", onVisibility);
+          visBound = true;
+        }
+        startTimer();
       }
       return () => {
         listeners.delete(listener);
-        if (listeners.size === 0 && timer) {
-          clearInterval(timer);
-          timer = null;
+        if (listeners.size === 0) {
+          stopTimer();
+          if (typeof document !== "undefined" && visBound) {
+            document.removeEventListener("visibilitychange", onVisibility);
+            visBound = false;
+          }
           // Tanpa ini mount berikutnya sempat merender dengan jam basi
           // (label/hitung mundur meloncat sesudah paint pertama).
           now = 0;
@@ -57,12 +89,17 @@ function sharedClock(intervalMs: number): SharedClock {
 
 /**
  * Waktu sekarang di klien yang berdetak tiap `intervalMs` (bawaan per detik
- * untuk hitung mundur; per menit cukup untuk label "2 jam lalu"). `null` saat
- * render server/hidrasi sehingga teks berbasis jam tidak pernah mismatch.
+ * untuk hitung mundur; per menit cukup untuk label "2 jam lalu").
+ * Otomatis berhenti saat tab tersembunyi, dan bila `enabled = false` tidak
+ * mendaftarkan timer sama sekali (`null` saat server/hidrasi atau nonaktif).
  */
-export function useNow(intervalMs = 1000): number | null {
+export function useNow(intervalMs = 1000, enabled = true): number | null {
   const hydrated = useHydrated();
   const clock = sharedClock(intervalMs);
-  const tick = useSyncExternalStore(clock.subscribe, clock.getSnapshot, () => 0);
-  return hydrated ? tick : null;
+  const tick = useSyncExternalStore(
+    enabled ? clock.subscribe : noopSubscribe,
+    enabled ? clock.getSnapshot : () => 0,
+    () => 0,
+  );
+  return hydrated && enabled ? tick : null;
 }

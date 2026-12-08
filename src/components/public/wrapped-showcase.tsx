@@ -210,6 +210,7 @@ export function WrappedShowcase({
               <div className="size-32 shrink-0 sm:size-36">
                 <LazyWrappedCrystal3D
                   label={`Trofi kristal 3D Kilas Balik ${data.year}. Geser untuk memutar.`}
+                  paused={storyDeckOpen}
                   className="h-full w-full"
                 />
               </div>
@@ -224,6 +225,7 @@ export function WrappedShowcase({
             <div className="mx-auto mt-2 size-40 sm:size-44">
               <LazyWrappedCrystal3D
                 label={`Trofi kristal 3D Kilas Balik ${siteName}. Geser untuk memutar.`}
+                paused={storyDeckOpen}
                 className="h-full w-full"
               />
             </div>
@@ -669,7 +671,7 @@ export function WrappedShowcase({
 
           {/* Anggota Paling Sering Disapa */}
           {data.spotlightMembers.length > 0 && (
-            <section aria-labelledby="wrapped-members" className="space-y-3">
+            <section aria-labelledby="wrapped-members" className="cv-auto space-y-3">
               <SectionHeader
                 id="wrapped-members"
                 eyebrow="Sorotan"
@@ -728,7 +730,7 @@ export function WrappedShowcase({
 
           {/* Cuplikan Visual */}
           {data.featuredMedia.length > 0 && (
-            <section aria-labelledby="wrapped-visuals" className="space-y-3">
+            <section aria-labelledby="wrapped-visuals" className="cv-auto space-y-3">
               <SectionHeader
                 id="wrapped-visuals"
                 eyebrow="Dokumentasi"

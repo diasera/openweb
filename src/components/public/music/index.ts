@@ -1,2 +1,7 @@
-export { MusicProvider, useMusic, useMusicPlaybackTime } from "./music-provider";
+export {
+  MusicProvider,
+  useMusic,
+  useMusicPlaybackTime,
+  useSiteName,
+} from "./music-provider";
 export { MusicQuickButton } from "./music-quick-button";

@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /** Daftar kunci reaksi yang diizinkan (sinkron dengan CHECK constraint schema.sql). */
 export const REACTION_KEYS = ["heart", "fire", "clap", "laugh", "wow"] as const;
 
@@ -26,9 +24,3 @@ export function emptyReactionCounts(): ReactionCounts {
 export function isReactionKey(value: string): value is ReactionKey {
   return (REACTION_KEYS as readonly string[]).includes(value);
 }
-
-export const reactionToggleSchema = z.object({
-  kind: z.enum(["media", "blog"]),
-  id: z.uuid(),
-  emoji: z.enum(REACTION_KEYS),
-});

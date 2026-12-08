@@ -110,7 +110,7 @@ export function LiquidPillScrubber<T extends string>({
     itemSelector: "[data-liquid-pill-index]",
     onCommit: handleCommit,
     disabled: disabled || options.length < 2,
-    measureKey: `${options.length}:${size}:${layout}:${value}`,
+    measureKey: `${options.length}:${size}:${layout}`,
     verticalPinch: false,
     horizontalOverdrag: true,
     popOutScale: size === "xs" ? 1.14 : 1.18,
@@ -338,7 +338,12 @@ export function LiquidPillScrubber<T extends string>({
                 isDark ? "text-white" : "text-foreground",
               )}
             >
-              <span className="inline-flex origin-center scale-[1.08] items-center gap-1.5 whitespace-nowrap">
+              <span
+                className={cn(
+                  "inline-flex origin-center scale-[1.08] items-center whitespace-nowrap",
+                  size === "xs" ? "gap-1" : "gap-1.5",
+                )}
+              >
                 {opt.icon && <span className="shrink-0">{opt.icon}</span>}
                 <span>{opt.label}</span>
                 {renderBadge(opt, true)}

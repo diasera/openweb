@@ -10,7 +10,7 @@ import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
 import { MemberCard } from "@/components/public/member-card";
-import { useMusic } from "@/components/public/music";
+import { useSiteName } from "@/components/public/music";
 import { MemberPassButton } from "@/components/public/profil/member-pass-modal";
 import { StoryShareButton } from "@/components/public/story-share-button";
 import { MotionLink, SharedMorph, listReveal } from "@/components/motion";
@@ -36,7 +36,7 @@ export function MemberBrowser({
   members: MemberRow[];
   labels: DirectoryLabels;
 }) {
-  const { siteName } = useMusic();
+  const siteName = useSiteName();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MemberFilter>("all");
   const [viewMode, setViewMode] = useState<MemberViewMode>("directory");

@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
+import {
+  observeDomThemeChanges,
+  readDomThemePalette,
+  type DomThemePalette,
+} from "@/lib/theme/dom-palette";
 
 const VERTEX_SHADER = `#version 300 es
 precision highp float;
@@ -113,33 +118,7 @@ void main() {
 }
 `;
 
-type RgbVec = [number, number, number];
-
-function parseCssRgb(raw: string, fallback: RgbVec): RgbVec {
-  const parts = raw
-    .trim()
-    .split(/[\s,/]+/)
-    .map(Number);
-  if (parts.length < 3 || parts.slice(0, 3).some((n) => !Number.isFinite(n))) {
-    return fallback;
-  }
-  return [parts[0]! / 255, parts[1]! / 255, parts[2]! / 255];
-}
-
-function readThemePalette() {
-  const root = document.documentElement;
-  const style = getComputedStyle(root);
-  const dark = root.classList.contains("dark");
-  return {
-    dark: dark ? 1 : 0,
-    bg: parseCssRgb(style.getPropertyValue("--bg"), dark ? [0.03, 0.04, 0.07] : [0.88, 0.91, 0.96]),
-    glowA: parseCssRgb(style.getPropertyValue("--canvas-a"), [0.22, 0.74, 0.97]),
-    glowB: parseCssRgb(style.getPropertyValue("--canvas-b"), [0.51, 0.55, 0.97]),
-    glowC: parseCssRgb(style.getPropertyValue("--canvas-c"), [0.96, 0.45, 0.71]),
-    primary: parseCssRgb(style.getPropertyValue("--primary"), [0.9, 0.0, 0.14]),
-    accent: parseCssRgb(style.getPropertyValue("--accent"), [1.0, 0.23, 0.36]),
-  };
-}
+const APPEARANCE_EVENT = "openweb:appearance-updated";
 
 function compileShader(
   gl: WebGL2RenderingContext,
@@ -168,7 +147,7 @@ function compileShader(
  *   tab tersembunyi atau `prefers-reduced-motion: reduce`, dan jatuh mulus ke
  *   aurora CSS `body::before` bila WebGL2 tidak tersedia.
  */
-export function LiquidBackdrop() {
+export const LiquidBackdrop = memo(function LiquidBackdrop() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -180,191 +159,231 @@ export function LiquidBackdrop() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (highContrast.matches || forcedColors.matches) return;
 
-    const gl = canvas.getContext("webgl2", {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      desynchronized: true,
-      powerPreference: "low-power",
-      preserveDrawingBuffer: false,
-    });
-    if (!gl) return;
+    let cancelled = false;
+    let cleanupWebgl: (() => void) | null = null;
 
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-    if (!vs || !fs) {
-      if (vs) gl.deleteShader(vs);
-      if (fs) gl.deleteShader(fs);
-      return;
-    }
+    const initWebgl = () => {
+      if (cancelled) return;
+      const gl = canvas.getContext("webgl2", {
+        alpha: false,
+        antialias: false,
+        depth: false,
+        stencil: false,
+        desynchronized: true,
+        powerPreference: "low-power",
+        preserveDrawingBuffer: false,
+      });
+      if (!gl) return;
 
-    const program = gl.createProgram();
-    if (!program) {
+      const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+      const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+      if (!vs || !fs) {
+        if (vs) gl.deleteShader(vs);
+        if (fs) gl.deleteShader(fs);
+        return;
+      }
+
+      const program = gl.createProgram();
+      if (!program) {
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        return;
+      }
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      return;
-    }
-    gl.attachShader(program, vs);
-    gl.attachShader(program, fs);
-    gl.linkProgram(program);
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      gl.deleteProgram(program);
-      return;
-    }
-
-    const vao = gl.createVertexArray();
-    const uTime = gl.getUniformLocation(program, "uTime");
-    const uRes = gl.getUniformLocation(program, "uRes");
-    const uDark = gl.getUniformLocation(program, "uDark");
-    const uAudio = gl.getUniformLocation(program, "uAudio");
-    const uWarmth = gl.getUniformLocation(program, "uWarmth");
-    const uBg = gl.getUniformLocation(program, "uBg");
-    const uGlowA = gl.getUniformLocation(program, "uGlowA");
-    const uGlowB = gl.getUniformLocation(program, "uGlowB");
-    const uGlowC = gl.getUniformLocation(program, "uGlowC");
-    const uPrimary = gl.getUniformLocation(program, "uPrimary");
-    const uAccent = gl.getUniformLocation(program, "uAccent");
-
-    let palette = readThemePalette();
-    let rafId = 0;
-    let lastDraw = 0;
-    let elapsed = 0;
-    let contextLost = false;
-
-    const syncSize = () => {
-      const vw = Math.max(1, window.innerWidth);
-      const vh = Math.max(1, window.innerHeight);
-      const scale = Math.min(1, 360 / Math.max(vw, vh));
-      const w = Math.max(64, Math.round(vw * scale));
-      const h = Math.max(64, Math.round(vh * scale));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        return;
       }
-      gl.viewport(0, 0, w, h);
-    };
 
-    const draw = (timeSec: number) => {
-      if (contextLost || gl.isContextLost()) return;
-      const rootStyle = document.documentElement.style;
-      const audioEnergy = Math.max(
-        0,
-        Math.min(1, Number(rootStyle.getPropertyValue("--audio-energy")) || 0),
-      );
-      const circadianWarmth = Math.max(
-        0,
-        Math.min(0.4, Number(rootStyle.getPropertyValue("--circadian-warmth")) || 0),
-      );
-      gl.useProgram(program);
-      gl.bindVertexArray(vao);
-      gl.uniform1f(uTime, timeSec);
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uDark, palette.dark);
-      gl.uniform1f(uAudio, audioEnergy);
-      gl.uniform1f(uWarmth, circadianWarmth);
-      gl.uniform3fv(uBg, palette.bg);
-      gl.uniform3fv(uGlowA, palette.glowA);
-      gl.uniform3fv(uGlowB, palette.glowB);
-      gl.uniform3fv(uGlowC, palette.glowC);
-      gl.uniform3fv(uPrimary, palette.primary);
-      gl.uniform3fv(uAccent, palette.accent);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindVertexArray(null);
-      canvas.style.opacity = "1";
-    };
+      const vao = gl.createVertexArray();
+      const uTime = gl.getUniformLocation(program, "uTime");
+      const uRes = gl.getUniformLocation(program, "uRes");
+      const uDark = gl.getUniformLocation(program, "uDark");
+      const uAudio = gl.getUniformLocation(program, "uAudio");
+      const uWarmth = gl.getUniformLocation(program, "uWarmth");
+      const uBg = gl.getUniformLocation(program, "uBg");
+      const uGlowA = gl.getUniformLocation(program, "uGlowA");
+      const uGlowB = gl.getUniformLocation(program, "uGlowB");
+      const uGlowC = gl.getUniformLocation(program, "uGlowC");
+      const uPrimary = gl.getUniformLocation(program, "uPrimary");
+      const uAccent = gl.getUniformLocation(program, "uAccent");
 
-    const loop = (now: number) => {
-      rafId = 0;
-      if (document.hidden || reducedMotion.matches || contextLost) return;
-      if (now - lastDraw >= 32) {
-        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : 0;
-        lastDraw = now;
-        elapsed += dt;
-        draw(elapsed);
-      }
-      rafId = requestAnimationFrame(loop);
-    };
+      let palette: DomThemePalette = readDomThemePalette();
+      let rafId = 0;
+      let lastDraw = 0;
+      let elapsed = 0;
+      let contextLost = false;
+      let revealed = false;
 
-    const startOrPaint = () => {
-      if (contextLost) return;
-      syncSize();
-      draw(elapsed);
-      if (!document.hidden && !reducedMotion.matches && !rafId) {
-        lastDraw = performance.now();
-        rafId = requestAnimationFrame(loop);
-      }
-    };
+      const isEco = () => document.documentElement.dataset.spatial === "eco";
 
-    const refreshPalette = () => {
-      palette = readThemePalette();
-      draw(elapsed);
-    };
+      const uploadPaletteUniforms = () => {
+        if (contextLost || gl.isContextLost()) return;
+        gl.useProgram(program);
+        gl.uniform1f(uDark, palette.dark ? 1 : 0);
+        gl.uniform3fv(uBg, palette.bg);
+        gl.uniform3fv(uGlowA, palette.glowA);
+        gl.uniform3fv(uGlowB, palette.glowB);
+        gl.uniform3fv(uGlowC, palette.glowC);
+        gl.uniform3fv(uPrimary, palette.primary);
+        gl.uniform3fv(uAccent, palette.accent);
+      };
 
-    const onVisibility = () => {
-      if (document.hidden) {
+      const syncSize = () => {
+        const vw = Math.max(1, window.innerWidth);
+        const vh = Math.max(1, window.innerHeight);
+        const scale = Math.min(1, 360 / Math.max(vw, vh));
+        const w = Math.max(64, Math.round(vw * scale));
+        const h = Math.max(64, Math.round(vh * scale));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(program);
+        gl.uniform2f(uRes, w, h);
+      };
+
+      const draw = (timeSec: number) => {
+        if (contextLost || gl.isContextLost()) return;
+        const rootStyle = document.documentElement.style;
+        const audioEnergy = Math.max(
+          0,
+          Math.min(1, Number(rootStyle.getPropertyValue("--audio-energy")) || 0),
+        );
+        const circadianWarmth = Math.max(
+          0,
+          Math.min(0.4, Number(rootStyle.getPropertyValue("--circadian-warmth")) || 0),
+        );
+        gl.useProgram(program);
+        gl.bindVertexArray(vao);
+        gl.uniform1f(uTime, timeSec);
+        gl.uniform1f(uAudio, audioEnergy);
+        gl.uniform1f(uWarmth, circadianWarmth);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.bindVertexArray(null);
+        if (!revealed) {
+          revealed = true;
+          canvas.style.opacity = "1";
+          document.documentElement.dataset.backdropWebgl = "ready";
+        }
+      };
+
+      const stopLoop = () => {
         if (rafId) {
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
-      } else {
-        startOrPaint();
-      }
-    };
+      };
 
-    const onResize = () => {
-      syncSize();
-      draw(elapsed);
-    };
-
-    const onContextLost = (event: Event) => {
-      event.preventDefault();
-      contextLost = true;
-      if (rafId) {
-        cancelAnimationFrame(rafId);
+      const loop = (now: number) => {
         rafId = 0;
-      }
-      canvas.style.opacity = "0";
-    };
-
-    const onMotionChange = () => {
-      if (reducedMotion.matches) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
+        if (document.hidden || reducedMotion.matches || isEco() || contextLost) return;
+        if (now - lastDraw >= 32) {
+          const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : 0;
+          lastDraw = now;
+          elapsed += dt;
+          draw(elapsed);
         }
+        rafId = requestAnimationFrame(loop);
+      };
+
+      const startOrPaint = () => {
+        if (contextLost) return;
+        syncSize();
+        uploadPaletteUniforms();
         draw(elapsed);
-      } else {
-        startOrPaint();
-      }
+        if (!document.hidden && !reducedMotion.matches && !isEco() && !rafId) {
+          lastDraw = performance.now();
+          rafId = requestAnimationFrame(loop);
+        }
+      };
+
+      const onVisibility = () => {
+        if (document.hidden) stopLoop();
+        else startOrPaint();
+      };
+
+      const onResize = () => {
+        syncSize();
+        draw(elapsed);
+      };
+
+      const onContextLost = (event: Event) => {
+        event.preventDefault();
+        contextLost = true;
+        stopLoop();
+        revealed = false;
+        canvas.style.opacity = "0";
+        delete document.documentElement.dataset.backdropWebgl;
+      };
+
+      const onMotionOrEcoChange = () => {
+        if (reducedMotion.matches || isEco()) {
+          stopLoop();
+          draw(elapsed);
+        } else {
+          startOrPaint();
+        }
+      };
+
+      const unobserveTheme = observeDomThemeChanges((next) => {
+        palette = next;
+        uploadPaletteUniforms();
+        draw(elapsed);
+      });
+
+      window.addEventListener("resize", onResize, { passive: true });
+      window.addEventListener(APPEARANCE_EVENT, onMotionOrEcoChange);
+      document.addEventListener("visibilitychange", onVisibility);
+      canvas.addEventListener("webglcontextlost", onContextLost);
+      reducedMotion.addEventListener("change", onMotionOrEcoChange);
+
+      startOrPaint();
+
+      cleanupWebgl = () => {
+        stopLoop();
+        unobserveTheme();
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener(APPEARANCE_EVENT, onMotionOrEcoChange);
+        document.removeEventListener("visibilitychange", onVisibility);
+        canvas.removeEventListener("webglcontextlost", onContextLost);
+        reducedMotion.removeEventListener("change", onMotionOrEcoChange);
+        delete document.documentElement.dataset.backdropWebgl;
+        if (!gl.isContextLost()) {
+          if (vao) gl.deleteVertexArray(vao);
+          gl.deleteProgram(program);
+        }
+      };
     };
 
-    const observer = new MutationObserver(refreshPalette);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme", "data-theme-preset", "style"],
-    });
+    // Tunda kompilasi shader WebGL2 sejenak ke waktu idle agar hidrasi & LCP tidak terblokir
+    // (aurora CSS `body::before` langsung menutup frame pertama 1:1).
+    let idleId = 0;
+    let timerId = 0;
+    const ric = (window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }).requestIdleCallback;
+    const cic = (window as unknown as {
+      cancelIdleCallback?: (id: number) => void;
+    }).cancelIdleCallback;
 
-    window.addEventListener("resize", onResize, { passive: true });
-    document.addEventListener("visibilitychange", onVisibility);
-    canvas.addEventListener("webglcontextlost", onContextLost);
-    reducedMotion.addEventListener("change", onMotionChange);
-
-    startOrPaint();
+    if (ric) {
+      idleId = ric(initWebgl, { timeout: 220 });
+    } else {
+      timerId = window.setTimeout(initWebgl, 32);
+    }
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      observer.disconnect();
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("visibilitychange", onVisibility);
-      canvas.removeEventListener("webglcontextlost", onContextLost);
-      reducedMotion.removeEventListener("change", onMotionChange);
-      if (!gl.isContextLost()) {
-        if (vao) gl.deleteVertexArray(vao);
-        gl.deleteProgram(program);
-      }
+      cancelled = true;
+      if (idleId && cic) cic(idleId);
+      if (timerId) window.clearTimeout(timerId);
+      cleanupWebgl?.();
     };
   }, []);
 
@@ -376,4 +395,4 @@ export function LiquidBackdrop() {
       className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0 transition-opacity duration-500 forced-colors:hidden contrast-more:hidden"
     />
   );
-}
+});

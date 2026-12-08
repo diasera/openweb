@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { pageMainClass } from "@/components/public/page-main";
 import { SkeletonScreen } from "@/components/ui/skeleton";
 import { SKELETON_LAYOUTS } from "@/components/ui/skeleton-layouts";
-import { getAdminRouteNavigation, isAdminAuthRoute } from "@/lib/constants";
+import { getAdminRouteNavigation, isAdminAuthRoute } from "@/lib/navigation/admin-routes";
 import {
   resolveAppRouteSkeleton,
   type SkeletonLayoutId,

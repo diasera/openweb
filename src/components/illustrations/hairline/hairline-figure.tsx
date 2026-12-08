@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from "react";
 import { cn } from "@/lib/utils/cn";
 
 export type HairlineKind =
@@ -12,11 +12,24 @@ export type HairlineKind =
   | "search"
   | "offline";
 
+const BACK_STYLE: CSSProperties = {
+  transform: "translate3d(calc(var(--hl-x, 0) * -3px), calc(var(--hl-y, 0) * -2.5px), 0)",
+  transition: "transform 280ms cubic-bezier(0.16, 1, 0.3, 1)",
+};
+const MID_STYLE: CSSProperties = {
+  transform: "translate3d(calc(var(--hl-x, 0) * 2px), calc(var(--hl-y, 0) * 2px), 0)",
+  transition: "transform 260ms cubic-bezier(0.16, 1, 0.3, 1)",
+};
+const FRONT_STYLE: CSSProperties = {
+  transform: "translate3d(calc(var(--hl-x, 0) * 5.5px), calc(var(--hl-y, 0) * 4.5px), 0)",
+  transition: "transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+};
+
 /**
  * Sistem ilustrasi isometrik tipis bergaya Hairline (Pola Sarang Laba-Laba).
  * Filosofi: lukiskan ruang/objek yang menanti diisi ("draw the absence, not a
  * sad face"), 1 aksen warna tema, komposisi bersih di 160px, merespons pointer
- * lembut tanpa loop animasi latar belakang, dan diam pada prefers-reduced-motion.
+ * lembut via variabel CSS (0 React re-render) tanpa loop animasi latar belakang.
  */
 export function HairlineFigure({
   kind,
@@ -28,41 +41,60 @@ export function HairlineFigure({
   className?: string;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafRef = useRef(0);
+  const pendingRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    return () => cancelAnimationFrame(rafRef.current);
+  }, []);
+
+  function flushVars() {
+    rafRef.current = 0;
+    const el = hostRef.current;
+    if (!el) return;
+    el.style.setProperty("--hl-x", pendingRef.current.x.toFixed(3));
+    el.style.setProperty("--hl-y", pendingRef.current.y.toFixed(3));
+  }
+
+  function handlePointerEnter() {
+    const el = hostRef.current;
+    if (el) rectRef.current = el.getBoundingClientRect();
+  }
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     const el = hostRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = rectRef.current ?? (rectRef.current = el.getBoundingClientRect());
+    if (rect.width <= 0 || rect.height <= 0) return;
     const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-    setOffset({
+    pendingRef.current = {
       x: Math.max(-1, Math.min(1, nx)),
       y: Math.max(-1, Math.min(1, ny)),
-    });
+    };
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(flushVars);
+    }
   }
 
   function handlePointerLeave() {
-    setOffset({ x: 0, y: 0 });
+    rectRef.current = null;
+    pendingRef.current = { x: 0, y: 0 };
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(flushVars);
+    }
   }
 
-  const backStyle: CSSProperties = {
-    transform: `translate3d(${(offset.x * -3).toFixed(2)}px, ${(offset.y * -2.5).toFixed(2)}px, 0)`,
-    transition: "transform 280ms cubic-bezier(0.16, 1, 0.3, 1)",
-  };
-  const midStyle: CSSProperties = {
-    transform: `translate3d(${(offset.x * 2).toFixed(2)}px, ${(offset.y * 2).toFixed(2)}px, 0)`,
-    transition: "transform 260ms cubic-bezier(0.16, 1, 0.3, 1)",
-  };
-  const frontStyle: CSSProperties = {
-    transform: `translate3d(${(offset.x * 5.5).toFixed(2)}px, ${(offset.y * 4.5).toFixed(2)}px, 0)`,
-    transition: "transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
-  };
+  const backStyle = BACK_STYLE;
+  const midStyle = MID_STYLE;
+  const frontStyle = FRONT_STYLE;
 
   return (
     <div
       ref={hostRef}
       aria-hidden="true"
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={cn(

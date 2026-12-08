@@ -18,8 +18,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function NotifikasiPage() {
   const configured = isSupabaseConfigured();
-  const notifications = await getNotifications();
-  const bell = configured ? await getBellState() : false;
+  const [notifications, bell] = await Promise.all([
+    getNotifications(),
+    configured ? getBellState() : Promise.resolve(false),
+  ]);
 
   return (
     <PageShell>

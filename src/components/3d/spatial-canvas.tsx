@@ -89,6 +89,7 @@ export function SpatialCanvas({
   maxDesktopDpr = 1.75,
   maxTouchDpr = 1.35,
   fpsCap,
+  paused = false,
   withStudioEnv = true,
   className,
   canvasClassName,
@@ -105,6 +106,8 @@ export function SpatialCanvas({
   maxTouchDpr?: number;
   /** Batas FPS opsional (mis. 30 untuk backdrop ambien agar hemat baterai). */
   fpsCap?: number;
+  /** Jeda paksa dari luar (mis. saat dialog modal menutup layar). */
+  paused?: boolean;
   withStudioEnv?: boolean;
   className?: string;
   canvasClassName?: string;
@@ -117,12 +120,19 @@ export function SpatialCanvas({
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const setupRef = useRef(setup);
+  const pausedRef = useRef(paused);
+  const pauseHookRef = useRef<(() => void) | null>(null);
   const [failed, setFailed] = useState(false);
   const [camX, camY, camZ] = cameraPosition;
 
   useEffect(() => {
     setupRef.current = setup;
   }, [setup]);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    pauseHookRef.current?.();
+  }, [paused]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -154,7 +164,7 @@ export function SpatialCanvas({
         canvas,
         alpha: true,
         antialias: !coarseTouchMq.matches,
-        powerPreference: "high-performance",
+        powerPreference: "default",
         preserveDrawingBuffer: false,
       });
     } catch {
@@ -181,11 +191,22 @@ export function SpatialCanvas({
 
     let contextLost = false;
     let visible = true;
+    let themeDirty = false;
+    let pendingPalette: ThemePalette3D | null = null;
     let rafId = 0;
     let elapsed = 0;
     let lastTs = performance.now();
     let lastPaintTs = 0;
     const minFrameMs = fpsCap ? 1000 / fpsCap : 0;
+    const isEco = () => document.documentElement.dataset.spatial === "eco";
+    const isHalted = () =>
+      disposed ||
+      contextLost ||
+      document.hidden ||
+      !visible ||
+      pausedRef.current ||
+      reducedMotionMq.matches ||
+      isEco();
 
     const controllerBox: { current: SpatialSceneController | void } = {
       current: undefined,
@@ -234,11 +255,29 @@ export function SpatialCanvas({
     paintOnce(0);
     canvas.style.opacity = "1";
 
+    const applyThemeNow = (next: ThemePalette3D) => {
+      palette = next;
+      themeDirty = false;
+      pendingPalette = null;
+      if (withStudioEnv && !contextLost) {
+        const nextEnv = createStudioEnvironment(renderer, next);
+        scene.environment = nextEnv.target.texture;
+        envHandle?.dispose();
+        envHandle = nextEnv;
+      }
+      controllerBox.current?.onThemeChange?.(next);
+      paintOnce(0);
+    };
+
+    const flushPendingTheme = () => {
+      if (themeDirty && pendingPalette && !disposed && !contextLost) {
+        applyThemeNow(pendingPalette);
+      }
+    };
+
     const loop = (now: number) => {
       rafId = 0;
-      if (disposed || contextLost || document.hidden || !visible || reducedMotionMq.matches) {
-        return;
-      }
+      if (isHalted()) return;
       if (minFrameMs > 0 && now - lastPaintTs < minFrameMs) {
         rafId = requestAnimationFrame(loop);
         return;
@@ -252,7 +291,10 @@ export function SpatialCanvas({
     };
 
     const startLoop = () => {
-      if (disposed || contextLost || document.hidden || !visible || reducedMotionMq.matches || rafId) {
+      if (visible && !document.hidden && !pausedRef.current) {
+        flushPendingTheme();
+      }
+      if (isHalted() || rafId) {
         return;
       }
       lastTs = performance.now();
@@ -264,6 +306,11 @@ export function SpatialCanvas({
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+    };
+
+    pauseHookRef.current = () => {
+      if (pausedRef.current) stopLoop();
+      else startLoop();
     };
 
     const ro = new ResizeObserver(() => {
@@ -288,15 +335,16 @@ export function SpatialCanvas({
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    const onMotionChange = () => {
-      if (reducedMotionMq.matches) {
+    const onMotionOrEcoChange = () => {
+      if (reducedMotionMq.matches || isEco()) {
         stopLoop();
         paintOnce(0);
       } else {
         startLoop();
       }
     };
-    reducedMotionMq.addEventListener("change", onMotionChange);
+    reducedMotionMq.addEventListener("change", onMotionOrEcoChange);
+    window.addEventListener("openweb:appearance-updated", onMotionOrEcoChange);
 
     const onContextLost = (event: Event) => {
       event.preventDefault();
@@ -308,27 +356,26 @@ export function SpatialCanvas({
     canvas.addEventListener("webglcontextlost", onContextLost);
 
     const unobserveTheme = observeThemeChanges((next) => {
-      palette = next;
-      if (withStudioEnv && !contextLost) {
-        const nextEnv = createStudioEnvironment(renderer, next);
-        scene.environment = nextEnv.target.texture;
-        envHandle?.dispose();
-        envHandle = nextEnv;
+      if (!visible || document.hidden || pausedRef.current) {
+        themeDirty = true;
+        pendingPalette = next;
+        return;
       }
-      controllerBox.current?.onThemeChange?.(next);
-      paintOnce(0);
+      applyThemeNow(next);
     });
 
     startLoop();
 
     return () => {
       disposed = true;
+      pauseHookRef.current = null;
       stopLoop();
       unobserveTheme();
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      reducedMotionMq.removeEventListener("change", onMotionChange);
+      reducedMotionMq.removeEventListener("change", onMotionOrEcoChange);
+      window.removeEventListener("openweb:appearance-updated", onMotionOrEcoChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       controllerBox.current?.dispose?.();
       envHandle?.dispose();

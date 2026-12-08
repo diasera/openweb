@@ -153,7 +153,11 @@ export function GaleriBrowser({
         <Masonry density={density} itemCount={filtered.length}>
           {filtered.map((m, index) => (
             <div key={m.id} {...listReveal(index)}>
-              <MediaCard media={m} showMeta={density === "comfortable"} />
+              <MediaCard
+                media={m}
+                showMeta={density === "comfortable"}
+                priority={index < 2}
+              />
             </div>
           ))}
         </Masonry>

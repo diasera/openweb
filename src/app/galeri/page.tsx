@@ -31,14 +31,19 @@ export default async function GaleriPage({
 }: {
   searchParams: Promise<{ page?: string; type?: string; category?: string }>;
 }) {
-  const [{ page: pageParam, type: typeParam, category: categoryParam }, settings] =
-    await Promise.all([searchParams, getSettings()]);
+  // Mulai query yang tidak bergantung searchParams sejak awal agar tidak menunggu berurutan.
+  const settingsPromise = getSettings();
+  const categoriesPromise = getApprovedMediaCategories();
+  const { page: pageParam, type: typeParam, category: categoryParam } =
+    await searchParams;
   const page = parsePageParam(pageParam);
   const mediaType =
     typeParam === "photo" || typeParam === "video" ? typeParam : undefined;
   const category = normalizeQueryFilter(categoryParam);
 
-  const [media, total, categories] = await Promise.all([
+  const [settings, categories, media, total] = await Promise.all([
+    settingsPromise,
+    categoriesPromise,
     getApprovedMedia({
       limit: PAGE_SIZE,
       offset: (page - 1) * PAGE_SIZE,
@@ -46,7 +51,6 @@ export default async function GaleriPage({
       category,
     }),
     getApprovedMediaCount({ type: mediaType, category }),
-    getApprovedMediaCategories(),
   ]);
   const totalPages = Math.ceil(total / PAGE_SIZE);
   if (page > totalPages && totalPages > 0) notFound();

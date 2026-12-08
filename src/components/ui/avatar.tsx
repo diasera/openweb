@@ -18,6 +18,7 @@ export function Avatar({
   size = 54,
   ring = false,
   reserveRingSpace = false,
+  priority = false,
   className,
   sizeClassName,
   initialsClassName,
@@ -27,6 +28,7 @@ export function Avatar({
   size?: number;
   ring?: boolean;
   reserveRingSpace?: boolean;
+  priority?: boolean;
   className?: string;
   sizeClassName?: string;
   initialsClassName?: string;
@@ -47,7 +49,15 @@ export function Avatar({
       }}
     >
       {src ? (
-        <Image src={src} alt={name} fill sizes={`${size}px`} className="object-cover" />
+        <Image
+          src={src}
+          alt={name}
+          fill
+          preload={priority}
+          fetchPriority={priority ? "high" : undefined}
+          sizes={`${size}px`}
+          className="object-cover"
+        />
       ) : (
         <div
           className={cn(

@@ -70,6 +70,7 @@ export function ArticleCover({
             alt={title}
             fill
             preload
+            fetchPriority="high"
             sizes="(max-width: 672px) 100vw, 672px"
             className="motion-parallax"
             style={{ objectFit }}

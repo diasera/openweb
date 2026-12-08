@@ -65,12 +65,16 @@ export function SpatialDeck3D<T>({
   const [rawActive, setRawActive] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [compactViewport, setCompactViewport] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
+  const stageRectRef = useRef<DOMRect | null>(null);
+  const camRafRef = useRef(0);
+  const camPendingRef = useRef({ rx: "0deg", ry: "0deg" });
+  const dragRafRef = useRef(0);
+  const dragPendingOffsetRef = useRef(0);
   const dragStateRef = useRef<{
     pointerId: number;
     startX: number;
@@ -122,27 +126,56 @@ export function SpatialDeck3D<T>({
     [count],
   );
 
-  // Paralaks kamera 4D super halus mengikuti posisi kursor di atas panggung (0 re-render React)
+  useEffect(() => {
+    const invalidate = () => {
+      stageRectRef.current = null;
+    };
+    window.addEventListener("resize", invalidate, { passive: true });
+    window.addEventListener("scroll", invalidate, { passive: true });
+    return () => {
+      cancelAnimationFrame(camRafRef.current);
+      cancelAnimationFrame(dragRafRef.current);
+      window.removeEventListener("resize", invalidate);
+      window.removeEventListener("scroll", invalidate);
+    };
+  }, []);
+
+  // Paralaks kamera 4D super halus mengikuti posisi kursor di atas panggung (rect ter-cache + 1 RAF, 0 re-render)
+  const onStagePointerEnter = useCallback(() => {
+    const stage = stageRef.current;
+    if (stage) stageRectRef.current = stage.getBoundingClientRect();
+  }, []);
+
   const onStagePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       if (eco || event.pointerType !== "mouse") return;
       const stage = stageRef.current;
-      const cam = cameraRef.current;
-      if (!stage || !cam) return;
-      const rect = stage.getBoundingClientRect();
+      if (!stage) return;
+      const rect = stageRectRef.current ?? (stageRectRef.current = stage.getBoundingClientRect());
       if (rect.width <= 0 || rect.height <= 0) return;
       const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-      const rx = (-ny * 2.6).toFixed(2);
-      const ry = (nx * 4.2).toFixed(2);
-      cam.style.setProperty("--deck-cam-rx", `${rx}deg`);
-      cam.style.setProperty("--deck-cam-ry", `${ry}deg`);
+      camPendingRef.current = {
+        rx: `${(-ny * 2.6).toFixed(2)}deg`,
+        ry: `${(nx * 4.2).toFixed(2)}deg`,
+      };
+      if (!camRafRef.current) {
+        camRafRef.current = requestAnimationFrame(() => {
+          camRafRef.current = 0;
+          const cam = cameraRef.current;
+          if (!cam) return;
+          cam.style.setProperty("--deck-cam-rx", camPendingRef.current.rx);
+          cam.style.setProperty("--deck-cam-ry", camPendingRef.current.ry);
+        });
+      }
     },
     [eco],
   );
 
   const resetCamera = useCallback(() => {
-    setHovered(false);
+    stageRectRef.current = null;
+    cancelAnimationFrame(camRafRef.current);
+    camRafRef.current = 0;
     const cam = cameraRef.current;
     if (!cam) return;
     cam.style.setProperty("--deck-cam-rx", "0deg");
@@ -205,7 +238,13 @@ export function SpatialDeck3D<T>({
       drag.lastTime = now;
 
       const spread = compactViewport ? 210 : 260;
-      setDragOffset(Math.max(-1.6, Math.min(1.6, -dx / spread)));
+      dragPendingOffsetRef.current = Math.max(-1.6, Math.min(1.6, -dx / spread));
+      if (!dragRafRef.current) {
+        dragRafRef.current = requestAnimationFrame(() => {
+          dragRafRef.current = 0;
+          setDragOffset(dragPendingOffsetRef.current);
+        });
+      }
     },
     [compactViewport, onStagePointerMove],
   );
@@ -218,6 +257,8 @@ export function SpatialDeck3D<T>({
       const dx = event.clientX - drag.startX;
       const velocity = drag.velocity;
       dragStateRef.current = null;
+      cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = 0;
       setDragging(false);
       setDragOffset(0);
 
@@ -298,7 +339,7 @@ export function SpatialDeck3D<T>({
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerEnter={() => setHovered(true)}
+        onPointerEnter={onStagePointerEnter}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         onPointerLeave={resetCamera}
@@ -319,19 +360,25 @@ export function SpatialDeck3D<T>({
             : null),
         }}
       >
-        {/* Pantulan kaustik prisma + bayangan levitasi lembut di bawah kartu mengambang aktif */}
+        {/* Pantulan kaustik prisma + bayangan levitasi lembut (radial-gradient murni, 0 blur GPU) */}
         {!eco && (
           <>
             {activeAccent && (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-72 -translate-x-1/2 -translate-y-1/2 rounded-[48%_52%_58%_42%/56%_44%_56%_44%] blur-3xl transition-colors duration-700 sm:h-52 sm:w-96"
-                style={{ backgroundColor: activeAccent }}
+                className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-88 -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-500 sm:h-64 sm:w-[28rem]"
+                style={{
+                  backgroundImage: `radial-gradient(closest-side, ${activeAccent} 0%, transparent 74%)`,
+                }}
               />
             )}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-2 left-1/2 h-8 w-56 -translate-x-1/2 rounded-full bg-slate-950/15 blur-xl transition-opacity duration-300 dark:bg-black/58 sm:w-72"
+              className="pointer-events-none absolute bottom-0 left-1/2 h-12 w-64 -translate-x-1/2 rounded-full opacity-90 sm:w-80"
+              style={{
+                backgroundImage:
+                  "radial-gradient(closest-side, rgb(15 23 42 / 0.16) 0%, transparent 72%)",
+              }}
             />
           </>
         )}
@@ -385,7 +432,7 @@ export function SpatialDeck3D<T>({
                   className={cn(
                     "relative",
                     !isActive && "pointer-events-none",
-                    isActive && !eco && !dragging && !hovered && "spatial-deck-float",
+                    isActive && !eco && !dragging && "spatial-deck-float",
                   )}
                   inert={!isActive}
                   style={{ transformStyle: eco ? "flat" : "preserve-3d" }}

@@ -63,6 +63,7 @@ export function MemberHero({
                 src={member.photo_url}
                 size={120}
                 ring={member.is_pengurus}
+                priority
                 className="glass rounded-full p-1"
               />
             </span>

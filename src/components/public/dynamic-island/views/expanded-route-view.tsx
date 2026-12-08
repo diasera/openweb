@@ -253,7 +253,7 @@ export function ExpandedRouteView({
           type="button"
           onClick={onNavigate}
           aria-label="Tutup panel cepat"
-          className={cn(iconButtonClass(), "size-10 shrink-0")}
+          className={iconButtonClass("shrink-0")}
         >
           <X className="size-4.5" aria-hidden="true" />
         </button>

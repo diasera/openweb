@@ -48,7 +48,7 @@ export function Hero({
     imageHeight,
     UPLOAD_LIMITS.mediaMaxDimension,
   );
-  const sizes = "(max-width: 1023px) min(calc(100vw - 2rem), 896px), 1152px";
+  const sizes = "(max-width: 1023px) calc(100vw - 2rem), 1152px";
   const imageRatio = dimensions ? dimensions.width / dimensions.height : null;
   const compactPanorama = Boolean(imageRatio && imageRatio >= 2.5);
   const ultraWidePanorama = Boolean(imageRatio && imageRatio >= 4);
@@ -116,7 +116,7 @@ export function Hero({
                 loading={priority ? "eager" : undefined}
                 decoding="async"
                 fetchPriority={priority ? "high" : undefined}
-                className="block h-auto w-full @min-[56rem]:max-h-[34rem] @min-[56rem]:object-cover"
+                className="block aspect-16/9 w-full object-cover @min-[56rem]:max-h-[34rem]"
               />
             ) : (
               <div
