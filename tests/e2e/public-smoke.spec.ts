@@ -124,17 +124,23 @@ test.describe("Keyboard & dialog interactions", () => {
   test("Liquid Glass chrome aktif tanpa CSS Backdrop Root di desktop & mobile", async ({
     page,
   }) => {
-    // 1. Desktop: Kapsul Atas memakai @onlymoein/liquidglass (.lg-glass) dengan lensa SDF aktif + latar GLSL
+    // 1. Desktop: Kapsul Atas memakai mesin Optical Crystal Liquid Glass v2 (bebas washout putih susu)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForFunction(() => {
-      const pane = document.querySelector<HTMLElement>("header[data-dynamic-island] .lg-glass");
-      return Boolean(pane && /url\(/.test(getComputedStyle(pane).backdropFilter));
+      const pane = document.querySelector<HTMLElement>(
+        'header[data-dynamic-island] .crystal-glass[data-optical-engine="crystal-v2"]',
+      );
+      return Boolean(pane && /blur\(/.test(getComputedStyle(pane).backdropFilter));
     });
 
+    // Latar desktop dimuat setelah hidrasi dan terpisah dari kaca navigasi.
+    await expect(page.locator("canvas[data-liquid-backdrop]")).toBeAttached();
     const desktopGlass = await page.evaluate(() => {
       const header = document.querySelector<HTMLElement>("header[data-dynamic-island]");
-      const pane = header?.querySelector<HTMLElement>(".crystal-glass.lg-glass");
+      const pane = header?.querySelector<HTMLElement>(
+        '.crystal-glass[data-optical-engine="crystal-v2"]',
+      );
       const wrapper = header?.parentElement;
       const paneStyle = pane ? getComputedStyle(pane) : null;
       const rimStyle = pane ? getComputedStyle(pane, "::before") : null;
@@ -143,38 +149,39 @@ test.describe("Keyboard & dialog interactions", () => {
       const heroLinks = document.querySelectorAll("[data-site-hero] a").length;
       return {
         backdropFilter: paneStyle?.backdropFilter ?? "none",
-        bgColor: paneStyle?.backgroundColor ?? "",
         rimBorderImage: rimStyle?.borderImageSource ?? "none",
         wrapperViewTransition: wrapperStyle?.viewTransitionName ?? "none",
         wrapperOpacity: wrapperStyle?.opacity ?? "0",
-        hasGlslBackdrop: Boolean(backdrop),
+        hasBackdropCanvas: Boolean(backdrop),
         heroLinks,
       };
     });
 
     expect(desktopGlass.backdropFilter).toMatch(/blur\(/);
-    expect(desktopGlass.backdropFilter).toMatch(/url\(/);
-    // Mode bening sejati: 0% cat putih susu di dalam .lg-glass (sRGB color-mix -> alpha 0)
-    expect(desktopGlass.bgColor).toMatch(/^(rgba\(0, 0, 0, 0\)|color\(srgb 0 0 0 \/ 0\))$/);
-    // Tepi Fresnel vektor murni (0 border-image bitmap bertitik hitam)
+    expect(desktopGlass.backdropFilter).toMatch(/saturate\(/);
+    // Bebas washout putih susu (contrast >= 1, bukan contrast(0.78))
+    expect(desktopGlass.backdropFilter).not.toMatch(/contrast\(0\./);
+    // Tepi Fresnel vektor murni (0 border-image bitmap)
     expect(desktopGlass.rimBorderImage).toBe("none");
     expect(desktopGlass.wrapperViewTransition).toBe("none");
     expect(desktopGlass.wrapperOpacity).toBe("1");
-    expect(desktopGlass.hasGlslBackdrop).toBe(true);
+    expect(desktopGlass.hasBackdropCanvas).toBe(true);
     // Foto Hero bebas tombol overlay yang menutupi gambar utama
     expect(desktopGlass.heroLinks).toBe(0);
 
-    // 2. Mobile: Split Capsule Tab Bar & + Orb memakai @onlymoein/liquidglass tanpa Backdrop Root
+    // 2. Mobile: Split Capsule Tab Bar & + Orb memakai Optical Crystal v2 tanpa Backdrop Root
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => {
-      const pane = document.querySelector<HTMLElement>('nav[aria-label="Navigasi utama"] .floating-tabbar .lg-glass');
-      return Boolean(pane && /url\(/.test(getComputedStyle(pane).backdropFilter));
+      const pane = document.querySelector<HTMLElement>(
+        'nav[aria-label="Navigasi utama"] .floating-tabbar .crystal-glass',
+      );
+      return Boolean(pane && /blur\(/.test(getComputedStyle(pane).backdropFilter));
     });
 
     const mobileGlass = await page.evaluate(() => {
       const nav = document.querySelector<HTMLElement>('nav[aria-label="Navigasi utama"]');
-      const barPane = nav?.querySelector<HTMLElement>(".floating-tabbar .lg-glass");
-      const fabPane = nav?.querySelector<HTMLElement>("[data-tab-fab] .lg-glass");
+      const barPane = nav?.querySelector<HTMLElement>(".floating-tabbar .crystal-glass");
+      const fabPane = nav?.querySelector<HTMLElement>("[data-tab-fab] .crystal-glass");
       const navStyle = nav ? getComputedStyle(nav) : null;
       const barStyle = barPane ? getComputedStyle(barPane) : null;
       const fabStyle = fabPane ? getComputedStyle(fabPane) : null;
@@ -195,12 +202,12 @@ test.describe("Keyboard & dialog interactions", () => {
     expect(mobileGlass.navViewTransition).toBe("none");
     expect(mobileGlass.navOpacity).toBe("1");
     expect(mobileGlass.barBackdropFilter).toMatch(/blur\(/);
-    expect(mobileGlass.barBackdropFilter).toMatch(/url\(/);
+    expect(mobileGlass.barBackdropFilter).toMatch(/saturate\(/);
     expect(mobileGlass.fabBackdropFilter).toMatch(/blur\(/);
     expect(mobileGlass.barWidth).toBeGreaterThanOrEqual(200);
-    expect(mobileGlass.barHeight).toBeGreaterThanOrEqual(44);
-    expect(mobileGlass.fabWidth).toBeGreaterThanOrEqual(44);
-    expect(mobileGlass.fabHeight).toBeGreaterThanOrEqual(44);
+    expect(mobileGlass.barHeight).toBe(56);
+    expect(mobileGlass.fabWidth).toBe(56);
+    expect(mobileGlass.fabHeight).toBe(56);
   });
 
   test("Kapsul Atas di mobile tidak pernah kosong atau hilang ikon saat pindah menu cepat", async ({
@@ -292,10 +299,12 @@ test.describe("Interaksi gerak & gestur Liquid Glass", () => {
 
     // 1a. Desktop: tombol kaca biasa ("Lihat semua") & hitung mundur EventCard mendukung cubit/geser elastis
     const seeAllBtn = page.getByRole("link", { name: /Lihat semua/i }).first();
-    await seeAllBtn.scrollIntoViewIfNeeded();
+    await seeAllBtn.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // Tunggu posisi stabil dan pastikan kursor benar-benar mengenai tautan
+    // setelah animasi bagian yang mengikuti posisi gulir.
+    await seeAllBtn.hover();
     const sb = await seeAllBtn.boundingBox();
     expect(sb).not.toBeNull();
-    await page.mouse.move(sb!.x + sb!.width / 2, sb!.y + sb!.height / 2);
     await page.mouse.down();
     await page.mouse.move(sb!.x + sb!.width / 2 + 24, sb!.y + sb!.height / 2 + 10, { steps: 6 });
     await expect(seeAllBtn).toHaveAttribute("data-pinching", "true");
@@ -332,6 +341,19 @@ test.describe("Interaksi gerak & gestur Liquid Glass", () => {
     await page.mouse.up();
     await page.waitForURL(/\/blog/, { timeout: 8000 });
     await expect(page.getByRole("heading", { name: "Blog" })).toBeVisible();
+
+    // Lebar teks dapat berakhir pada pecahan piksel meski animasi sudah selesai.
+    await expect.poll(() => desktopTab2.evaluate((tab) => {
+      const pill = tab.closest("nav")?.querySelector(".liquid-pill-thumb")?.getBoundingClientRect();
+      if (!pill) return Infinity;
+      const target = tab.getBoundingClientRect();
+      return Math.max(
+        Math.abs(pill.left - target.left),
+        Math.abs(pill.top - target.top),
+        Math.abs(pill.width - target.width),
+        Math.abs(pill.height - target.height),
+      );
+    })).toBeLessThan(0.01);
 
     // Kembali ke Beranda dalam viewport mobile agar Tab Bar terukur sejak awal render
     await page.setViewportSize({ width: 390, height: 844 });
@@ -493,6 +515,147 @@ test.describe("WCAG 2.2 AA accessibility audit (Light & Dark)", () => {
       });
     }
   }
+});
+
+test.describe("Filter galeri pada layar sentuh", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "no-preference",
+  });
+
+  test("pencarian dan bentuk bertahan setelah muat ulang dan kembali", async ({ page }) => {
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const search = page.getByRole("searchbox");
+    const cards = page.locator('main a[href^="/pin/"]');
+    const slide = page.getByRole("button", { name: "Slide", exact: true });
+    await search.fill("Lokakarya");
+    await slide.tap();
+    await expect(page).toHaveURL((url) =>
+      url.searchParams.get("q") === "Lokakarya" &&
+      url.searchParams.get("aspect") === "carousel",
+    );
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toHaveAttribute("href", "/pin/g4");
+    await page.reload();
+    await expect(search).toHaveValue("Lokakarya");
+    await expect(slide).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Hapus pencarian" }).tap();
+    await expect(cards).toHaveCount(2);
+    await page.goBack();
+    await expect(search).toHaveValue("Lokakarya");
+    await expect(cards).toHaveCount(1);
+    await page.getByRole("button", { name: "Atur ulang filter" }).tap();
+    await expect(page).toHaveURL(/\/galeri$/);
+    await expect(search).toHaveValue("");
+    await expect(cards).toHaveCount(9);
+  });
+
+  test("ketukan kategori membawa kata kunci terbaru dan dapat dibatalkan", async ({ page }) => {
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const search = page.getByRole("searchbox");
+    const category = page.getByRole("link", { name: "Kegiatan", exact: true });
+    await search.fill("Pertemuan");
+    await category.tap();
+    await expect(page).toHaveURL((url) =>
+      url.searchParams.get("q") === "Pertemuan" &&
+      url.searchParams.get("category") === "Kegiatan",
+    );
+    const cards = page.locator('main a[href^="/pin/"]');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toHaveAttribute("href", "/pin/g1");
+    await category.tap();
+    await expect(page).toHaveURL(/\/galeri\?q=Pertemuan$/);
+    await search.fill("Lokakarya");
+    await page.goBack();
+    await expect(search).toHaveValue("Pertemuan");
+    await expect(page).toHaveURL(/category=Kegiatan/);
+    await expect(cards.first()).toHaveAttribute("href", "/pin/g1");
+  });
+});
+
+test.describe("Grafis adaptif", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+
+  test("mode hemat melewati WebGL dan menjaga navigasi galeri serta kartu QR", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("openweb.spatialMode", "eco");
+      HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+        apply(fn, canvas, args) {
+          if (args[0] === "webgl2") sessionStorage.setItem("webgl-attempt", "1");
+          return Reflect.apply(fn, canvas, args);
+        },
+      });
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("html")).toHaveAttribute("data-render-quality", "lite");
+    await expect(page.locator("canvas[data-liquid-backdrop], [data-site-hero] canvas")).toHaveCount(0);
+
+    await page.goto("/galeri?view=3d", { waitUntil: "networkidle" });
+    const stage = page.getByRole("region", { name: "Galeri Spasial 3D" });
+    await expect(stage.locator("canvas")).toHaveCount(0);
+    await expect(stage.getByText(/01 \//)).toBeVisible();
+    await stage.press("ArrowRight");
+    await expect(stage.getByText(/02 \//)).toBeVisible();
+    const pin = stage.getByRole("link", { name: "Buka Pin", exact: true });
+    await expect(pin).toHaveAttribute("href", "/pin/g2");
+    await stage.getByRole("button", { name: "Kartu sebelumnya" }).click();
+    await expect(pin).toHaveAttribute("href", "/pin/g1");
+
+    await page.goto("/anggota", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Buku Angkatan" }).click();
+    await page.getByRole("button", { name: /Kartu ID/i }).first().click();
+    const card = page.locator("dialog[open]").last();
+    await card.getByRole("button", { name: "Tampilkan QR" }).click();
+    await expect(card.getByRole("img", { name: /Kode QR profil/ })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Reset sudut kartu 3D" })).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem("webgl-attempt"))).toBeNull();
+  });
+
+  test("penolakan konteks grafis tidak memicu percobaan ulang atau mengubah preferensi", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+        apply(fn, canvas, args) {
+          if (args[0] !== "webgl2") return Reflect.apply(fn, canvas, args);
+          const attempts = Number(sessionStorage.getItem("attempts")) + 1;
+          sessionStorage.setItem("attempts", String(attempts));
+          return null;
+        },
+      });
+    });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator("html")).toHaveAttribute("data-render-quality", "lite");
+    await expect(page.locator("[data-site-hero]")).toBeVisible();
+    await expect(page.locator("[data-site-hero] canvas, canvas[data-liquid-backdrop]")).toHaveCount(0);
+    await expect(page.locator("header[data-dynamic-island] .crystal-glass").first())
+      .toHaveCSS("backdrop-filter", "none");
+    expect(await page.evaluate(() => sessionStorage.getItem("attempts"))).toBe("1");
+    expect(await page.evaluate(() => localStorage.getItem("openweb.spatialMode"))).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test("kehilangan konteks saat melihat galeri mempertahankan kartu aktif", async ({ page }) => {
+    await page.goto("/galeri?view=3d", { waitUntil: "networkidle" });
+    const stage = page.getByRole("region", { name: "Galeri Spasial 3D" });
+    await stage.press("ArrowRight");
+    const pin = stage.getByRole("link", { name: "Buka Pin", exact: true });
+    await expect(pin).toHaveAttribute("href", "/pin/g2");
+    const canvas = stage.locator("canvas");
+    await expect(canvas).toHaveCSS("opacity", "1");
+    await canvas.dispatchEvent("webglcontextlost", { cancelable: true });
+    await expect(page.locator("html")).toHaveAttribute("data-render-quality", "lite");
+    await expect(canvas).toHaveCount(0);
+    await expect(stage.getByRole("link", { name: /Buka Makan bersama/ }))
+      .toHaveAttribute("href", "/pin/g2");
+    await stage.press("ArrowLeft");
+    await expect(pin).toHaveAttribute("href", "/pin/g1");
+  });
 });
 
 test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal)", () => {

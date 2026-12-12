@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef } from "react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import * as m from "motion/react-m";
@@ -12,7 +12,6 @@ import { SiteLogo } from "@/components/public/site-logo";
 import { destinationIcon } from "@/components/public/destination-icons";
 import {
   MotionLink,
-  SPRING_LIQUID_PILL,
   useAppMotion,
   useLiquidJelly,
   useLiquidScrub,
@@ -20,6 +19,7 @@ import {
 import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
 import { eventClockIntervalMs, eventPhase } from "@/lib/agenda/status";
 import { useNow } from "@/lib/hooks/use-now";
+import { useViewportMode } from "@/lib/hooks/use-viewport-mode";
 import { APP_TAB_ROUTES, getActiveAppTabIndex } from "@/lib/navigation/app-routes";
 import type {
   IslandAnnouncement,
@@ -83,7 +83,6 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
   const activeIndex = getActiveAppTabIndex(pathname);
   const railRef = useRef<HTMLDivElement>(null);
   const createBtnRef = useRef<HTMLDivElement>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const createJelly = useLiquidJelly(createBtnRef, {
     axis: "both",
@@ -125,7 +124,6 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
     >
       <m.div
         ref={railRef}
-        onMouseLeave={() => setHoveredIndex(null)}
         data-scrubbing={scrub.dragging || undefined}
         data-lifted={scrub.lifted || undefined}
         {...scrub.handlers}
@@ -166,7 +164,6 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
             const Icon = tab.icon;
             const active = activeIndex === index;
             const highlighted = !scrub.lifted && scrub.previewIndex === index;
-            const hovered = hoveredIndex === index && !active && !scrub.dragging;
             const label = tab.id === "profile" ? profileLabel : tab.label;
             return (
               <MotionLink
@@ -175,29 +172,17 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
                 draggable={false}
                 data-desktop-tab={index}
                 aria-current={active ? "page" : undefined}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onFocus={() => setHoveredIndex(index)}
-                onBlur={() => setHoveredIndex(null)}
                 className={cn(
-                  "motion-pressable relative z-10 inline-flex h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                  "motion-pressable group relative z-10 inline-flex h-9 touch-pan-y select-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-[var(--motion-fast)] ease-out",
                   highlighted
                     ? "text-foreground"
-                    : "text-muted hover:text-foreground",
+                    : "text-muted hover:bg-foreground/[0.06] hover:text-foreground dark:hover:bg-white/[0.08]",
                 )}
               >
-                {hovered && (
-                  <m.span
-                    layoutId="desktop-nav-hover"
-                    aria-hidden="true"
-                    transition={SPRING_LIQUID_PILL}
-                    className="pointer-events-none absolute inset-0 z-0 rounded-full bg-foreground/[0.06] ring-1 ring-inset ring-white/40 dark:bg-white/[0.08] dark:ring-white/15"
-                  />
-                )}
                 <Icon
                   className={cn(
-                    "relative z-10 size-4 transition-transform duration-200",
+                    "relative z-10 size-4 transition-transform duration-200 group-hover:scale-110",
                     highlighted ? "text-primary-readable" : "opacity-80",
-                    hovered && "scale-110",
                   )}
                   aria-hidden="true"
                 />
@@ -313,6 +298,7 @@ export function RouteView({
   onExpand: (options?: IslandExpandOptions) => void;
 }) {
   const { goBack } = useAppMotion();
+  const isDesktop = useViewportMode() === "desktop";
   const { unread: hasUnreadAnnouncement } = useUnreadAnnouncement(announcement);
   const handleExpandChip = useCallback(() => onExpand(), [onExpand]);
 
@@ -376,7 +362,7 @@ export function RouteView({
           <span className="hidden xl:inline-flex">{renderLiveChip()}</span>
         </div>
 
-        <DesktopNavRail profileLabel={profileLabel} />
+        {isDesktop && <DesktopNavRail profileLabel={profileLabel} />}
 
         <span className="lg:hidden">{renderLiveChip()}</span>
 
@@ -413,7 +399,7 @@ export function RouteView({
           </ExpandTrigger>
         </div>
 
-        {!hasActions && <DesktopNavRail profileLabel={profileLabel} />}
+        {isDesktop && !hasActions && <DesktopNavRail profileLabel={profileLabel} />}
 
         <div className="flex min-w-9 shrink-0 items-center justify-end gap-1">
           {hasActions ? (
@@ -449,7 +435,7 @@ export function RouteView({
         <span className="lg:hidden">{renderLiveChip()}</span>
       </div>
 
-      <DesktopNavRail profileLabel={profileLabel} />
+      {isDesktop && <DesktopNavRail profileLabel={profileLabel} />}
 
       {renderUtilityButtons(config.right)}
     </div>

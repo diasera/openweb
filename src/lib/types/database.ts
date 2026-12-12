@@ -312,6 +312,14 @@ export type AlbumRow = {
 /** Kolom media yang boleh dibaca anon (sinkron dengan grant di schema.sql). */
 export type PublicMediaColumns = Omit<MediaRow, "ip_address" | "reviewed_by" | "reviewed_at">;
 
+export type GalleryMediaPage = {
+  items: (PublicMediaColumns & { slide_count: number })[];
+  total: number;
+  photoTotal: number;
+  videoTotal: number;
+  hasAnyVideos: boolean;
+};
+
 export type AlbumSummaryRow = {
   id: string;
   slug: string;
@@ -432,6 +440,18 @@ export interface Database {
       media_on_this_day: {
         Args: { p_time_zone: string; p_limit?: number };
         Returns: PublicMediaColumns[];
+      };
+      gallery_media_page: {
+        Args: {
+          p_limit: number;
+          p_offset: number;
+          p_album_id?: string;
+          p_type?: MediaType;
+          p_category?: string;
+          p_query?: string;
+          p_aspect: string;
+        };
+        Returns: GalleryMediaPage;
       };
       album_summaries: {
         Args: Record<PropertyKey, never>;

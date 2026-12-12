@@ -54,6 +54,7 @@ import {
 } from "@/lib/audio/audio-reactor";
 import {
   computeAdaptiveDpr,
+  createScrollFrameBudget,
   computeGalleryArcTransform,
   normalizeAnglePi,
   stepAngularInertia,
@@ -356,6 +357,24 @@ describe("Gestur Liquid Glass, fisika pegas & penjaga hidrasi", () => {
     // Kontainer raksasa otomatis dilewati kecuali diberi data-liquid-jelly eksplisit
     expect(resolveGlobalJellyProfile({ width: 800, height: 420, isExplicit: false })).toBeNull();
     expect(resolveGlobalJellyProfile({ width: 800, height: 420, isExplicit: true })).not.toBeNull();
+  });
+
+  it("mengurangi efek hanya untuk gulir yang tersendat berulang", () => {
+    const overBudget = createScrollFrameBudget();
+    for (const ms of [95, ...Array(11).fill(1000 / 30)]) {
+      expect(overBudget(ms)).toBe(false);
+    }
+    for (let i = 0; i < 11; i++) expect(overBudget(i % 2 ? 45 : 16)).toBe(false);
+    expect(overBudget(45)).toBe(true);
+  });
+
+  it("tidak menggabungkan pengukuran yang terpisah oleh jeda atau tab tersembunyi", () => {
+    for (const gap of [0, 900]) {
+      const overBudget = createScrollFrameBudget();
+      for (let i = 0; i < 8; i++) expect(overBudget(58)).toBe(false);
+      expect(overBudget(gap)).toBe(false);
+      for (let i = 0; i < 8; i++) expect(overBudget(58)).toBe(false);
+    }
   });
 
   it("mengkalibrasi batas DPR adaptif, inersia rotasi 3D, pembungkusan sudut, & lengkung Galeri Spasial 3D", () => {

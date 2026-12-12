@@ -11,7 +11,7 @@ import {
 } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { triggerHaptic } from "@/components/motion";
-import { useAppearancePrefs } from "@/lib/appearance";
+import { useGraphics } from "@/components/3d/graphics-provider";
 import { cn } from "@/lib/utils/cn";
 import {
   computeSpatialDeckSlot,
@@ -60,7 +60,7 @@ export function SpatialDeck3D<T>({
   footerAction?: ReactNode;
   className?: string;
 }) {
-  const { spatialMode } = useAppearancePrefs();
+  const { lite } = useGraphics();
   const count = items.length;
   const [rawActive, setRawActive] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
@@ -86,7 +86,7 @@ export function SpatialDeck3D<T>({
   } | null>(null);
 
   const activeIndex = count > 0 ? wrapDeckIndex(rawActive, count) : 0;
-  const eco = spatialMode === "eco" || reducedMotion;
+  const eco = lite || reducedMotion;
 
   useEffect(() => {
     const narrowMq = window.matchMedia("(max-width: 639px)");

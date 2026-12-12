@@ -10,6 +10,7 @@ Dengan berpartisipasi, kamu setuju mengikuti [Kode Etik](./CODE_OF_CONDUCT.md).
 ## Daftar isi
 
 - [Cara berkontribusi](#cara-berkontribusi)
+- [Uji tampilan di perangkat sendiri](#uji-tampilan-di-perangkat-sendiri)
 - [Menyiapkan lingkungan](#menyiapkan-lingkungan)
 - [Aturan pengembangan](#aturan-pengembangan)
 - [Alur kerja pull request](#alur-kerja-pull-request)
@@ -28,6 +29,26 @@ Dengan berpartisipasi, kamu setuju mengikuti [Kode Etik](./CODE_OF_CONDUCT.md).
 
 Untuk perubahan besar, diskusikan dulu lewat issue agar arah implementasinya
 disepakati sebelum kamu menghabiskan waktu menulis kode.
+
+## Uji tampilan di perangkat sendiri
+
+Kamu bisa ikut menguji lewat [demo publik](https://mbsc.my.id). Untuk memeriksa
+perubahan yang belum dirilis, gunakan versi lokal dalam mode demo dengan
+`npm run build` lalu `npm run start`.
+
+1. Catat pilihan **Tampilan Spasial** di **Profil**. Buka beranda, lalu langsung
+   gulir ke bagian **Sorotan galeri** dan kembali ke atas. Perhatikan apakah
+   halaman lambat muncul, gulir tersendat, atau tombol lambat merespons.
+2. Di **Galeri**, coba tampilan spasial, pindah satu kartu dan pilih **Buka Pin**.
+   Di **Anggota**, pilih **Buku Angkatan**, buka kartu ID lalu pilih **Tampilkan QR**.
+3. Bandingkan dengan **Tampilan Spasial** dimatikan. Muat ulang sebelum setiap
+   percobaan. Dalam mode hemat, pratinjau kartu, navigasi dan kode QR tetap
+   tersedia tanpa WebGL. Setelah selesai, kembalikan pilihan awal.
+
+Jika ada masalah, [kirim laporan](https://github.com/diasera/openweb/issues/new?template=bug_report.yml)
+dengan model perangkat, versi peramban, halaman, mode tampilan, dan langkah
+yang memicu masalah. Bedakan kunjungan pertama dari kunjungan berikutnya.
+Samarkan data pribadi dan kode QR sebelum membagikan rekaman.
 
 ## Menyiapkan lingkungan
 
@@ -83,12 +104,14 @@ Indonesia**.
 
    ```bash
    npm run lint
-   npm run typecheck
    npm run check:member-slugs
    npm run check:media-formats
    npm run check:share-target
    npm run check:schema
+   npm run test:unit
    npm run build
+   npm run typecheck
+   npm run audit:prod
    ```
 
 4. Perbarui dokumentasi (README/CHANGELOG) bila perilaku atau konfigurasi
@@ -97,8 +120,9 @@ Indonesia**.
 5. Buka pull request dan isi template-nya. Sertakan tangkapan layar untuk
    perubahan UI (terang **dan** gelap, mobile **dan** desktop bila relevan).
 
-CI menjalankan pemeriksaan yang sama pada setiap pull request; PR baru digabung
-setelah semuanya hijau dan sudah ditinjau.
+CI menjalankan pemeriksaan yang sama pada setiap pull request. PR baru digabung
+setelah semuanya hijau dan sudah ditinjau. Untuk menguji interaksi halaman
+publik, jalankan `npm run test:e2e` terpisah setelah build dalam mode demo.
 
 ## Pesan commit
 

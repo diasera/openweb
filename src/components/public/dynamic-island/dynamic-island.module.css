@@ -35,7 +35,7 @@
     border-radius 420ms var(--island-morph-curve);
 }
 
-/* Permukaan kaca optik @onlymoein/liquidglass mengisi penuh kapsul Kapsul Atas. */
+/* Permukaan kaca kristal optik v2 mengisi penuh kapsul Kapsul Atas. */
 .glassPane {
   width: 100%;
   height: 100%;
@@ -85,14 +85,12 @@
   position: fixed;
   inset: 0;
   z-index: 42;
-  background: rgb(10 14 24 / 0.2);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgb(10 14 24 / 0.28);
   animation: backdrop-fade-in 180ms ease-out both;
 }
 
 :global(.dark) .backdrop {
-  background: rgb(0 0 0 / 0.44);
+  background: rgb(0 0 0 / 0.52);
 }
 
 @keyframes backdrop-fade-in {
@@ -148,7 +146,6 @@
     inset 0 1px 0 rgb(255 255 255 / 0.78),
     0 3px 10px -4px rgb(15 23 42 / 0.12);
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 :global(.dark) .route :global(.glass-button),

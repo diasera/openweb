@@ -1463,6 +1463,67 @@ as $$
   limit least(greatest(coalesce(p_limit, 12), 1), 30);
 $$;
 
+-- Satu snapshot untuk daftar, hitungan per jenis, dan ketersediaan video.
+-- Hanya kunci pengurutan yang ditampung untuk seluruh hasil. Detail serta
+-- jumlah slide baru dibaca untuk pin di halaman yang diminta.
+create or replace function public.gallery_media_page(
+  p_limit integer default 24,
+  p_offset integer default 0,
+  p_album_id uuid default null,
+  p_type public.media_type default null,
+  p_category text default null,
+  p_query text default null,
+  p_aspect text default 'all'
+)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with matched as (
+    select m.id, m.type, m.is_pinned, m.created_at
+    from public.media m
+    where m.status = 'approved'
+      and (p_album_id is null or m.album_id = p_album_id)
+      and (p_type is null or m.type = p_type)
+      and (p_category is null or lower(m.category) = lower(p_category))
+      and (nullif(btrim(p_query), '') is null or strpos(lower(
+        coalesce(m.title, '') || ' ' || coalesce(m.caption, '') || ' ' ||
+        coalesce(m.category, '') || ' ' || coalesce(m.uploader_name, '')
+      ), lower(btrim(p_query))) > 0)
+      and case p_aspect
+        when 'all' then true
+        when 'carousel' then exists (
+          select 1 from public.media_slides s where s.media_id = m.id
+        )
+        when 'portrait' then m.width > 0 and m.height > m.width * 1.06
+        when 'landscape' then m.height > 0 and m.width > m.height * 1.06
+        else false
+      end
+  ), page_keys as (
+    select id from matched
+    order by is_pinned desc, created_at desc, id desc
+    limit least(greatest(coalesce(p_limit, 24), 1), 60)
+    offset greatest(coalesce(p_offset, 0), 0)
+  ), cards as (
+    select m.id, m.type, m.title, m.category, m.url, m.mime_type,
+      m.caption, m.uploader_name, m.status, m.is_pinned, m.allow_comments,
+      m.source, m.width, m.height, m.created_at, m.album_id,
+      1 + (select count(*) from public.media_slides s where s.media_id = m.id) as slide_count
+    from page_keys k join public.media m on m.id = k.id
+  )
+  select jsonb_build_object(
+    'items', coalesce((select jsonb_agg(c order by c.is_pinned desc, c.created_at desc, c.id desc)
+                       from cards c), '[]'::jsonb),
+    'total', count(*),
+    'photoTotal', count(*) filter (where type = 'photo'),
+    'videoTotal', count(*) filter (where type = 'video'),
+    'hasAnyVideos', exists (select 1 from public.media where status = 'approved' and type = 'video')
+  )
+  from matched;
+$$;
+
 -- Kartu album publik: jumlah media approved + sampul dari media terbaru.
 drop function if exists public.album_summaries();
 create or replace function public.album_summaries()
@@ -1569,10 +1630,13 @@ $$;
 
 revoke all on function public.search_site(text, integer) from public;
 revoke all on function public.media_on_this_day(text, integer) from public;
+revoke all on function public.gallery_media_page(integer, integer, uuid, public.media_type, text, text, text) from public;
 revoke all on function public.album_summaries() from public;
 grant execute on function public.search_site(text, integer)
   to anon, authenticated, service_role;
 grant execute on function public.media_on_this_day(text, integer)
+  to anon, authenticated, service_role;
+grant execute on function public.gallery_media_page(integer, integer, uuid, public.media_type, text, text, text)
   to anon, authenticated, service_role;
 grant execute on function public.album_summaries()
   to anon, authenticated, service_role;

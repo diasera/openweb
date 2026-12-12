@@ -95,7 +95,8 @@ export function normalizeQueryFilter(
   value: string | undefined,
   maxLength = 60,
 ): string | undefined {
-  const trimmed = value?.replace(/\s+/g, " ").trim();
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.replace(/\s+/g, " ").trim();
   if (!trimmed || trimmed.length > maxLength) return undefined;
   return trimmed;
 }

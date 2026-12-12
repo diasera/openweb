@@ -31,6 +31,7 @@ export interface StudioEnvironmentHandle {
 export function createStudioEnvironment(
   renderer: WebGLRenderer,
   palette: ThemePalette3D,
+  size = 256,
 ): StudioEnvironmentHandle {
   const colors = paletteToThreeColors(palette);
   const envScene = new Scene();
@@ -115,8 +116,7 @@ export function createStudioEnvironment(
   );
 
   const pmrem = new PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const target = pmrem.fromScene(envScene, 0.035);
+  const target = pmrem.fromScene(envScene, 0.035, 0.1, 100, { size });
 
   shellGeo.dispose();
   shellMat.dispose();

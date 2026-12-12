@@ -15,10 +15,12 @@ function formatUploader(raw: string | null | undefined): string {
 }
 
 /**
- * Kartu media untuk masonry dengan anatomi pin galeri masonry: tinggi mengikuti
- * rasio asli, radius 16px, tint tipis, tilt 3D + pantulan cahaya mengikuti
- * kursor. Pin tanpa judul/caption tidak lagi menampilkan teks "Tanpa judul"
- * berulang agar galeri terasa terkurasi dan bersih.
+ * Kartu media fotografi-utama untuk Masonry (Beranda, Galeri, Album, Tersimpan):
+ * - Foto tampil murni dari tepi ke tepi tanpa gradasi teks gelap permanen yang
+ *   menutupi wajah; keterangan muncul tenang saat hover desktop atau di bawah
+ *   kartu ketika `showMeta` aktif.
+ * - Bebas tumpukan `preserve-3d` / `translateZ` berlapis agar scroll 24+ pin
+ *   tetap terkunci 60–120fps di browser HP.
  */
 export function MediaCard({
   media,
@@ -29,7 +31,7 @@ export function MediaCard({
 }: {
   media: MediaWithSlideCount;
   showMeta?: boolean;
-  /** Rentang rasio harmonis untuk pratinjau Sorotan Beranda agar 3 kolom seimbang. */
+  /** Rentang rasio harmonis untuk pratinjau Sorotan Beranda agar kolom seimbang. */
   balancedAspect?: boolean;
   enableMorph?: boolean;
   priority?: boolean;
@@ -41,10 +43,9 @@ export function MediaCard({
     MEDIA_ASPECT_LIMITS.card,
   );
   const ratio = balancedAspect
-    ? Math.max(0.85, Math.min(1.35, rawRatio))
+    ? Math.max(0.82, Math.min(1.38, rawRatio))
     : rawRatio;
   const label = media.title?.trim() || media.caption?.trim() || null;
-  const overlayCaption = !showMeta ? media.caption?.trim() || null : null;
   const uploader = formatUploader(media.uploader_name);
 
   return (
@@ -52,42 +53,31 @@ export function MediaCard({
       <SharedMorph name={`pin-${media.id}`} enabled={enableMorph}>
         <div
           data-depth-tilt
-          className="spatial-3d spatial-3d-slab relative rounded-pin"
+          className="motion-card bg-surface-2 relative overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 shadow-[0_6px_22px_-12px_rgb(15_23_42/0.22)] dark:ring-white/12 dark:shadow-[0_12px_28px_-14px_rgb(0_0_0/0.62)]"
           style={{ aspectRatio: ratio }}
         >
-          <div className="spatial-layer-back bg-surface-2 absolute inset-0 overflow-hidden rounded-pin ring-1 ring-inset ring-black/8 dark:ring-white/12">
-            <MediaPreview
-              media={media}
-              alt={label ?? `Media oleh ${uploader}`}
-              sizes="(max-width: 767px) 50vw, (max-width: 1023px) 288px, 280px"
-              seed={media.id}
-              priority={priority}
-              className="motion-media-image"
-            />
-            <span className="media-tint" aria-hidden="true" />
-          </div>
+          <MediaPreview
+            media={media}
+            alt={label ?? `Media oleh ${uploader}`}
+            sizes="(max-width: 767px) 50vw, (max-width: 1023px) 288px, 280px"
+            seed={media.id}
+            priority={priority}
+            className="motion-media-image"
+          />
+          <span className="media-tint" aria-hidden="true" />
+          <MediaBadges type={media.type} slideCount={media.slide_count} />
 
-          <div className="spatial-layer-mid pointer-events-none absolute inset-0">
-            <MediaBadges type={media.type} slideCount={media.slide_count} />
-          </div>
-
-          {overlayCaption ? (
-            <div className="spatial-layer-mid pointer-events-none absolute inset-x-0 bottom-0 rounded-b-pin bg-linear-to-t from-black/74 via-black/18 to-transparent p-2.5 pt-6">
-              <p className="line-clamp-2 text-caption1 font-medium text-white">
-                {overlayCaption}
+          {!showMeta && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-2 rounded-b-pin bg-linear-to-t from-black/72 via-black/18 to-transparent px-3 pb-2.5 pt-8 opacity-0 transition-[opacity,transform] duration-250 group-hover:translate-y-0 group-hover:opacity-100 lg:block">
+              {label && (
+                <p className="line-clamp-1 text-caption1 font-semibold text-white">
+                  {label}
+                </p>
+              )}
+              <p className="truncate text-[11px] tabular-nums text-white/80">
+                {uploader} · <RelativeTime iso={media.created_at} />
               </p>
             </div>
-          ) : (
-            !showMeta && (
-              <div className="spatial-layer-mid pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-2 rounded-b-pin bg-linear-to-t from-black/72 via-black/20 to-transparent p-2.5 pt-6 opacity-0 transition-[opacity,transform] duration-250 group-hover:translate-y-0 group-hover:opacity-100 lg:block">
-                <p className="truncate text-caption2 font-semibold text-white/95">
-                  {uploader}
-                </p>
-                <p className="text-[11px] tabular-nums text-white/75">
-                  <RelativeTime iso={media.created_at} />
-                </p>
-              </div>
-            )
           )}
         </div>
       </SharedMorph>

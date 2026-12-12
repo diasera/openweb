@@ -151,7 +151,7 @@ Repository ini mengikuti **Pola Sarang Laba-Laba** — satu pusat logika melayan
 
 ## 🧪 Skrip & pemeriksaan kualitas
 
-Seluruh skrip di bawah ini dijalankan otomatis oleh [GitHub Actions CI](./.github/workflows/ci.yml) pada setiap push dan pull request:
+[CI](./.github/workflows/ci.yml) menjalankan lint, empat pemeriksaan `check:*`, tes unit, build, pemeriksaan tipe, dan audit dependensi produksi pada setiap push ke `main` dan setiap pull request. Perintah `dev`, `start`, dan `test:e2e` dijalankan terpisah.
 
 | Perintah | Kegunaan |
 | :--- | :--- |
@@ -172,7 +172,9 @@ Seluruh skrip di bawah ini dijalankan otomatis oleh [GitHub Actions CI](./.githu
 
 ## 🤝 Berkontribusi & Dukung Proyek
 
-Kontribusi dalam bentuk laporan bug, usulan fitur, perbaikan dokumentasi, pull request, maupun dukungan sponsor sangat terbuka!
+**Punya waktu lima menit?** Buka beranda di ponsel dan gulir ke **Sorotan galeri**. Matikan **Tampilan Spasial** di **Profil**, lalu coba lagi. [Panduan uji di perangkat sendiri](./.github/CONTRIBUTING.md#uji-tampilan-di-perangkat-sendiri) menjelaskan cara melaporkan jeda yang luput dari pengujian otomatis.
+
+Kamu juga bisa memperbaiki dokumentasi, mengusulkan fitur, atau mengirim pull request. Ingin menjadi sponsor? Lihat [riwayat pengembangan](./CHANGELOG.md) dan [rangkaian pengujian](./.github/workflows/ci.yml) untuk menilai proyek ini.
 
 - 📖 **[Panduan Berkontribusi (`CONTRIBUTING.md`)](./.github/CONTRIBUTING.md)** — alur kerja PR, aturan Pola Sarang Laba-Laba, dan format commit.
 - 📐 **[Arsitektur Teknis (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)** — peta modul `src/lib/`, alur media, keamanan, dan keputusan desain.

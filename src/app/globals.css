@@ -120,13 +120,13 @@
 }
 
 /* ============================================================================
- * SISTEM MATERIAL PURE CRYSTAL LIQUID GLASS (Pola Sarang Laba-Laba)
- * - Kaca bening tembus pandang sejati (0%–5% fill, ZERO cat putih susu).
- * - Selaras 1:1 dengan @onlymoein/liquidglass (--lg-transparency: 0.94..1)
- * yang menggerakkan Kapsul Atas, Tab Bar, Orb +, Modal, Popover, & Switch.
- * - ZERO garis kotak/grid & ZERO border wireframe hitam 1px; bentuk kaca
- * didefinisikan oleh kilau spekular tipis + kurva optik kaca cair + bayangan apung.
- * - Bebas nested backdrop-filter demi 60–120fps mulus di ponsel & desktop.
+ * SISTEM MATERIAL OPTICAL CRYSTAL LIQUID GLASS v2 (Pola Sarang Laba-Laba)
+ * - Kaca kristal bening sejati (0% cat susu, ZERO contrast < 1 washout).
+ * - Chrome mengambang (<CrystalGlass>) memegang blur + saturate(1.95) + contrast(1.06)
+ *   serta bibir Fresnel prismatik 2-lapis yang tajam di Siang maupun Malam OLED.
+ * - Di perangkat sentuh mobile, kartu daftar (.glass-card) memakai permukaan satin
+ *   bening tanpa backdrop-filter agar scroll tetap terkunci 60–120fps.
+ * - Bebas nested backdrop-filter dan bebas wireframe kotak hitam 1px.
  * ============================================================================ */
 
 @utility glass-material {
@@ -139,7 +139,6 @@
     background-color: rgb(var(--glass-fill, var(--glass-bg)));
     border-color: rgb(var(--glass-border));
     backdrop-filter: blur(var(--glass-blur, 5px)) saturate(1.7) contrast(1.02);
-    -webkit-backdrop-filter: blur(var(--glass-blur, 5px)) saturate(1.7) contrast(1.02);
     background-image: linear-gradient(
       152deg,
       rgb(255 255 255 / 0.09) 0%,
@@ -150,7 +149,6 @@
 
     .dark & {
       backdrop-filter: blur(var(--glass-blur, 6px)) saturate(1.6) contrast(1.02) brightness(1.04);
-      -webkit-backdrop-filter: blur(var(--glass-blur, 6px)) saturate(1.6) contrast(1.02) brightness(1.04);
       background-image: linear-gradient(
         152deg,
         rgb(255 255 255 / 0.06) 0%,
@@ -166,7 +164,6 @@
     background-image: none;
     border-color: rgb(var(--border));
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   @media (prefers-contrast: more) {
@@ -174,7 +171,6 @@
     background-image: none;
     border-color: rgb(var(--foreground) / 0.55);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -201,12 +197,12 @@
   @supports (
     (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
   ) {
-    backdrop-filter: blur(var(--glass-look-blur, 5px)) saturate(1.7) contrast(1.02);
-    -webkit-backdrop-filter: blur(var(--glass-look-blur, 5px)) saturate(1.7) contrast(1.02);
+    backdrop-filter: blur(var(--glass-look-blur, 5px)) saturate(1.75) contrast(1.03);
 
+    /* Pada layar sentuh, warna latar tetap terlihat tanpa menyaring tiap kartu. */
     @media (hover: none) and (pointer: coarse) {
-      backdrop-filter: blur(min(var(--glass-look-blur, 4px), 8px)) saturate(1.58) contrast(1.01);
-      -webkit-backdrop-filter: blur(min(var(--glass-look-blur, 4px), 8px)) saturate(1.58) contrast(1.01);
+      background-color: rgb(var(--surface) / calc(0.26 + var(--glass-look-alpha-light, 0.015)));
+      backdrop-filter: none;
     }
   }
 
@@ -223,12 +219,11 @@
     @supports (
       (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
     ) {
-      backdrop-filter: blur(var(--glass-look-blur, 6px)) saturate(1.6) contrast(1.02) brightness(1.03);
-      -webkit-backdrop-filter: blur(var(--glass-look-blur, 6px)) saturate(1.6) contrast(1.02) brightness(1.03);
+      backdrop-filter: blur(var(--glass-look-blur, 6px)) saturate(1.65) contrast(1.03) brightness(1.02);
 
       @media (hover: none) and (pointer: coarse) {
-        backdrop-filter: blur(min(var(--glass-look-blur, 4.5px), 9px)) saturate(1.5) brightness(1.02);
-        -webkit-backdrop-filter: blur(min(var(--glass-look-blur, 4.5px), 9px)) saturate(1.5) brightness(1.02);
+        background-color: rgb(var(--surface) / calc(0.32 + var(--glass-look-alpha-dark, 0.02)));
+        backdrop-filter: none;
       }
     }
   }
@@ -238,7 +233,6 @@
     background-image: none;
     border-color: rgb(var(--border));
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -422,8 +416,7 @@
 
 @utility floating-tabbar {
   /* Kontainer Split Capsule Tab Bar: permukaan kaca optik dipegang langsung oleh
-     <CrystalGlass> (@onlymoein/liquidglass) di dalamnya agar tetesan pop-out
-     bebas melampaui tepi kapsul tanpa terpotong mask-border. */
+     <CrystalGlass> di dalamnya agar tetesan pop-out bebas melampaui tepi kapsul. */
   isolation: isolate;
   border-radius: 9999px;
   text-shadow: var(--glass-text-halo);
@@ -478,7 +471,6 @@
     rgb(255 255 255 / 0.06) 100%
   );
   backdrop-filter: blur(5px) saturate(1.7) contrast(1.01);
-  -webkit-backdrop-filter: blur(5px) saturate(1.7) contrast(1.01);
   box-shadow:
     inset 0 1.5px 0 rgb(255 255 255 / 0.92),
     inset 0 -1px 1.5px rgb(var(--primary) / 0.1),
@@ -508,12 +500,18 @@
   box-shadow: var(--shadow-glass-strong);
 }
 
-/* Hapus nested backdrop-filter secara otomatis pada kontrol di dalam permukaan
-   kaca (tetap membiarkan .lg-switch-thumb membiaskan track switch-nya sendiri). */
-:is(.glass-card, .sheet-panel, .lg-glass, [data-dynamic-island], .floating-tabbar)
-  :is(.glass-button, .glass, .liquid-pill-thumb) {
+/* Hapus nested backdrop-filter secara otomatis pada kontrol & badge di dalam
+   permukaan kaca (termasuk .media-badge pada kartu berita & galeri). */
+:is(.glass-card, .sheet-panel, .crystal-glass, [data-dynamic-island], .floating-tabbar)
+  :is(.glass-button, .glass, .liquid-pill-thumb, .media-badge) {
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+}
+
+/* Foto dan aurora menutupi seluruh kartu, sehingga latar tidak perlu disaring. */
+[data-site-hero] .glass-card {
+  background-color: transparent;
+  background-image: none;
+  backdrop-filter: none;
 }
 
 /* Efek tepi gulir lembut (scroll edge fade): melunakkan konten saat meluncur
@@ -698,7 +696,6 @@
     inset 0 1px 0 rgb(255 255 255 / 0.48),
     0 4px 14px -4px rgb(0 0 0 / 0.42);
   backdrop-filter: blur(8px) saturate(1.75) contrast(1.04);
-  -webkit-backdrop-filter: blur(8px) saturate(1.75) contrast(1.04);
 }
 
 @utility no-scrollbar {
@@ -873,12 +870,12 @@
 
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 
-  /* Kanvas sutra prismatik Liquid Spatial (serasi 1:1 dengan presets.ts). */
-  --bg: 222 232 248;
-  --surface: 238 244 253;
-  --surface-2: 204 217 238;
-  --surface-elevated: 244 249 255;
-  --border: 192 206 228;
+  /* Kanvas editorial alabaster-langit jernih (serasi 1:1 dengan presets.ts). */
+  --bg: 238 242 248;
+  --surface: 249 250 253;
+  --surface-2: 218 225 238;
+  --surface-elevated: 252 253 255;
+  --border: 196 206 224;
   --foreground: 11 15 26;
   --muted: 50 59 78;
   --canvas-a: 56 189 248;
@@ -923,26 +920,7 @@
   --success: var(--tone-green-text);
   --warning: var(--tone-orange-text);
 
-  /* Sinkronisasi token @onlymoein/liquidglass: mode KACA ULTRA-BENING murni (0% cat susu,
-     0 titik hitam tepi, kurva optik jernih tanpa blow-out putih). */
-  --lg-transparency: 0.96;
-  --lg-shine: 0.8;
-  --lg-drop-strength: 0.55;
-  --lg-contrast: 0.72;
-  --lg-brightness: 1.08;
-  --lg-saturate: 1.48;
-  --lg-contrast-small: 0.74;
-  --lg-brightness-small: 1.07;
-  --lg-saturate-small: 1.45;
-  --lg-fill: rgb(var(--primary));
-  --lg-on: rgb(var(--primary));
-  --lg-tab-accent: rgb(var(--primary-readable));
-  --lg-foreground: rgb(var(--foreground));
-  --lg-muted: rgb(var(--muted));
-  --lg-ring: rgb(var(--primary-readable));
-  --lg-track: rgb(15 23 42 / 0.18);
-
-  /* Token Pure Crystal Liquid Glass (ultra-bening 1%–2%, tembus pandang sejati). */
+  /* Token Optical Crystal Liquid Glass v2 (bening tajam, bebas cat putih susu). */
   --glass-bg: 255 255 255 / 0.01;
   --glass-bg-strong: 255 255 255 / 0.05;
   --glass-card-bg: 255 255 255 / 0.015;
@@ -1038,17 +1016,6 @@
   --tone-gray: 142 142 147;
   --tone-gray-text: 184 192 204;
 
-  --lg-transparency: 0.96;
-  --lg-shine: 0.8;
-  --lg-drop-strength: 1.1;
-  --lg-fill: rgb(var(--primary));
-  --lg-on: rgb(var(--primary));
-  --lg-tab-accent: rgb(var(--primary-readable));
-  --lg-foreground: rgb(var(--foreground));
-  --lg-muted: rgb(var(--muted));
-  --lg-ring: rgb(var(--primary-readable));
-  --lg-track: rgb(235 235 245 / 0.24);
-
   --glass-bg: 255 255 255 / 0.01;
   --glass-bg-strong: 10 14 26 / 0.16;
   --glass-card-bg: 255 255 255 / 0.02;
@@ -1119,16 +1086,18 @@
     inset: 0;
     z-index: -20;
     pointer-events: none;
-    background:
-      radial-gradient(66rem 46rem at 12% -2%, rgb(var(--canvas-a) / 0.42), transparent 64%),
-      radial-gradient(62rem 44rem at 92% 8%, rgb(var(--canvas-b) / 0.36), transparent 62%),
-      radial-gradient(58rem 42rem at 48% 48%, rgb(var(--canvas-c) / 0.28), transparent 66%),
-      radial-gradient(60rem 40rem at 14% 96%, rgb(var(--primary) / 0.22), transparent 64%),
-      radial-gradient(56rem 38rem at 88% 92%, rgb(var(--canvas-a) / 0.3), transparent 62%);
+    background-color: rgb(var(--bg));
+    background-image:
+      radial-gradient(66rem 46rem at 12% -2%, rgb(var(--canvas-a) / 0.16), transparent 64%),
+      radial-gradient(62rem 44rem at 92% 8%, rgb(var(--canvas-b) / 0.13), transparent 62%),
+      radial-gradient(58rem 42rem at 48% 48%, rgb(var(--canvas-c) / 0.09), transparent 66%),
+      radial-gradient(60rem 40rem at 14% 96%, rgb(var(--primary) / 0.07), transparent 64%),
+      radial-gradient(56rem 38rem at 88% 92%, rgb(var(--canvas-a) / 0.11), transparent 62%);
   }
 
   .dark body::before {
-    background:
+    background-color: rgb(var(--bg));
+    background-image:
       radial-gradient(68rem 48rem at 12% -4%, rgb(var(--canvas-a) / 0.24), transparent 64%),
       radial-gradient(64rem 44rem at 92% 6%, rgb(var(--canvas-b) / 0.22), transparent 64%),
       radial-gradient(58rem 42rem at 48% 48%, rgb(var(--canvas-c) / 0.18), transparent 66%),
@@ -1244,65 +1213,98 @@ dialog::backdrop {
 }
 
 /* ============================================================================
- * PENYEMPURNAAN TEPI VEKTOR <CrystalGlass> (0 PIXEL HITAM DI ZOOM 800%)
- * - Pembiasan optik live SDF `@onlymoein/liquidglass` (`backdrop-filter: url(#liquidglass-*)`)
- *   tetap berjalan 100% penuh di `.lg-glass`.
- * - Mengganti `border-image` bitmap 9-slice bawaan (yang menggambar piksel hitam
- *   RGB(0,0,0) di `distance < 0` lengkungan kiri/kanan) & `mask-border` bitmap
- *   dengan tepi Fresnel vektor GPU antialiased murni.
+ * OPTICAL CRYSTAL LIQUID GLASS v2 (<CrystalGlass>)
+ * - Kaca kristal sejati: 0% washout putih susu (tidak memakai contrast < 1
+ *   maupun brightness > 1.15), menjaga warna foto di belakang tetap jenuh tajam.
+ * - Bibir Fresnel 2-lapis + dispersi kromatik mikro (cyan ↔ rose) + bayangan
+ *   kontak optik untuk ketegasan bentuk di atas foto terang maupun gelap OLED.
+ * - Nol Worker PNG, nol filter SVG 5-tahap di HP, terkunci 60–120fps.
  * ============================================================================ */
-.crystal-glass.lg-glass {
-  -webkit-mask-box-image: none;
-  mask-border: none;
+.crystal-glass {
+  position: relative;
+  isolation: isolate;
+  background-color: rgb(255 255 255 / var(--cg-tint-light, 0.08));
+  background-image: linear-gradient(
+    154deg,
+    rgb(255 255 255 / 0.24) 0%,
+    rgb(255 255 255 / 0.025) 45%,
+    rgb(255 255 255 / 0.11) 100%
+  );
   box-shadow:
-    0 2px 6px rgb(15 23 42 / 0.035),
-    0 12px 30px -12px rgb(15 23 42 / 0.13);
+    inset 0 1.5px 0 rgb(255 255 255 / 0.92),
+    inset 0 -1px 0 rgb(15 23 42 / 0.14),
+    inset 1.5px 0 4px rgb(56 189 248 / 0.18),
+    inset -1.5px 0 4px rgb(244 114 182 / 0.15),
+    0 12px 32px -12px rgb(10 15 30 / 0.24),
+    0 1px 3px rgb(10 15 30 / 0.1);
 }
 
-.dark .crystal-glass.lg-glass {
-  box-shadow:
-    0 3px 10px rgb(0 0 0 / 0.28),
-    0 16px 38px -12px rgb(0 0 0 / 0.56);
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .crystal-glass {
+    backdrop-filter: blur(var(--cg-blur, 14px)) saturate(1.95) contrast(1.06);
+  }
 }
 
-/* Varian Tinted Liquid Glass (.tint / prominent): semburat aksen tipis untuk CTA utama. */
-.crystal-glass-tinted.lg-glass {
+.dark .crystal-glass {
+  background-color: rgb(8 12 24 / var(--cg-tint-dark, 0.36));
+  background-image: linear-gradient(
+    154deg,
+    rgb(255 255 255 / 0.11) 0%,
+    rgb(255 255 255 / 0.015) 48%,
+    rgb(255 255 255 / 0.05) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(0 0 0 / 0.52),
+    inset 2px 0 5px rgb(56 189 248 / 0.2),
+    inset -2px 0 5px rgb(244 114 182 / 0.16),
+    0 18px 42px -12px rgb(0 0 0 / 0.68),
+    0 2px 6px rgb(0 0 0 / 0.36);
+}
+
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .dark .crystal-glass {
+    backdrop-filter: blur(var(--cg-blur-dark, 16px)) saturate(2.08) contrast(1.09) brightness(1.02);
+  }
+}
+
+/* Varian Tinted Liquid Glass: semburat aksen kristal transparan untuk CTA aktif. */
+.crystal-glass-tinted {
+  background-color: rgb(var(--primary) / 0.2);
   background-image: linear-gradient(
     145deg,
-    rgb(var(--primary) / 0.22) 0%,
-    rgb(var(--accent) / 0.12) 100%
+    rgb(var(--primary) / 0.28) 0%,
+    rgb(var(--accent) / 0.14) 100%
   );
 }
 
-/* Transisi Optical Materialize (bloom spekular GPU-ringan tanpa menumpuk filter blur di atas SVG refraction). */
-@keyframes glass-materialize-in {
-  0% {
-    filter: brightness(1.12) saturate(1.32);
-  }
-  100% {
-    filter: brightness(1) saturate(1);
-  }
+.dark .crystal-glass-tinted {
+  background-color: rgb(var(--primary) / 0.26);
+  background-image: linear-gradient(
+    145deg,
+    rgb(var(--primary) / 0.34) 0%,
+    rgb(var(--accent) / 0.16) 100%
+  );
 }
 
-.glass-materialize {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: glass-materialize-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-}
-
-.crystal-glass.lg-glass::before {
+.crystal-glass::before {
+  content: "";
+  position: absolute;
   inset: 0;
-  border: 0;
-  border-width: 0;
-  border-image: none;
   border-radius: inherit;
-  padding: 1px;
+  padding: 1.2px;
+  pointer-events: none;
   background: linear-gradient(
-    154deg,
-    rgb(255 255 255 / 0.94) 0%,
-    rgb(255 255 255 / 0.36) 32%,
-    rgb(255 255 255 / 0.16) 66%,
-    rgb(255 255 255 / 0.78) 100%
+    var(--light-angle, 148deg),
+    rgb(255 255 255 / 0.96) 0%,
+    rgb(125 211 252 / 0.5) 26%,
+    rgb(255 255 255 / 0.14) 55%,
+    rgb(244 114 182 / 0.36) 83%,
+    rgb(255 255 255 / 0.84) 100%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -1314,19 +1316,71 @@ dialog::backdrop {
   mask-composite: exclude;
 }
 
-.dark .crystal-glass.lg-glass::before {
+.dark .crystal-glass::before {
   background: linear-gradient(
-    154deg,
-    rgb(255 255 255 / 0.44) 0%,
-    rgb(255 255 255 / 0.14) 36%,
-    rgb(255 255 255 / 0.06) 68%,
-    rgb(255 255 255 / 0.26) 100%
+    var(--light-angle, 148deg),
+    rgb(255 255 255 / 0.52) 0%,
+    rgb(125 211 252 / 0.3) 28%,
+    rgb(255 255 255 / 0.08) 56%,
+    rgb(244 114 182 / 0.24) 84%,
+    rgb(255 255 255 / 0.36) 100%
   );
 }
 
+/* Pertahankan tepi optik dan warna tema tanpa menghitung ulang piksel di
+   belakang tiap kartu. Teks pada kontrol mengambang tetap punya alas sendiri. */
+@media (hover: none) and (pointer: coarse) {
+  :is(.media-badge, .glass-button, .liquid-pill-thumb) {
+    backdrop-filter: none;
+  }
+}
+
+html[data-render-quality="lite"] :is(
+  .glass-material, .glass, .glass-card, .glass-button, .glass-field, .sheet-panel,
+  .media-badge, .liquid-pill-thumb, .crystal-glass
+) {
+  backdrop-filter: none;
+}
+
+@media not (forced-colors: active) {
+  html[data-render-quality="lite"] :is(.crystal-glass, .sheet-panel) {
+    background-color: rgb(var(--surface-elevated) / 0.94);
+    background-image: linear-gradient(
+      var(--light-angle, 148deg),
+      rgb(var(--primary) / 0.12),
+      transparent 48%,
+      rgb(var(--accent) / 0.09)
+    );
+  }
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .crystal-glass.lg-glass::before {
+  html[data-render-quality="lite"] :is(.crystal-glass, .sheet-panel),
+  .crystal-glass,
+  .dark .crystal-glass {
+    background-color: rgb(var(--surface-elevated));
+    background-image: none;
+    backdrop-filter: none;
+    box-shadow: var(--elevation-raised);
+  }
+
+  .crystal-glass::before,
+  .dark .crystal-glass::before {
     background: rgb(var(--border));
+  }
+}
+
+@media (forced-colors: active) {
+  .crystal-glass,
+  .dark .crystal-glass {
+    background: Canvas;
+    backdrop-filter: none;
+    box-shadow: none;
+    border: 1px solid CanvasText;
+  }
+
+  .crystal-glass::before {
+    display: none;
   }
 }
 

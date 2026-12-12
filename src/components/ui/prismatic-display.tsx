@@ -94,7 +94,7 @@ export function PrismaticDisplay({
       role={label ? "img" : undefined}
       aria-label={label}
       className={cn(
-        "glass-card group/pd relative isolate flex items-center justify-center overflow-hidden rounded-3xl px-6 select-none",
+        "glass-card-flat group/pd relative isolate flex items-center justify-center overflow-hidden rounded-3xl px-6 select-none",
         size === "lg" ? "min-h-44 py-9" : "min-h-32 py-6",
         className,
       )}

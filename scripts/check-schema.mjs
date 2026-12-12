@@ -410,5 +410,47 @@ assert.equal(await heroBadge(), "Ruang Bersama", "judul = nama alternatif → ch
 await upgradeFromLegacy(["Ruang Bersama", null, null]);
 assert.equal(await heroBadge(), null, "judul kosong tanpa nama alternatif → tanpa chip");
 
+// Filter dan paginasi galeri: satu-satunya potret berada setelah 600 sampul.
+// Lebih dari 2.000 slide tambahan juga tidak boleh memotong daftar carousel.
+await db.exec(`
+  insert into public.media (title, type, url, category, status, width, height, created_at)
+  select 'Kartu ' || i, 'photo', 'https://x/gallery/' || i, 'Galeri besar',
+    'approved', 100, case when i = 601 then 107 else 80 end, now() - i * interval '1 minute'
+  from generate_series(1, 601) i;
+  insert into public.media (title, type, url, category, status, width, height, is_pinned) values
+    ('Video 100% (uji)', 'video', 'https://x/gallery/video', 'Galeri besar', 'approved', 100, 106, true),
+    ('Tertunda', 'photo', 'https://x/gallery/pending', 'Galeri besar', 'pending', 100, 200, false);
+  insert into public.media_slides (media_id, position, type, url)
+  select m.id, pos, 'photo', m.url || '/' || pos
+  from public.media m cross join generate_series(1, 4) pos
+  where m.category = 'Galeri besar' and m.type = 'photo';
+`);
+async function galleryPage(aspect, offset = 0, query = null, type = null) {
+  const [{ page }] = await asRole("anon",
+    "select public.gallery_media_page(24, $1, null, $2, 'Galeri besar', $3, $4) as page",
+    [offset, type, query, aspect],
+  );
+  return page;
+}
+const portrait = await galleryPage("portrait");
+assert.equal(portrait.total, 1);
+assert.equal(portrait.items[0].title, "Kartu 601");
+assert.equal(portrait.items[0].slide_count, 5);
+for (const field of ["ip_address", "reviewed_by", "reviewed_at"]) {
+  assert.ok(!(field in portrait.items[0]), `Kolom privat ${field} ikut tampil di galeri`);
+}
+const lastSlides = await galleryPage("carousel", 600);
+assert.equal(lastSlides.total, 601);
+assert.deepEqual(lastSlides.items.map((m) => m.id), [portrait.items[0].id]);
+assert.equal((await galleryPage("landscape")).total, 600);
+const firstPage = await galleryPage("all");
+assert.equal(firstPage.items.length, 24);
+assert.equal(firstPage.items[0].is_pinned, true);
+assert.equal(firstPage.photoTotal, 601);
+assert.equal(firstPage.videoTotal, 1);
+assert.equal((await galleryPage("all", 0, "100% (UJI)", "video")).total, 1);
+assert.equal((await galleryPage("all", 0, "%", "photo")).total, 0);
+assert.deepEqual(await galleryPage("portrait", 24), { ...portrait, items: [] });
+
 await db.close();
 console.log("schema.sql idempoten dan lolos uji fungsi/RLS.");

@@ -80,19 +80,16 @@ export function triggerHaptic(kind: HapticKind = "tick"): void {
 }
 
 /**
- * Runtime 4D terpusat (dipasang sekali di `MotionProvider`, 0 re-render React):
- * 1. *Circadian Optics*: menyetel `--light-angle`, `--light-x/y`, `--circadian-warmth`,
- *    & `data-day-phase` secara halus mengikuti jam lokal.
- * 2. *Gyroscope HP 4D*: menulis `--gyro-x` & `--gyro-y` saat ponsel dimiringkan
- *    agar panggung 3D & kilau kaca terasa seperti jendela fisik nyata.
- * 3. *Scroll-Depth Velocity*: menulis `--scroll-vel` teredam pegas (-1..1) saat
- *    halaman digulir untuk kemiringan mikro koridor 4D lalu kembali tenang ke 0.
+ * Runtime optik circadian terpusat (dipasang sekali di `MotionProvider`, 0 re-render React,
+ * 0 mutasi per-frame di `<html>`):
+ * - Menyetel `--light-angle`, `--light-x/y`, `--circadian-warmth`, & `data-day-phase`
+ *   sekali saat mount lalu diperbarui tiap 15 menit.
+ * - Sengaja TIDAK menulis `--scroll-vel` atau `--gyro-x/y` pada `document.documentElement`
+ *   agar browser HP terbebas dari full-document Recalculate Style 60–120Hz.
  */
 export function useSpatial4DRuntime(): void {
   useEffect(() => {
     const root = document.documentElement;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const coarsePointer = window.matchMedia("(pointer: coarse)");
 
     const applyCircadian = () => {
       const lighting = computeCircadianLighting(new Date());
@@ -106,97 +103,8 @@ export function useSpatial4DRuntime(): void {
     applyCircadian();
     const circadianTimer = window.setInterval(applyCircadian, 15 * 60 * 1000);
 
-    // ---- Scroll-Depth Velocity (damped to 0 when resting) ----
-    let lastScrollY = window.scrollY;
-    let lastScrollTime = performance.now();
-    let smoothVel = 0;
-    let targetVel = 0;
-    let velFrame = 0;
-
-    const tickVelocity = () => {
-      velFrame = 0;
-      if (reducedMotion.matches || root.dataset.spatial === "eco") {
-        smoothVel = 0;
-        targetVel = 0;
-        root.style.setProperty("--scroll-vel", "0");
-        delete root.dataset.scrolling;
-        return;
-      }
-      smoothVel += (targetVel - smoothVel) * 0.18;
-      targetVel *= 0.82;
-      if (Math.abs(smoothVel) < 0.008 && Math.abs(targetVel) < 0.008) {
-        smoothVel = 0;
-        targetVel = 0;
-        root.style.setProperty("--scroll-vel", "0");
-        delete root.dataset.scrolling;
-        return;
-      }
-      root.dataset.scrolling = "true";
-      root.style.setProperty("--scroll-vel", smoothVel.toFixed(3));
-      velFrame = requestAnimationFrame(tickVelocity);
-    };
-
-    const onScroll = () => {
-      if (reducedMotion.matches || root.dataset.spatial === "eco") return;
-      const now = performance.now();
-      const y = window.scrollY;
-      const dt = Math.max(8, now - lastScrollTime);
-      const velocityPxPerSec = ((y - lastScrollY) / dt) * 1000;
-      lastScrollY = y;
-      lastScrollTime = now;
-      targetVel = Math.max(-1, Math.min(1, velocityPxPerSec / 2200));
-      if (!velFrame) velFrame = requestAnimationFrame(tickVelocity);
-    };
-
-    // ---- Gyroscope 4D (perangkat sentuh / ponsel) ----
-    let gyroTargetX = 0;
-    let gyroTargetY = 0;
-    let gyroCurX = 0;
-    let gyroCurY = 0;
-    let gyroFrame = 0;
-
-    const tickGyro = () => {
-      gyroFrame = 0;
-      if (reducedMotion.matches || root.dataset.spatial === "eco") {
-        root.style.setProperty("--gyro-x", "0");
-        root.style.setProperty("--gyro-y", "0");
-        return;
-      }
-      gyroCurX += (gyroTargetX - gyroCurX) * 0.16;
-      gyroCurY += (gyroTargetY - gyroCurY) * 0.16;
-      root.style.setProperty("--gyro-x", gyroCurX.toFixed(3));
-      root.style.setProperty("--gyro-y", gyroCurY.toFixed(3));
-      if (
-        Math.abs(gyroTargetX - gyroCurX) > 0.01 ||
-        Math.abs(gyroTargetY - gyroCurY) > 0.01
-      ) {
-        gyroFrame = requestAnimationFrame(tickGyro);
-      }
-    };
-
-    const onOrientation = (event: DeviceOrientationEvent) => {
-      if (!coarsePointer.matches || reducedMotion.matches || root.dataset.spatial === "eco") {
-        return;
-      }
-      const next = normalizeGyroTilt(event.gamma, event.beta);
-      gyroTargetX = next.x;
-      gyroTargetY = next.y;
-      if (!gyroFrame) gyroFrame = requestAnimationFrame(tickGyro);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("deviceorientation", onOrientation, { passive: true });
-
     return () => {
       window.clearInterval(circadianTimer);
-      cancelAnimationFrame(velFrame);
-      cancelAnimationFrame(gyroFrame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("deviceorientation", onOrientation);
-      root.style.setProperty("--scroll-vel", "0");
-      delete root.dataset.scrolling;
-      root.style.setProperty("--gyro-x", "0");
-      root.style.setProperty("--gyro-y", "0");
     };
   }, []);
 }

@@ -240,7 +240,7 @@ function MessageCardView({
           )}
           inert={isFlipped}
         >
-          <Card variant="elevated" data-depth-tilt className={cardSurfaceClass}>
+          <Card variant="flat" data-depth-tilt className={cardSurfaceClass}>
             <span
               aria-hidden="true"
               className="spatial-layer-back pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
@@ -389,7 +389,7 @@ function MessageCardView({
             inert={!isFlipped}
           >
           <Card
-            variant="elevated"
+            variant="flat"
             className={cn(
               "spatial-3d-slab flex h-full flex-col justify-center bg-white/50 px-5.5 pt-6 pb-7.5 ring-1 ring-white/85 dark:bg-slate-950/68 dark:ring-white/25 sm:px-6.5",
               pebbleShapeClass,

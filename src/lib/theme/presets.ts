@@ -83,11 +83,11 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     },
     grainOpacity: "0.12",
     light: {
-      bg: [222, 232, 248],
-      surface: [238, 244, 253],
-      surface2: [204, 217, 238],
-      surfaceElevated: [244, 249, 255],
-      border: [192, 206, 228],
+      bg: [238, 242, 248],
+      surface: [249, 250, 253],
+      surface2: [218, 225, 238],
+      surfaceElevated: [252, 253, 255],
+      border: [196, 206, 224],
       foreground: [11, 15, 26],
       muted: [50, 59, 78],
       canvasGlowA: [56, 189, 248],
@@ -386,7 +386,7 @@ const PRESET_MAP = new Map<ThemePresetId, ThemePresetDefinition>(
 /** Nilai bawaan tema dalam hex untuk konteks non-CSS (OG, ikon PWA, manifest). */
 export const DEFAULT_THEME_HEX = {
   primary: "#e60023",
-  lightBackground: "#dee8f8",
+  lightBackground: "#eef2f8",
   darkBackground: "#060912",
 } as const;
 

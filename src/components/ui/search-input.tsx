@@ -11,12 +11,14 @@ export function SearchInput({
   placeholder = "Cari…",
   label,
   name = "search",
+  maxLength,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
   label?: string;
   name?: string;
+  maxLength?: number;
 }) {
   const inputId = useId();
   return (
@@ -28,6 +30,7 @@ export function SearchInput({
       <input
         id={inputId}
         name={name}
+        maxLength={maxLength}
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { isPlainLinkClick } from "@/components/motion/motion-link";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { buildQueryHref } from "@/lib/utils/url";
 
@@ -14,6 +15,7 @@ export function FilterChips({
   options,
   activeValue,
   preserveQuery = {},
+  onSelect,
   allLabel = "Semua Kategori",
   label = "Filter kategori",
 }: {
@@ -22,6 +24,7 @@ export function FilterChips({
   options: readonly string[];
   activeValue?: string;
   preserveQuery?: Record<string, string | undefined>;
+  onSelect?: (value: string | undefined) => void;
   allLabel?: string;
   label?: string;
 }) {
@@ -40,6 +43,7 @@ export function FilterChips({
       {
         value: "__all__",
         label: allLabel,
+        nextValue: undefined,
         href: buildQueryHref(basePath, {
           ...preserveQuery,
           [paramName]: undefined,
@@ -49,12 +53,14 @@ export function FilterChips({
       ...mergedOptions.map((option) => {
         const isActive =
           activeValue?.toLocaleLowerCase() === option.toLocaleLowerCase();
+        const nextValue = isActive ? undefined : option;
         return {
           value: option,
           label: option,
+          nextValue,
           href: buildQueryHref(basePath, {
             ...preserveQuery,
-            [paramName]: isActive ? undefined : option,
+            [paramName]: nextValue,
           }),
           active: isActive,
         };
@@ -73,6 +79,15 @@ export function FilterChips({
       role="navigation"
       ariaLabel={label}
       value={activeKey}
+      onOptionClick={
+        onSelect
+          ? (option, event) => {
+              if (!isPlainLinkClick(event)) return;
+              event.preventDefault();
+              onSelect(entries.find((entry) => entry.value === option.value)?.nextValue);
+            }
+          : undefined
+      }
       options={entries.map((entry) => ({
         value: entry.value,
         label: entry.label,

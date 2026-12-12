@@ -26,6 +26,14 @@ export interface ScrubSlotRect {
   h: number;
 }
 
+function trackOrigin(container: HTMLElement) {
+  const rect = container.getBoundingClientRect();
+  return {
+    x: rect.left + container.clientLeft - container.scrollLeft,
+    y: rect.top + container.clientTop - container.scrollTop,
+  };
+}
+
 /**
  * Menghitung koordinat `el` relatif terhadap padding-box `container` dengan
  * menelusuri rantai `offsetParent`. Kebal terhadap wrapper `position: relative`
@@ -35,6 +43,7 @@ export interface ScrubSlotRect {
 export function measureSlotRelativeToContainer(
   el: HTMLElement,
   container: HTMLElement,
+  origin = trackOrigin(container),
 ): ScrubSlotRect {
   let x = 0;
   let y = 0;
@@ -50,12 +59,20 @@ export function measureSlotRelativeToContainer(
     }
     node = parent;
   }
-  return {
-    x,
-    y,
-    w: el.offsetWidth,
-    h: el.offsetHeight,
-  };
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  // offset* membulatkan ukuran teks. Pertahankan pecahan piksel hanya jika
+  // posisi visual masih sesuai tata letak sebelum efek regang atau cubit.
+  const rect = el.getBoundingClientRect();
+  const left = rect.left - origin.x;
+  const top = rect.top - origin.y;
+  if (
+    Math.round(left) === x && Math.round(top) === y &&
+    Math.round(rect.width) === w && Math.round(rect.height) === h
+  ) {
+    return { x: left, y: top, w: rect.width, h: rect.height };
+  }
+  return { x, y, w, h };
 }
 
 /**
@@ -313,8 +330,9 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       const elements = Array.from(
         container.querySelectorAll<HTMLElement>(itemSelector),
       );
+      const origin = trackOrigin(container);
       const nextSlots: ScrubSlotRect[] = elements.map((el) =>
-        measureSlotRelativeToContainer(el, container),
+        measureSlotRelativeToContainer(el, container, origin),
       );
       const prevSlots = slotsRef.current;
       const changed =

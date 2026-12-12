@@ -71,6 +71,7 @@ export function Hero({
     >
       <div
         data-depth-tilt
+        data-has-photo={hasPhoto ? "true" : undefined}
         className={cn(
           styles.card,
           "glass-card rounded-ios-lg relative w-full overflow-hidden @min-[56rem]:rounded-[2rem]",
@@ -137,9 +138,11 @@ export function Hero({
             )}
           </div>
 
-          {/* Panggung Patung Kaca 3D HANYA untuk Hero tanpa foto; Hero berfoto tetap 100% bersih & native 120fps */}
+          {/* Panggung Patung Kaca 3D HANYA untuk Hero tanpa foto di desktop; mobile tetap 0 KiB Three.js */}
           {!hasPhoto && scrollMotion && (
-            <LazyHeroGlassStage3D className="pointer-events-none absolute inset-0 z-[1]" />
+            <div className="pointer-events-none absolute inset-0 z-[1] hidden lg:block">
+              <LazyHeroGlassStage3D className="h-full w-full" />
+            </div>
           )}
 
           {/* Scrim gradasi tipis di tepi bawah agar teks & pil kaca terbaca >= AA tanpa menutupi wajah */}

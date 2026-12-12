@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
+import { GraphicsProvider } from "@/components/3d/graphics-provider";
 import { LazyMotion, MotionConfig } from "motion/react";
 
 const loadMotionFeatures = () =>
@@ -197,7 +198,9 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={loadMotionFeatures} strict>
       <MotionConfig reducedMotion="user">
-        <MotionContext value={value}>{children}</MotionContext>
+        <MotionContext value={value}>
+          <GraphicsProvider>{children}</GraphicsProvider>
+        </MotionContext>
       </MotionConfig>
     </LazyMotion>
   );

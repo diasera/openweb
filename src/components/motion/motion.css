@@ -379,47 +379,34 @@ html[data-music-playing="true"] .spatial-audio-alive .spatial-circadian-rim {
   transform: scaleY(calc(0.24 + var(--audio-energy, 0.26) * 0.92));
 }
 
-/* ---- 4D Giroskop Ponsel (Miringkan HP = Kartu Ikut Miring & Berkilau) ----- */
-@media (pointer: coarse) {
+/* Di layar sentuh (HP), ratakan tumpukan preserve-3d/translateZ di kartu feed
+   agar scroll 24+ item bebas ledakan layer GPU (flip 180° .spatial-flip-inner tetap aktif). */
+@media (hover: none) and (pointer: coarse) {
   .spatial-3d {
-    transform: perspective(var(--depth-perspective))
-      rotateX(calc(var(--gyro-y, 0) * -4.5deg))
-      rotateY(calc(var(--gyro-x, 0) * 5.5deg));
+    transform-style: flat;
+  }
+
+  .spatial-layer-mid,
+  .spatial-layer-front {
+    transform: none;
   }
 }
 
-/* ---- 4D Koridor Kedalaman Gulir (hanya aktif saat menggulir, 0 stacking-context saat diam) - */
-.spatial-corridor {
-  transform-origin: 50% 48%;
-  transition: transform 220ms ease-out;
-}
-
-html[data-scrolling="true"] .spatial-corridor {
-  transition: none;
-  transform: perspective(1400px)
-    rotateX(calc(var(--scroll-vel, 0) * -1.8deg))
-    translate3d(0, calc(var(--scroll-vel, 0) * 3.5px), 0);
-}
-
 /* Mode Hemat Daya (/profil -> Ruang 3D & 4D = nonaktif): ratakan kedalaman dengan bersih. */
-html[data-spatial="eco"] .spatial-3d {
+html:is([data-spatial="eco"], [data-render-quality="lite"]) .spatial-3d {
   transform-style: flat;
   transform: none;
 }
 
-html[data-spatial="eco"] .spatial-deck-float .spatial-circadian-rim {
+html:is([data-spatial="eco"], [data-render-quality="lite"]) .spatial-deck-float .spatial-circadian-rim {
   animation: none;
 }
 
-html[data-spatial="eco"] .spatial-corridor {
+html:is([data-spatial="eco"], [data-render-quality="lite"]) :is(.spatial-layer-mid, .spatial-layer-front) {
   transform: none;
 }
 
-html[data-spatial="eco"] :is(.spatial-layer-mid, .spatial-layer-front) {
-  transform: none;
-}
-
-html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:hover, :active) {
+html:is([data-spatial="eco"], [data-render-quality="lite"]) :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:hover, :active) {
   transform: translate3d(0, -2px, 0);
 }
 
@@ -470,16 +457,16 @@ html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:h
 }
 
 /* Kilau Fresnel aditif mengikuti kursor laptop DAN sentuhan jari HP (0 re-render React).
-   Dikecualikan untuk `.lg-glass` karena @onlymoein/liquidglass sudah memiliki ::before/::after sendiri. */
-:is(.motion-card, .spatial-3d, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.lg-glass)::after,
-.glass-card:not(.motion-card):not(.spatial-3d):not(.grain):not(.motion-sheen):not([data-depth-tilt]):not(.lg-glass)::after,
+   Dikecualikan untuk `.crystal-glass` karena sudah memiliki bibir Fresnel ::before sendiri. */
+:is(.motion-card, .spatial-3d, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.crystal-glass)::after,
+.glass-card:not(.motion-card):not(.spatial-3d):not(.grain):not(.motion-sheen):not([data-depth-tilt]):not(.crystal-glass)::after,
 :is(
   .glass,
   .glass-button,
   .glass-pill-subtle,
   .sheet-panel,
   [data-liquid-interactive]
-):not(.motion-sheen):not(.grain):not(.lg-glass)::after {
+):not(.motion-sheen):not(.grain):not(.crystal-glass)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -496,15 +483,15 @@ html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:h
   transition: opacity var(--motion-control) var(--motion-ease-out);
 }
 
-.dark :is(.motion-card, .spatial-3d, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.lg-glass)::after,
-.dark .glass-card:not(.motion-card):not(.spatial-3d):not(.grain):not(.motion-sheen):not([data-depth-tilt]):not(.lg-glass)::after,
+.dark :is(.motion-card, .spatial-3d, [data-depth-tilt]):not(.grain):not(.motion-sheen):not(.crystal-glass)::after,
+.dark .glass-card:not(.motion-card):not(.spatial-3d):not(.grain):not(.motion-sheen):not([data-depth-tilt]):not(.crystal-glass)::after,
 .dark :is(
   .glass,
   .glass-button,
   .glass-pill-subtle,
   .sheet-panel,
   [data-liquid-interactive]
-):not(.motion-sheen):not(.grain):not(.lg-glass)::after {
+):not(.motion-sheen):not(.grain):not(.crystal-glass)::after {
   background: radial-gradient(
     18rem circle at var(--lg-x, 50%) var(--lg-y, 50%),
     rgb(255 255 255 / 0.16),
@@ -524,7 +511,7 @@ html[data-spatial="eco"] :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:h
   .glass-pill-subtle,
   .sheet-panel,
   [data-liquid-interactive]
-)[data-liquid-lit]:not(.grain):not(.motion-sheen):not(.lg-glass)::after {
+)[data-liquid-lit]:not(.grain):not(.motion-sheen):not(.crystal-glass)::after {
   opacity: 1;
 }
 
@@ -1136,6 +1123,12 @@ html[data-theme-transition]::view-transition-new(root) {
   animation: motion-heart-ring 420ms var(--motion-ease-out) forwards;
 }
 
+/* Lepaskan lapisan yang mengikuti gulir saat anggaran frame terlampaui. */
+html[data-render-quality="lite"] :is(.motion-reveal, .motion-parallax, .motion-text-reveal, .motion-float),
+html[data-render-quality="lite"] .motion-live-dot::after {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .route-motion:not([data-motion="initial"]) {
     --route-x: 0px;
@@ -1202,10 +1195,6 @@ html[data-theme-transition]::view-transition-new(root) {
   .spatial-audio-alive .spatial-circadian-rim,
   .spatial-deck-float .spatial-circadian-rim {
     animation: none !important;
-  }
-
-  .spatial-corridor {
-    transform: none !important;
   }
 
   .spatial-flip-inner {

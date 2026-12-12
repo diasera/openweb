@@ -583,18 +583,16 @@ function LightboxViewport({
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-transparent p-0 text-white backdrop:bg-transparent open:flex"
+      className="animate-fade-in fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-transparent p-0 text-white backdrop:bg-transparent open:flex"
     >
       {/* Latar teater gelap + proyeksi cahaya warna ambient dari foto aktif */}
       <m.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={TWEEN_FAST}
         style={{ opacity: backdropOpacity }}
         onClick={onClose}
         aria-hidden="true"
-        className="absolute inset-0 bg-[#050507]/95 backdrop-blur-xl"
+        className="absolute inset-0 bg-[#050507]/95"
       >
         {isPhoto && (
           <Image
@@ -623,11 +621,9 @@ function LightboxViewport({
         onClose={onClose}
       />
 
-      {/* Panggung utama: zoom, pan, dan usap real-time 120Hz */}
+      {/* Panggung utama: zoom, pan, dan usap real-time 120Hz (tanpa initial opacity WAAPI di dalam <dialog>) */}
       <m.div
         ref={stageRef}
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.94 }}
         transition={SPRING_SHEET}
         onPointerDown={onStagePointerDown}

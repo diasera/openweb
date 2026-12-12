@@ -143,7 +143,7 @@ export function MemberBrowser({
                 )}
               >
                 <div
-                  className="liquid-gradient grain relative h-20"
+                  className="liquid-gradient relative h-20"
                   aria-hidden="true"
                 />
                 <div className="flex flex-1 flex-col px-5 pb-4">
@@ -153,7 +153,7 @@ export function MemberBrowser({
                       className="rounded-full"
                     >
                       <SharedMorph name={`member-${member.slug}`}>
-                        <span className="inline-block rounded-full bg-white/85 p-1 backdrop-blur-sm dark:bg-black/60">
+                        <span className="inline-block rounded-full bg-surface p-1 shadow-sm ring-1 ring-white/60 dark:ring-white/15">
                           <Avatar
                             name={member.name}
                             src={member.photo_url}

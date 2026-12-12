@@ -10,6 +10,8 @@ import {
   ZoomIn,
 } from "lucide-react";
 import { LazyMemberPass3D } from "@/components/3d/lazy-3d";
+import { useGraphics } from "@/components/3d/graphics-provider";
+import { IconButton } from "@/components/ui/icon-button";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -68,6 +70,7 @@ export function MemberPassModal({
   data: MemberPassData;
 }) {
   const [flipped, setFlipped] = useState(false);
+  const { enabled } = useGraphics();
   const [resetNonce, setResetNonce] = useState(0);
   const [downloadingPng, setDownloadingPng] = useState(false);
   const { toast } = useToast();
@@ -114,7 +117,7 @@ export function MemberPassModal({
   }
 
   const staticFallback = (
-    <div className="glass-card flex h-full w-full flex-col items-center justify-between rounded-[1.75rem] p-5 text-center">
+    <div className="glass-card-flat flex h-full w-full flex-col items-center justify-between rounded-[1.75rem] p-5 text-center">
       <p className="text-muted text-[0.68rem] font-bold tracking-[0.18em] uppercase">
         {siteName}
       </p>
@@ -179,25 +182,27 @@ export function MemberPassModal({
             />
           )}
 
-          {/* Indikator presisi sudut/sisi di pojok atas */}
-          <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-            <span className="glass-pill-subtle rounded-full px-2.5 py-0.5 text-[0.68rem] font-semibold">
-              {flipped ? "Sisi QR · 360°" : "Identitas · 360°"}
-            </span>
-            <button
-              type="button"
-              onClick={() => setResetNonce((n) => n + 1)}
-              aria-label="Reset sudut kartu 3D"
-              title="Reset sudut"
-              className="glass-button pointer-events-auto grid size-7 place-items-center rounded-full"
-            >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
+          {enabled && (
+            <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+              <span className="glass-pill-subtle rounded-full px-2.5 py-0.5 text-[0.68rem] font-semibold">
+                {flipped ? "Sisi QR · 360°" : "Identitas · 360°"}
+              </span>
+              <IconButton
+                onClick={() => setResetNonce((n) => n + 1)}
+                aria-label="Reset sudut kartu 3D"
+                title="Reset sudut"
+                className="pointer-events-auto"
+              >
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+              </IconButton>
+            </div>
+          )}
         </div>
 
         <p className="text-foreground/80 text-center text-caption1 font-medium">
-          Seret kartu untuk memutar 360° secara fisik, atau ketuk tombol di bawah untuk membalik kode QR.
+          {enabled
+            ? "Seret kartu untuk memutar 360°, atau gunakan tombol di bawah untuk membalik kartu."
+            : "Gunakan tombol di bawah untuk beralih antara identitas dan kode QR."}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2">

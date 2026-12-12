@@ -19,7 +19,6 @@ import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
 import { ToastProvider } from "@/components/ui/toast";
-import { LiquidBackdrop } from "./liquid-backdrop";
 import type {
   IslandAnnouncement,
   IslandEvent,
@@ -234,7 +233,6 @@ export function AppChromeProvider({
 
   return (
     <DynamicIslandContext value={context}>
-      <LiquidBackdrop />
       <ToastProvider showNotice={showNotice} dismissNotice={dismissNotice}>
         {visible && (
           <>
@@ -256,8 +254,8 @@ export function AppChromeProvider({
             <TabBar profileLabel={page.profileTabLabel} />
           </>
         )}
-        {visible && page.notificationPromptVisible && (
-          <NotifPrompt siteName={siteName} canSubscribe={canSubscribePush} />
+        {visible && canSubscribePush && page.notificationPromptVisible && (
+          <NotifPrompt siteName={siteName} />
         )}
       </ToastProvider>
     </DynamicIslandContext>

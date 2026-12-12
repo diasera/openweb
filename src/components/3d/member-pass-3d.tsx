@@ -612,7 +612,17 @@ export function MemberPass3D(props: MemberPass3DProps) {
         backTex.needsUpdate = true;
       },
       onFrame: (dt, elapsed) => {
-        if (resetFlagRef.current) {
+        // Saat hanya satu frame diminta, sisi QR harus langsung terbaca.
+        if (dt === 0 && (resetFlagRef.current || targetFlipRef.current !== null)) {
+          orbit.state = {
+            rotX: 0.05,
+            rotY: propsRef.current.flipped ? Math.PI : -0.18,
+            velX: 0,
+            velY: 0,
+          };
+          targetFlipRef.current = null;
+          resetFlagRef.current = false;
+        } else if (resetFlagRef.current) {
           orbit.state = {
             rotX: damp(orbit.state.rotX, 0.06, 8, dt || 0.016),
             rotY: damp(orbit.state.rotY, propsRef.current.flipped ? Math.PI : -0.18, 8, dt || 0.016),
@@ -661,8 +671,9 @@ export function MemberPass3D(props: MemberPass3DProps) {
       setup={setup}
       fov={35}
       cameraPosition={[0, 0, 6.25]}
-      maxDesktopDpr={2}
-      maxTouchDpr={1.5}
+      maxDesktopDpr={1.75}
+      maxTouchDpr={1.35}
+      fpsCap={60}
       fallback={props.fallback}
       canvasClassName="cursor-grab active:cursor-grabbing touch-none outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[1.75rem]"
       className={props.className}

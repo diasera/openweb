@@ -7,6 +7,23 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ## [Unreleased]
 
+### Diubah
+
+- Memperbarui `next` dan `eslint-config-next` ke 16.5.1 serta `motion` ke 15.0.2.
+- Beranda layar sentuh memakai latar CSS statis dan memusatkan efek kaca pada navigasi. Dekorasi 3D desktop menunggu keberhasilan gambar latar.
+
+### Diperbaiki
+
+- Pemeriksaan slug anggota mengikuti daftar rute admin di `src/lib/navigation/admin-routes.ts` dan memeriksa kesesuaiannya dengan skema.
+- Galeri menyaring seluruh koleksi sebelum membagi hasil per halaman. Pencarian, kategori, jenis, dan bentuk media tetap selaras dengan URL saat kontrol diketuk berurutan atau pengunjung kembali ke halaman sebelumnya.
+- Pengunjung tetap dapat membuka pin, berpindah kartu, dan menampilkan kode QR ketika WebGL2 tidak tersedia.
+- Pil aktif navigasi mengikuti posisi dan lebar tab hingga pecahan piksel setelah digeser.
+
+### Ditambahkan
+
+- Mode grafis ringan otomatis untuk penghemat data, keterbatasan grafis, dan gulir yang tersendat berulang. Pengunjung juga dapat menonaktifkan Tampilan Spasial di Profil.
+- Fungsi baca `gallery_media_page` di `supabase/schema.sql` menghitung hasil dan mengirim satu halaman kartu publik. Instalasi yang belum memiliki fungsi ini memakai pembacaan bertahap. Lihat [alur galeri](./docs/ARCHITECTURE.md#pencarian-dan-paginasi-galeri).
+
 ## [1.5.0] - 2026-12-07
 
 ### Ditambahkan

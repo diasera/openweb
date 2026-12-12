@@ -2,12 +2,15 @@
 
 import { Box, Grid2x2, Grid3x3 } from "lucide-react";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
-import type { MediaWithSlideCount } from "@/lib/media/slides";
+import {
+  matchesMediaAspect,
+  type MediaAspectFilter,
+  type MediaViewMode,
+} from "@/lib/media/filter";
 import { cn } from "@/lib/utils/cn";
 
-export type MediaAspectFilter = "all" | "portrait" | "landscape" | "carousel";
+export type { MediaAspectFilter, MediaViewMode };
 export type MediaGridDensity = "comfortable" | "compact";
-export type MediaViewMode = "grid" | "3d";
 
 type CombinedLayoutValue = MediaGridDensity | "3d";
 
@@ -21,16 +24,7 @@ export const MEDIA_ASPECT_OPTIONS: ReadonlyArray<{
   { value: "carousel", label: "Slide" },
 ];
 
-export function matchesMediaAspectFilter(
-  item: Pick<MediaWithSlideCount, "width" | "height" | "slide_count">,
-  aspect: MediaAspectFilter,
-): boolean {
-  if (aspect === "all") return true;
-  if (aspect === "carousel") return (item.slide_count ?? 1) > 1;
-  if (!item.width || !item.height) return false;
-  if (aspect === "portrait") return item.height > item.width * 1.06;
-  return item.width > item.height * 1.06;
-}
+export const matchesMediaAspectFilter = matchesMediaAspect;
 
 /**
  * Toolbar filter bentuk visual + sakelar tata letak Masonry / Spasial 3D bersama
@@ -102,7 +96,7 @@ export function MediaGridControls({
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 flex-nowrap items-center justify-between gap-2",
+        "flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-nowrap",
         className,
       )}
     >
@@ -118,7 +112,7 @@ export function MediaGridControls({
             value: opt.value,
             label: opt.label,
           }))}
-          className="min-w-0 flex-1"
+          className="max-w-full min-w-0"
         />
       ) : (
         <span />

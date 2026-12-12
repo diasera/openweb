@@ -3,6 +3,7 @@ import { ArrowUpRight, Sparkles } from "lucide-react";
 import {
   getAlbumForEvent,
   getApprovedMedia,
+  getMemberCount,
   getMembers,
   getMemoriesToday,
   getNextEvent,
@@ -53,11 +54,14 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+const HOME_MEMBER_PREVIEW_LIMIT = 16;
+
 export default async function Home() {
   const nextEventPromise = getNextEvent();
   const [
     settings,
     members,
+    totalMembers,
     media,
     messages,
     memories,
@@ -66,7 +70,8 @@ export default async function Home() {
     latestPosts,
   ] = await Promise.all([
     getSettings(),
-    getMembers(),
+    getMembers(HOME_MEMBER_PREVIEW_LIMIT),
+    getMemberCount(),
     getApprovedMedia({ limit: 12, pinnedOnly: true }),
     getPublicMessages({ limit: 8, pinnedOnly: true }),
     getMemoriesToday(),
@@ -94,11 +99,11 @@ export default async function Home() {
         />
 
         {members.length > 0 && (
-          <section data-nosnippet aria-labelledby="home-members" className="motion-reveal spatial-corridor">
+          <section data-nosnippet aria-labelledby="home-members" className="motion-reveal">
             <SectionHeader
               id="home-members"
               title={memberLabel}
-              count={members.length}
+              count={totalMembers}
               actionHref="/anggota"
             />
             <MemberRail members={members} />
@@ -109,7 +114,7 @@ export default async function Home() {
         {(nextEvent || latestPosts.length > 0) && (
           <div
             className={cn(
-              "spatial-corridor grid gap-6",
+              "grid gap-6",
               hasEventAndPosts && "lg:grid-cols-12 lg:items-start lg:gap-5",
             )}
           >
@@ -197,7 +202,7 @@ export default async function Home() {
           </section>
         )}
 
-        <section data-nosnippet aria-labelledby="home-highlights" className="spatial-corridor">
+        <section data-nosnippet aria-labelledby="home-highlights">
           <SectionHeader
             id="home-highlights"
             title="Sorotan galeri"
@@ -209,7 +214,7 @@ export default async function Home() {
         </section>
 
         {/* Showcase Kilas Balik 3D kontras gelap-mesh agar memecah ritme kartu terang */}
-        <section aria-label="Kilas Balik" className="motion-reveal spatial-corridor">
+        <section aria-label="Kilas Balik" className="motion-reveal">
           <MotionLink
             href="/kilas-balik"
             data-spotlight
@@ -239,7 +244,7 @@ export default async function Home() {
                   Statistik karya, bulan teramai, sorotan {labels.memberPlural}, hingga Songfess favorit dalam tampilan Story interaktif.
                 </p>
               </div>
-              <span className="spatial-layer-front motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-white/82 px-5 text-sm font-bold text-[#0b0d14] shadow-[0_0_0_0.5px_rgb(0_0_0/0.28),0_10px_24px_-6px_rgb(0_0_0/0.42),inset_0_1.5px_0_#fff] backdrop-blur-md transition-transform duration-300 group-hover:scale-[1.03] group-hover:bg-white/92 sm:self-center">
+              <span className="spatial-layer-front motion-pressable inline-flex h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/75 bg-white/82 px-5 text-sm font-bold text-[#0b0d14] shadow-[0_0_0_0.5px_rgb(0_0_0/0.28),0_10px_24px_-6px_rgb(0_0_0/0.42),inset_0_1.5px_0_#fff] transition-transform duration-[var(--motion-control)] group-hover:scale-[1.03] group-hover:bg-white/92 sm:self-center">
                 <span>Buka Kilas Balik</span>
                 <ArrowUpRight
                   className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
@@ -250,7 +255,7 @@ export default async function Home() {
           </MotionLink>
         </section>
 
-        <div className="cv-auto spatial-corridor">
+        <div className="cv-auto">
           <MessageBoard
             messages={messages}
             actionHref="/pesan"

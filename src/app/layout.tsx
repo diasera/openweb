@@ -24,7 +24,6 @@ import { MotionProvider } from "@/components/motion";
 import { MusicProvider } from "@/components/public/music";
 import { ServiceWorkerRegistrar } from "@/components/public/service-worker-registrar";
 import { displayFont } from "./fonts";
-import "@onlymoein/liquidglass/styles.css";
 import "./globals.css";
 import "../components/motion/motion.css";
 

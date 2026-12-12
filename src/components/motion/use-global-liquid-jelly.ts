@@ -30,7 +30,7 @@ const JELLY_EXCLUDE_SELECTOR = [
   'nav[aria-label="Navigasi desktop"]',
   "[data-liquid-slider]",
   '[role="switch"]',
-  ".lg-switch",
+  "[data-liquid-switch]",
   "[data-no-liquid-jelly]",
   "[data-site-hero]",
   "[data-month-bar]",

@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, Box, Droplets, Music2 } from "lucide-react";
+import { useGraphics } from "@/components/3d/graphics-provider";
 import { IconPlate } from "@/components/ui/icon-plate";
 import { LiquidSlider } from "@/components/ui/liquid-slider";
 import { MenuGroup } from "@/components/ui/menu-row";
@@ -26,6 +27,7 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
   const music = useMusic();
   const { toast } = useToast();
   const appearance = useAppearancePrefs();
+  const { lite } = useGraphics();
 
   return (
     <MenuGroup>
@@ -57,9 +59,11 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
         icon={<IconPlate icon={Box} size="sm" className="bg-tone-indigo text-white" />}
         label="Tampilan Spasial"
         description={
-          appearance.spatialMode === "4d"
-            ? "Kartu balik dua sisi, respons gerak perangkat, cahaya waktu nyata, spektrum audio, & kedalaman gulir aktif."
-            : "Mode hemat daya — tampilan kedalaman kartu diratakan otomatis."
+          appearance.spatialMode === "eco"
+            ? "Hemat daya aktif. Kartu dan galeri ditampilkan tanpa animasi 3D."
+            : lite
+              ? "Efek diringankan otomatis untuk perangkat atau preferensi tampilan saat ini."
+              : "Efek 3D menyesuaikan kelancaran gulir. Matikan untuk menghemat daya."
         }
         checked={appearance.spatialMode === "4d"}
         onChange={(checked) => setSpatialModePref(checked ? "4d" : "eco")}

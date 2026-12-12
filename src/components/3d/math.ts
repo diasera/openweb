@@ -42,6 +42,23 @@ export function computeAdaptiveDpr(
   return clamp(safeDpr, 1, isCoarseTouch ? maxTouch : maxDesktop);
 }
 
+/** Abaikan satu frame tersendat, jeda tab, dan layar stabil 30 Hz. */
+export function createScrollFrameBudget() {
+  let samples = 0;
+  let slow = 0;
+  return (deltaMs: number) => {
+    if (deltaMs <= 0 || deltaMs > 250) {
+      samples = slow = 0;
+      return false;
+    }
+    if (deltaMs >= 40) slow++;
+    if (++samples < 12) return false;
+    const overloaded = slow >= 6;
+    samples = slow = 0;
+    return overloaded;
+  };
+}
+
 /**
  * Membungkus sudut (radian) ke rentang [-π, π] agar animasi putar/balik kartu
  * selalu mengambil lintasan sudut terpendek.

@@ -2,10 +2,11 @@ import { cache } from "react";
 import { createPublicSupabase, isSupabaseConfigured } from "@/lib/supabase/public";
 import type {
   CommentRow,
+  GalleryMediaPage,
   MediaRow,
   PublicMediaColumns,
 } from "@/lib/types/database";
-import { SAVED_ITEM_LIMITS } from "@/lib/constants";
+import { SAVED_ITEM_LIMITS, UPLOAD_LIMITS } from "@/lib/constants";
 import { normalizeStringList } from "@/lib/site-config";
 import { isUuid } from "@/lib/utils/id";
 import { isSchemaOutdatedError } from "@/lib/database/errors";
@@ -16,6 +17,13 @@ import {
   type MediaSlide,
   type MediaWithSlideCount,
 } from "@/lib/media/slides";
+import {
+  GALLERY_PAGE_MAX,
+  GALLERY_PAGE_SIZE,
+  matchesMediaAspect,
+  matchesMediaQuery,
+  type MediaAspectFilter,
+} from "@/lib/media/filter";
 import { DEMO_COMMENTS, DEMO_MEDIA, DEMO_MEDIA_SLIDES } from "./demo";
 import { optionalRead, unwrap, unwrapCount, unwrapFeature } from "./read";
 
@@ -28,12 +36,24 @@ export type MediaListFilter = {
   category?: string;
 };
 
-export type PublicMediaListOptions = MediaListFilter & {
+type MediaRange = MediaListFilter & {
   limit?: number;
   offset?: number;
+};
+
+type GalleryOptions = MediaRange & {
+  query?: string;
+  aspect?: MediaAspectFilter;
+};
+
+export type PublicMediaListOptions = MediaRange & {
   pinnedOnly?: boolean;
   /** Badge carousel di kartu; matikan untuk daftar besar tanpa UI (sitemap). */
   slideCounts?: boolean;
+};
+
+export type ApprovedMediaPageResult = Omit<GalleryMediaPage, "items"> & {
+  items: MediaWithSlideCount[];
 };
 
 /** Komentar versi publik: tanpa IP/device. */
@@ -53,9 +73,10 @@ const PUBLIC_MEDIA_COLUMNS =
   `${PUBLIC_MEDIA_COLUMNS_LEGACY}, album_id` as const;
 
 function matchesMediaFilter(
-  item: MediaRow,
-  filter: MediaListFilter & { pinnedOnly?: boolean },
+  item: MediaWithSlideCount,
+  filter: GalleryOptions & { pinnedOnly?: boolean },
 ): boolean {
+  if (item.status !== "approved") return false;
   if (filter.pinnedOnly && !item.is_pinned) return false;
   if (filter.albumId && item.album_id !== filter.albumId) return false;
   if (filter.type && item.type !== filter.type) return false;
@@ -65,7 +86,48 @@ function matchesMediaFilter(
   ) {
     return false;
   }
+  if (filter.query && !matchesMediaQuery(item, filter.query)) return false;
+  if (filter.aspect && filter.aspect !== "all" && !matchesMediaAspect(item, filter.aspect)) {
+    return false;
+  }
   return true;
+}
+
+/** Urutan dan hitungan mode demo mengikuti kontrak gallery_media_page. */
+export function filterMediaCollection(
+  collection: readonly MediaWithSlideCount[],
+  options: GalleryOptions & { pinnedOnly?: boolean } = {},
+): ApprovedMediaPageResult {
+  const {
+    limit = GALLERY_PAGE_SIZE,
+    offset = 0,
+    pinnedOnly = false,
+    albumId,
+    type,
+    category,
+    query,
+    aspect = "all",
+  } = options;
+
+  const hasAnyVideos = collection.some((item) => item.status === "approved" && item.type === "video");
+  const filter = { pinnedOnly, albumId, type, category, query, aspect };
+  const matched = collection.filter((item) => matchesMediaFilter(item, filter));
+  matched.sort((a, b) => {
+    if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+    const timeDiff =
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    if (timeDiff !== 0) return timeDiff;
+    return b.id.localeCompare(a.id);
+  });
+
+  const videoTotal = matched.filter((item) => item.type === "video").length;
+  return {
+    items: matched.slice(offset, offset + limit),
+    total: matched.length,
+    photoTotal: matched.length - videoTotal,
+    videoTotal,
+    hasAnyVideos,
+  };
 }
 
 function publicMediaRow(
@@ -80,8 +142,11 @@ function publicMediaRow(
   };
 }
 
-/** Jumlah item per pin untuk badge carousel; bagian opsional kartu. */
-async function withSlideCounts(rows: MediaRow[]): Promise<MediaWithSlideCount[]> {
+/** Badge bersifat opsional. Saat menyaring Slide, jumlahnya harus lengkap. */
+async function withSlideCounts(
+  rows: MediaRow[],
+  required = false,
+): Promise<MediaWithSlideCount[]> {
   if (rows.length === 0) return rows;
   const countSlides = (mediaIds: readonly string[]) => {
     const counts = new Map<string, number>();
@@ -91,21 +156,27 @@ async function withSlideCounts(rows: MediaRow[]): Promise<MediaWithSlideCount[]>
   if (!isSupabaseConfigured()) {
     return countSlides(DEMO_MEDIA_SLIDES.map((slide) => slide.media_id));
   }
-  return optionalRead(
-    "media-slide-counts",
-    async () => {
-      const slides = unwrapFeature(
-        "media-slide-counts",
-        await createPublicSupabase()
-          .from("media_slides")
-          .select("media_id")
-          .in("media_id", rows.map((row) => row.id)),
-        [],
-      );
-      return countSlides(slides.map((slide) => slide.media_id));
-    },
-    rows,
-  );
+  const readCounts = async () => {
+    const sb = createPublicSupabase();
+    const ids = rows.map((row) => row.id);
+    const slideIds: string[] = [];
+    for (;;) {
+      const query = sb
+        .from("media_slides")
+        .select("media_id", required ? { count: "exact" } : {})
+        .in("media_id", ids);
+      if (required) {
+        const end = ids.length * (UPLOAD_LIMITS.mediaPerPost - 1) - 1;
+        query.order("media_id").order("position").range(slideIds.length, end);
+      }
+      const result = await query;
+      const slides = unwrapFeature("media-slide-counts", result, []);
+      for (const slide of slides) slideIds.push(slide.media_id);
+      if (!slides.length || slideIds.length >= (result.count ?? 0)) break;
+    }
+    return countSlides(slideIds);
+  };
+  return required ? readCounts() : optionalRead("media-slide-counts", readCounts, rows);
 }
 
 export const getMediaById = cache(async (id: string): Promise<MediaRow | null> => {
@@ -226,6 +297,7 @@ export async function getApprovedMedia({
     return query
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .range(offset, offset + limit - 1);
   };
 
@@ -243,6 +315,105 @@ export async function getApprovedMedia({
   const data = unwrap("approved-media", primary);
   const rows = ((data ?? []) as unknown as PublicMediaColumns[]).map(publicMediaRow);
   return slideCounts ? withSlideCounts(rows) : rows;
+}
+
+/**
+ * Skema lama tanpa RPC. Baca kandidat berurutan per kelompok, simpan hanya
+ * halaman yang diminta. Batas respons API dapat lebih rendah dari ukuran
+ * kelompok, jadi majukan posisi sebanyak baris yang benar-benar diterima.
+ */
+async function legacyGalleryPage({
+  limit, offset, albumId, type, category, query, aspect,
+}: GalleryOptions & { limit: number; offset: number }): Promise<ApprovedMediaPageResult> {
+  const filter = { albumId, type, category };
+  const [candidates, videos] = await Promise.all([
+    getApprovedMediaCount(filter),
+    getApprovedMediaCount({ type: "video" }),
+  ]);
+  const hasAnyVideos = videos > 0;
+  if (!query && aspect === "all") {
+    const filteredVideoCount = () => {
+      if (type === "video") return candidates;
+      if (type === "photo" || !hasAnyVideos) return 0;
+      if (!albumId && !category) return videos;
+      return getApprovedMediaCount({ ...filter, type: "video" });
+    };
+    const [items, videoTotal] = await Promise.all([
+      offset < candidates ? getApprovedMedia({ ...filter, limit, offset }) : [],
+      filteredVideoCount(),
+    ]);
+    return { items, total: candidates, photoTotal: candidates - videoTotal, videoTotal, hasAnyVideos };
+  }
+
+  const items: MediaWithSlideCount[] = [];
+  let total = 0;
+  let videoTotal = 0;
+  const needSlides = aspect === "carousel";
+  const advancedFilter = { query, aspect };
+  for (let start = 0; start < candidates; ) {
+    const rows = await getApprovedMedia({
+      ...filter,
+      offset: start,
+      limit: needSlides ? GALLERY_PAGE_MAX : 500,
+      slideCounts: false,
+    });
+    const batch = needSlides ? await withSlideCounts(rows, true) : rows;
+    if (!batch.length) break;
+    start += batch.length;
+    for (const row of batch) {
+      if (!matchesMediaFilter(row, advancedFilter)) continue;
+      if (total >= offset && items.length < limit) items.push(row);
+      if (row.type === "video") videoTotal++;
+      total++;
+    }
+  }
+  return {
+    items: needSlides ? items : await withSlideCounts(items),
+    total,
+    photoTotal: total - videoTotal,
+    videoTotal,
+    hasAnyVideos,
+  };
+}
+
+/** Filter seluruh koleksi sebelum paginasi. RPC mengembalikan hanya kartu pada halaman ini. */
+export async function getApprovedMediaPage({
+  limit = GALLERY_PAGE_SIZE,
+  offset = 0,
+  albumId,
+  type,
+  category,
+  query,
+  aspect = "all",
+}: GalleryOptions = {}): Promise<ApprovedMediaPageResult> {
+  const options = {
+    limit: Math.max(1, Math.min(limit, GALLERY_PAGE_MAX)),
+    offset: Math.max(0, offset),
+    albumId,
+    type,
+    category,
+    aspect,
+    query: query?.trim() || undefined,
+  };
+  if (!isSupabaseConfigured()) {
+    return filterMediaCollection(await withSlideCounts(DEMO_MEDIA), options);
+  }
+
+  const result = await createPublicSupabase().rpc("gallery_media_page", {
+    p_limit: options.limit,
+    p_offset: options.offset,
+    p_album_id: albumId,
+    p_type: type,
+    p_category: category,
+    p_query: options.query,
+    p_aspect: aspect,
+  });
+  if (result.error && isSchemaOutdatedError(result.error)) {
+    return legacyGalleryPage(options);
+  }
+  const page = unwrap("gallery-media-page", result);
+  if (!page) throw new Error("Hasil halaman galeri tidak tersedia.");
+  return { ...page, items: page.items.map(publicMediaRow) };
 }
 
 /** Baris ringkas pin dalam satu album untuk navigasi Sebelumnya/Berikutnya di /pin/[id]. */

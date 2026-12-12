@@ -15,6 +15,7 @@ import {
 } from "three";
 import { cn } from "@/lib/utils/cn";
 import { computeAdaptiveDpr } from "./math";
+import { openGraphicsContext, useGraphics } from "./graphics-provider";
 import {
   observeThemeChanges,
   readThemePalette3D,
@@ -123,6 +124,7 @@ export function SpatialCanvas({
   const pausedRef = useRef(paused);
   const pauseHookRef = useRef<(() => void) | null>(null);
   const [failed, setFailed] = useState(false);
+  const { enabled, reportFailure } = useGraphics();
   const [camX, camY, camZ] = cameraPosition;
 
   useEffect(() => {
@@ -137,21 +139,27 @@ export function SpatialCanvas({
   useEffect(() => {
     const host = hostRef.current;
     const canvas = canvasRef.current;
-    if (!host || !canvas) return;
+    if (!enabled || !host || !canvas) return;
 
-    const highContrast = window.matchMedia("(prefers-contrast: more)");
-    const forcedColors = window.matchMedia("(forced-colors: active)");
     const reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarseTouchMq = window.matchMedia("(hover: none) and (pointer: coarse)");
 
     let disposed = false;
     const triggerFallback = () => {
       queueMicrotask(() => {
-        if (!disposed) setFailed(true);
+        if (!disposed) {
+          setFailed(true);
+          reportFailure();
+        }
       });
     };
 
-    if (highContrast.matches || forcedColors.matches) {
+    const context = openGraphicsContext(canvas, {
+      alpha: true,
+      antialias: !coarseTouchMq.matches,
+      powerPreference: "default",
+    });
+    if (!context) {
       triggerFallback();
       return () => {
         disposed = true;
@@ -162,6 +170,7 @@ export function SpatialCanvas({
     try {
       renderer = new WebGLRenderer({
         canvas,
+        context,
         alpha: true,
         antialias: !coarseTouchMq.matches,
         powerPreference: "default",
@@ -183,8 +192,10 @@ export function SpatialCanvas({
     const camera = new PerspectiveCamera(fov, 1, 0.1, 100);
     camera.position.set(camX, camY, camZ);
 
-    let palette = readThemePalette3D();
-    let envHandle = withStudioEnv ? createStudioEnvironment(renderer, palette) : null;
+    const palette = readThemePalette3D();
+    const makeEnvironment = (colors: ThemePalette3D) =>
+      createStudioEnvironment(renderer, colors, coarseTouchMq.matches ? 128 : 256);
+    let envHandle = withStudioEnv ? makeEnvironment(palette) : null;
     if (envHandle) {
       scene.environment = envHandle.target.texture;
     }
@@ -194,19 +205,18 @@ export function SpatialCanvas({
     let themeDirty = false;
     let pendingPalette: ThemePalette3D | null = null;
     let rafId = 0;
+    let needsPaint = false;
     let elapsed = 0;
     let lastTs = performance.now();
     let lastPaintTs = 0;
     const minFrameMs = fpsCap ? 1000 / fpsCap : 0;
-    const isEco = () => document.documentElement.dataset.spatial === "eco";
     const isHalted = () =>
       disposed ||
       contextLost ||
       document.hidden ||
       !visible ||
       pausedRef.current ||
-      reducedMotionMq.matches ||
-      isEco();
+      reducedMotionMq.matches;
 
     const controllerBox: { current: SpatialSceneController | void } = {
       current: undefined,
@@ -214,17 +224,32 @@ export function SpatialCanvas({
 
     const paintOnce = (dt: number) => {
       if (disposed || contextLost) return;
+      if (!visible || document.hidden || pausedRef.current) {
+        needsPaint = true;
+        return;
+      }
+      needsPaint = false;
       controllerBox.current?.onFrame?.(dt, elapsed);
       renderer.render(scene, camera);
     };
 
+    // Interaksi beruntun berbagi satu frame. Loop aktif sudah menggambar
+    // perubahan berikutnya, termasuk tekstur yang selesai dimuat.
     const requestPaint = () => {
-      if (disposed || contextLost) return;
-      paintOnce(0);
+      if (disposed || contextLost || rafId || !reducedMotionMq.matches) return;
+      if (document.hidden || !visible || pausedRef.current) {
+        needsPaint = true;
+        return;
+      }
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        paintOnce(0);
+      });
     };
 
-    const syncSize = () => {
-      const rect = host.getBoundingClientRect();
+    let lastWidth = 0;
+    let lastHeight = 0;
+    const syncSize = (rect: Pick<DOMRect, "width" | "height">) => {
       const width = Math.max(1, Math.round(rect.width));
       const height = Math.max(1, Math.round(rect.height));
       const dpr = computeAdaptiveDpr(
@@ -233,11 +258,16 @@ export function SpatialCanvas({
         maxDesktopDpr,
         maxTouchDpr,
       );
-      renderer.setPixelRatio(dpr);
-      renderer.setSize(width, height, false);
+      if (width === lastWidth && height === lastHeight && renderer.getPixelRatio() === dpr) {
+        return false;
+      }
+      lastWidth = width;
+      lastHeight = height;
+      renderer.setDrawingBufferSize(width, height, dpr);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       controllerBox.current?.onResize?.(width, height);
+      return true;
     };
 
     controllerBox.current = setupRef.current({
@@ -251,16 +281,15 @@ export function SpatialCanvas({
       requestPaint,
     });
 
-    syncSize();
+    syncSize(host.getBoundingClientRect());
     paintOnce(0);
     canvas.style.opacity = "1";
 
     const applyThemeNow = (next: ThemePalette3D) => {
-      palette = next;
       themeDirty = false;
       pendingPalette = null;
       if (withStudioEnv && !contextLost) {
-        const nextEnv = createStudioEnvironment(renderer, next);
+        const nextEnv = makeEnvironment(next);
         scene.environment = nextEnv.target.texture;
         envHandle?.dispose();
         envHandle = nextEnv;
@@ -293,6 +322,7 @@ export function SpatialCanvas({
     const startLoop = () => {
       if (visible && !document.hidden && !pausedRef.current) {
         flushPendingTheme();
+        if (needsPaint && reducedMotionMq.matches) requestPaint();
       }
       if (isHalted() || rafId) {
         return;
@@ -313,9 +343,8 @@ export function SpatialCanvas({
       else startLoop();
     };
 
-    const ro = new ResizeObserver(() => {
-      syncSize();
-      paintOnce(0);
+    const ro = new ResizeObserver(([entry]) => {
+      if (entry && syncSize(entry.contentRect)) paintOnce(0);
     });
     ro.observe(host);
 
@@ -335,16 +364,15 @@ export function SpatialCanvas({
     };
     document.addEventListener("visibilitychange", onVisibility);
 
-    const onMotionOrEcoChange = () => {
-      if (reducedMotionMq.matches || isEco()) {
-        stopLoop();
+    const onMotionChange = () => {
+      stopLoop();
+      if (reducedMotionMq.matches) {
         paintOnce(0);
       } else {
         startLoop();
       }
     };
-    reducedMotionMq.addEventListener("change", onMotionOrEcoChange);
-    window.addEventListener("openweb:appearance-updated", onMotionOrEcoChange);
+    reducedMotionMq.addEventListener("change", onMotionChange);
 
     const onContextLost = (event: Event) => {
       event.preventDefault();
@@ -352,6 +380,7 @@ export function SpatialCanvas({
       stopLoop();
       canvas.style.opacity = "0";
       setFailed(true);
+      reportFailure();
     };
     canvas.addEventListener("webglcontextlost", onContextLost);
 
@@ -374,18 +403,17 @@ export function SpatialCanvas({
       ro.disconnect();
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      reducedMotionMq.removeEventListener("change", onMotionOrEcoChange);
-      window.removeEventListener("openweb:appearance-updated", onMotionOrEcoChange);
+      reducedMotionMq.removeEventListener("change", onMotionChange);
       canvas.removeEventListener("webglcontextlost", onContextLost);
       controllerBox.current?.dispose?.();
       envHandle?.dispose();
       disposeSceneResources(scene);
       renderer.dispose();
     };
-  }, [camX, camY, camZ, fov, fpsCap, maxDesktopDpr, maxTouchDpr, withStudioEnv]);
+  }, [camX, camY, camZ, enabled, fov, fpsCap, maxDesktopDpr, maxTouchDpr, reportFailure, withStudioEnv]);
 
-  if (failed && fallback) {
-    return <>{fallback}</>;
+  if (failed || !enabled) {
+    return fallback ?? null;
   }
 
   return (

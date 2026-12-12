@@ -2,7 +2,6 @@ import { ArrowUpRight, ChevronRight, LockKeyhole } from "lucide-react";
 import { ADMIN_AUTH_PATHS } from "@/lib/constants";
 import { cn } from "@/lib/utils/cn";
 import { KineticWords, MotionLink, blurDelay, listReveal } from "@/components/motion";
-import { LazyEmblem3D } from "@/components/3d/lazy-3d";
 import {
   DESTINATION_ICONS,
   type Destination,
@@ -89,24 +88,13 @@ export function ProfilHub({
           aria-labelledby="profil-title"
           className={cardClass("elevated", "relative overflow-hidden rounded-[2rem] text-center")}
         >
-          <div className="liquid-gradient grain relative h-32 sm:h-40" aria-hidden="true" />
-          <div className="relative -mt-20 flex flex-col items-center justify-center sm:-mt-22">
-            <div className="relative size-36 sm:size-40">
-              <LazyEmblem3D
-                siteName={siteName}
-                logoUrl={logoUrl}
-                className="h-full w-full"
-                fallback={
-                  <div className="grid h-full w-full place-items-center">
-                    <span className="avatar-ring motion-ring-spin animate-control-pop rounded-full p-[3px]">
-                      <span className="glass block rounded-full p-1">
-                        <SiteLogo name={siteName} url={logoUrl} size={96} />
-                      </span>
-                    </span>
-                  </div>
-                }
-              />
-            </div>
+          <div className="liquid-gradient relative h-28 sm:h-36" aria-hidden="true" />
+          <div className="relative -mt-15 flex flex-col items-center justify-center sm:-mt-16">
+            <span className="avatar-ring motion-ring-spin animate-control-pop rounded-full p-[3px] shadow-elevated">
+              <span className="bg-surface/92 dark:bg-surface/90 block rounded-full p-1.5 ring-1 ring-inset ring-white/60 dark:ring-white/15">
+                <SiteLogo name={siteName} url={logoUrl} size={88} />
+              </span>
+            </span>
           </div>
           <div className="px-5 pb-6 pt-1 sm:px-8">
             <h1
@@ -118,7 +106,7 @@ export function ProfilHub({
             {lead && (
               <p
                 className="text-muted motion-blur-in mx-auto mt-1.5 max-w-md text-subhead text-balance"
-                style={blurDelay(200)}
+                style={blurDelay(60)}
               >
                 {lead}
               </p>
@@ -128,7 +116,7 @@ export function ProfilHub({
                 <div
                   key={item.label}
                   className="glass-well motion-blur-in flex flex-col-reverse rounded-2xl px-2 py-3"
-                  style={blurDelay(260 + index * 70)}
+                  style={blurDelay(90 + index * 45)}
                 >
                   <dt className="text-muted truncate text-caption1 font-medium">{item.label}</dt>
                   <dd className="font-display text-title2 font-bold tabular-nums">

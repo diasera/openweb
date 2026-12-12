@@ -17,14 +17,18 @@ function transpiledModuleUrl(source, fileName) {
   return `data:text/javascript;base64,${Buffer.from(output).toString("base64")}`;
 }
 
-function adminProfilePaths(source) {
-  const featureStart = source.indexOf("export const ADMIN_FEATURE_META");
-  const managedEnd = source.indexOf("function matchesPath");
-  assert(featureStart >= 0 && managedEnd > featureStart, "Blok route admin tidak ditemukan.");
-  const block = source.slice(featureStart, managedEnd);
-  const segments = [...block.matchAll(/"\/profil\/([a-z0-9-]+)"/g)].map(
-    (match) => match[1],
+function extractManagedSlugs(paths) {
+  assert(
+    Array.isArray(paths) && paths.length > 0,
+    "ADMIN_MANAGED_PATHS kosong atau bukan array.",
   );
+  const segments = paths.map((path) => {
+    assert(
+      typeof path === "string" && /^\/profil\/[a-z0-9-]+$/.test(path),
+      `Format ADMIN_MANAGED_PATHS tidak valid: ${String(path)}`,
+    );
+    return path.slice("/profil/".length);
+  });
   return [...new Set(segments)].sort();
 }
 
@@ -47,16 +51,41 @@ function sqlReservedSlugs(source) {
     .sort();
 }
 
-const [constantsSource, utilitySource, memberSource, schema] =
+const [adminRoutesSource, utilitySource, memberSource, schema] =
   await Promise.all([
-    read("src/lib/constants.ts"),
+    read("src/lib/navigation/admin-routes.ts"),
     read("src/lib/utils/slug.ts"),
     read("src/lib/members/slug.ts"),
     read("supabase/schema.sql"),
   ]);
 
-const reserved = adminProfilePaths(constantsSource);
-assert.deepEqual(sqlReservedSlugs(schema), reserved, "Reserved slug schema drift.");
+const testableAdminRoutesSource = adminRoutesSource.replace(
+  /^import type .*\r?\n/gm,
+  "",
+);
+assert(
+  !testableAdminRoutesSource.includes('"@/lib/'),
+  "Import alias @/lib di src/lib/navigation/admin-routes.ts belum diganti untuk pengujian.",
+);
+const adminRoutesModule = await import(
+  transpiledModuleUrl(
+    testableAdminRoutesSource,
+    "src/lib/navigation/admin-routes.ts",
+  )
+);
+
+const reserved = extractManagedSlugs(adminRoutesModule.ADMIN_MANAGED_PATHS);
+assert(reserved.includes("login"), "Slug terpesan wajib mencakup login.");
+assert(reserved.includes("setup"), "Slug terpesan wajib mencakup setup.");
+assert(
+  reserved.includes("ringkasan"),
+  "Slug terpesan wajib mencakup alias lama ringkasan.",
+);
+assert.deepEqual(
+  sqlReservedSlugs(schema),
+  reserved,
+  "Reserved slug schema drift.",
+);
 
 for (const name of [
   "member_slug_base",
@@ -73,7 +102,7 @@ const testableMemberSource = memberSource
   .replace(
     /import \{ ADMIN_MANAGED_PATHS \} from "@\/lib\/constants";\r?\n/,
     `const ADMIN_MANAGED_PATHS = ${JSON.stringify(
-      reserved.map((slug) => `/profil/${slug}`),
+      adminRoutesModule.ADMIN_MANAGED_PATHS,
     )};\n`,
   )
   .replace(
@@ -96,6 +125,12 @@ const allocated = ["Dimas", "Dimas", "Dimas 2"].map((name) => {
 });
 assert.deepEqual(allocated, ["dimas", "dimas-2", "dimas-2-2"]);
 assert.equal(memberModule.nextAvailableMemberSlug("Admin", []), "admin-2");
+assert.equal(memberModule.nextAvailableMemberSlug("Login", []), "login-2");
+assert.equal(memberModule.nextAvailableMemberSlug("Setup", []), "setup-2");
+assert.equal(
+  memberModule.nextAvailableMemberSlug("Ringkasan", []),
+  "ringkasan-2",
+);
 assert.equal(memberModule.slugifyMemberName("  Dímás  "), "dimas");
 assert.equal(memberModule.slugifyMemberName("山田"), "member");
 assert.equal(
@@ -109,5 +144,5 @@ assert.equal(memberModule.nextAvailableMemberSlug("Dimas", ["dimas-2"], "dimas-2
 assert.equal(memberModule.nextAvailableMemberSlug("Budi", [], "dimas-2"), "budi");
 
 console.log(
-  `Member slug contract OK: ${reserved.length} reserved routes, ${allocated.length + 7} fixtures.`,
+  `Member slug contract OK: ${reserved.length} reserved routes, ${allocated.length + 10} fixtures.`,
 );

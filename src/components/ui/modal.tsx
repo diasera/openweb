@@ -221,30 +221,27 @@ function NativeModalDialog({
       }}
       onPointerDown={onDialogPointerDown}
       onPointerUp={onDialogPointerUp}
-      className="fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none items-end justify-center overflow-hidden bg-transparent p-0 text-inherit backdrop:bg-transparent open:flex sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none items-end justify-center overflow-hidden bg-transparent p-0 text-inherit backdrop:bg-transparent open:flex sm:items-center sm:p-4"
     >
       <m.div
         aria-hidden="true"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={TWEEN_FAST}
         style={{ opacity: backdropDragOpacity }}
-        className="pointer-events-none fixed inset-0 bg-black/48 backdrop-blur-md"
+        className="pointer-events-none fixed inset-0 bg-black/52"
       />
       <m.div
         ref={sheetRef}
         initial={{
           x: origin.initialX,
           y: origin.initialY,
-          scale: 0.86,
-          opacity: 0.01,
+          scale: 0.9,
         }}
-        animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+        animate={{ x: 0, y: 0, scale: 1 }}
         exit={{
           x: Math.round(origin.initialX * 0.65),
           y: Math.round(origin.initialY * 0.65) + 18,
-          scale: 0.9,
+          scale: 0.92,
           opacity: 0,
         }}
         transition={SPRING_SHEET}
@@ -258,9 +255,7 @@ function NativeModalDialog({
       >
         <CrystalGlass
           clarity="sheet"
-          bezel={26}
-          thickness={14}
-          className="glass-materialize rounded-t-ios-lg sm:rounded-ios-lg flex max-h-[92dvh] w-full flex-col overflow-hidden"
+          className="rounded-t-ios-lg sm:rounded-ios-lg flex max-h-[92dvh] w-full flex-col overflow-hidden"
         >
           <header
             onPointerDown={onHeaderPointerDown}
