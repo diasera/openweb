@@ -12,11 +12,10 @@ import { useRouter } from "next/navigation";
 import { ImageIcon, RotateCcw } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
-import { Masonry } from "@/components/ui/masonry";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { LazySpatialGallery3D } from "@/components/3d/lazy-3d";
-import { MediaCard } from "@/components/public/media-card";
+import { MediaGrid } from "@/components/public/media-grid";
 import { FilterChips } from "@/components/public/filter-chips";
 import {
   MediaGridControls,
@@ -27,7 +26,6 @@ import {
   galleryQuery,
   type GalleryFilters,
 } from "@/lib/media/filter";
-import { listReveal } from "@/components/motion";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 import { buildQueryHref } from "@/lib/utils/url";
 
@@ -135,7 +133,7 @@ export function GaleriBrowser({
   }
 
   return (
-    <div className="space-y-3.5" aria-busy={isPending || undefined}>
+    <div className="flex min-w-0 flex-col gap-3.5" aria-busy={isPending || undefined}>
       {/* Baris kontrol apung ramping tanpa kotak pembungkus kaku */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
@@ -143,7 +141,7 @@ export function GaleriBrowser({
             value={draftQuery}
             onChange={handleQueryChange}
             maxLength={GALLERY_QUERY_LIMIT}
-            placeholder="Cari judul, keterangan, kategori, atau pengunggah…"
+            placeholder="Cari judul, kategori, atau pengunggah…"
             label="Cari media galeri"
           />
         </div>
@@ -216,17 +214,7 @@ export function GaleriBrowser({
       ) : selected.view === "3d" ? (
         <LazySpatialGallery3D items={media} />
       ) : (
-        <Masonry density={density} itemCount={media.length}>
-          {media.map((m, index) => (
-            <div key={m.id} {...listReveal(index)}>
-              <MediaCard
-                media={m}
-                showMeta={density === "comfortable"}
-                priority={index < 2}
-              />
-            </div>
-          ))}
-        </Masonry>
+        <MediaGrid items={media} density={density} showMeta aboveFold />
       )}
     </div>
   );

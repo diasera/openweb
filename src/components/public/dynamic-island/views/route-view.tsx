@@ -193,14 +193,11 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
         </m.div>
 
         {/* Lensa pembesar lintas-browser saat tetesan desktop sedang meluncur/digeser */}
-        {scrub.ready && (
+        {scrub.lifted && (
           <m.div
             aria-hidden="true"
             style={{ clipPath: scrub.loupeClipPath }}
-            className={cn(
-              "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 transition-opacity duration-150",
-              scrub.lifted ? "opacity-100" : "opacity-0",
-            )}
+            className="pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5"
           >
             {DESKTOP_TABS.map((tab) => {
               const Icon = tab.icon;

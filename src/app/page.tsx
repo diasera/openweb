@@ -99,7 +99,7 @@ export default async function Home() {
         />
 
         {members.length > 0 && (
-          <section data-nosnippet aria-labelledby="home-members" className="motion-reveal">
+          <section data-nosnippet aria-labelledby="home-members">
             <SectionHeader
               id="home-members"
               title={memberLabel}
@@ -121,10 +121,7 @@ export default async function Home() {
             {nextEvent && (
               <section
                 aria-labelledby="home-event"
-                className={cn(
-                  "motion-reveal flex flex-col",
-                  hasEventAndPosts && "lg:col-span-7",
-                )}
+                className={cn("flex flex-col", hasEventAndPosts && "lg:col-span-7")}
               >
                 <SectionHeader
                   id="home-event"
@@ -148,10 +145,7 @@ export default async function Home() {
             {latestPosts.length > 0 && (
               <section
                 aria-labelledby="home-posts"
-                className={cn(
-                  "motion-reveal flex flex-col",
-                  hasEventAndPosts && "lg:col-span-5",
-                )}
+                className={cn("flex flex-col", hasEventAndPosts && "lg:col-span-5")}
               >
                 <SectionHeader
                   id="home-posts"

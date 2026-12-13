@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils/cn";
 /** Fragmen waktu kecil agar browser (termasuk browser seluler) melukis frame pertama. */
 const FIRST_FRAME = "#t=0.1";
 
+// Peramban tanpa dukungan loading pada video tetap meminta metadata.
+const VIDEO_PREVIEW = { loading: "lazy", preload: "metadata" } as const;
+
 /**
  * Pratinjau diam satu media untuk kartu dan daftar: foto atau poster lewat
  * next/image, video tanpa poster memakai frame pertamanya sendiri (tanpa
@@ -58,7 +61,7 @@ export function MediaPreview({
         src={`${media.url}${FIRST_FRAME}`}
         muted
         playsInline
-        preload="metadata"
+        {...VIDEO_PREVIEW}
         tabIndex={-1}
         aria-hidden="true"
         className={cn(

@@ -617,7 +617,12 @@
   height: 0.4375rem;
   border-radius: 999px;
   background-color: currentColor;
-  animation: event-live-pulse 1.6s ease-in-out infinite;
+  /* Status tetap terbaca setelah isyarat pertama selesai. */
+  animation: event-live-pulse var(--motion-sheet) ease-in-out 2;
+}
+
+:global(html[data-render-quality="lite"]) .eventChipDot {
+  animation: none;
 }
 
 @keyframes event-live-pulse {
@@ -627,8 +632,8 @@
     opacity: 1;
   }
   50% {
-    transform: scale(1.6);
-    opacity: 0.35;
+    transform: scale(1.25);
+    opacity: 0.62;
   }
 }
 

@@ -1,5 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { masonryImageSizes } from "@/components/ui/masonry";
+import { responsiveImageSizes } from "@/lib/media/display";
+import nextConfig from "../../next.config";
 
 const PUBLIC_ROUTES = [
   "/",
@@ -39,7 +42,9 @@ test.describe("Smoke & runtime integrity (demo mode)", () => {
 
       const response = await page.goto(route, { waitUntil: "networkidle" });
       expect(response?.status()).toBe(200);
-      await expect(page.locator("#main-content")).toBeVisible();
+      const main = page.locator("#main-content");
+      await expect(main).toHaveCount(1);
+      await expect(main).toBeVisible();
 
       expect(pageErrors, `Uncaught pageerror di ${route}`).toEqual([]);
       expect(consoleErrors, `Console error di ${route}`).toEqual([]);
@@ -208,6 +213,13 @@ test.describe("Keyboard & dialog interactions", () => {
     expect(mobileGlass.barHeight).toBe(56);
     expect(mobileGlass.fabWidth).toBe(56);
     expect(mobileGlass.fabHeight).toBe(56);
+    const pane = page.locator(".floating-tabbar .crystal-glass");
+    await expect(pane).toHaveAttribute("data-glass-clarity", "chrome");
+    expect(await pane.evaluate((el) => getComputedStyle(el, "::after").backgroundImage))
+      .toContain("linear-gradient");
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect.poll(() => pane.evaluate((el) => getComputedStyle(el, "::after").content))
+      .toBe("none");
   });
 
   test("Kapsul Atas di mobile tidak pernah kosong atau hilang ikon saat pindah menu cepat", async ({
@@ -379,13 +391,17 @@ test.describe("Interaksi gerak & gestur Liquid Glass", () => {
     await page.waitForTimeout(220);
 
     // 2b. Mobile: geser horizontal pada Tab Bar berpindah dari Beranda -> Galeri
+    const lens = tabBar.locator('[aria-hidden="true"][style*="clip-path"]');
+    await expect(lens).toHaveCount(0);
     await page.mouse.move(b0!.x + b0!.width / 2, b0!.y + b0!.height / 2);
     await page.mouse.down();
     await page.mouse.move(b1!.x + b1!.width / 2, b1!.y + b1!.height / 2, { steps: 10 });
     await expect(tabBar).toHaveAttribute("data-lifted", "true");
+    await expect(lens).toHaveCount(1);
     await page.mouse.up();
     await page.waitForURL(/\/galeri/, { timeout: 8000 });
     await expect(page.getByRole("heading", { name: "Galeri" })).toBeVisible();
+    await expect(lens).toHaveCount(0);
     await page.waitForTimeout(350);
 
     // 3. Tarik ke bawah pada Kapsul Atas membuka Quick Panel
@@ -517,12 +533,132 @@ test.describe("WCAG 2.2 AA accessibility audit (Light & Dark)", () => {
   }
 });
 
+test.describe("Pemuatan awal galeri", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+
+  test("kartu lanjutan tetap terlihat tanpa animasi gulir", async ({ page }) => {
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const cards = page.locator(".masonry > *");
+    await expect(cards.nth(6)).toBeAttached();
+    await cards.last().scrollIntoViewIfNeeded();
+    await expect(cards.last()).toBeInViewport();
+    const moving = await cards.evaluateAll((items) =>
+      items.slice(6).filter((item) => getComputedStyle(item).animationName !== "none").length,
+    );
+    expect(moving).toBe(0);
+  });
+
+  test("tujuan pin baru dimuat setelah fokus keyboard atau arah kursor", async ({ page }) => {
+    const prefetched = new Set<string>();
+    page.on("request", (request) => {
+      const headers = request.headers();
+      if (headers["next-router-prefetch"] || headers["next-router-segment-prefetch"]) {
+        prefetched.add(new URL(request.url()).pathname);
+      }
+    });
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const cards = page.locator('.masonry a[href^="/pin/"]');
+    const first = await cards.first().getAttribute("href");
+    const second = await cards.nth(1).getAttribute("href");
+    expect([...prefetched]).toEqual([]);
+
+    await page.keyboard.press("Tab");
+    await cards.first().focus();
+    await expect.poll(() => [...prefetched]).toEqual([first]);
+    await cards.nth(1).hover();
+    await expect.poll(() => [...prefetched]).toEqual([first, second]);
+  });
+});
+
 test.describe("Filter galeri pada layar sentuh", () => {
   test.use({
     viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
     hasTouch: true,
     isMobile: true,
     reducedMotion: "no-preference",
+  });
+
+  for (const dpr of [2, 2.75, 3]) {
+    test.describe(`Resolusi gambar DPR ${dpr}`, () => {
+      test.use({ deviceScaleFactor: dpr });
+
+      test("avatar dan kedua kepadatan galeri memakai ukuran yang sesuai", async ({ page }) => {
+        // Data demo memakai gradien. Uji pemilihan peramban dengan lebar dari konfigurasi proyek.
+        await page.route("**/fixture-*.jpg?*", (route) => route.fulfill({
+          contentType: "image/svg+xml",
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"/>',
+        }));
+        await page.goto("/galeri", { waitUntil: "networkidle" });
+        const cards = page.locator(".masonry .motion-card");
+        await expect(page.getByRole("group", { name: "Mode tampilan galeri" })
+          .locator(".liquid-pill-thumb")).toBeVisible();
+        const count = await cards.count();
+        for (const mode of ["comfortable", "compact", "avatar"] as const) {
+          if (mode === "compact") {
+            await page.getByRole("button", { name: "Tampilan grid padat" }).tap();
+          }
+          const avatar = mode === "avatar";
+          const sizes = avatar
+            ? responsiveImageSizes("56px", false)
+            : responsiveImageSizes(masonryImageSizes(mode, count), true);
+          const srcset = nextConfig.images?.imageSizes
+            ?.map((w) => `/fixture-${mode}.jpg?w=${w} ${w}w`).join(", ");
+          const result = await cards.first().evaluate(async (element, attrs) => {
+            const image = new Image();
+            image.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+            if (attrs.avatar) {
+              image.style.width = "48px";
+              image.loading = "lazy";
+            }
+            // sizes="auto" dapat mengganti kandidat setelah lebar elemen terukur.
+            await new Promise<void>((resolve, reject) => {
+              image.onload = () => resolve();
+              image.onerror = () => reject(new Error(`Gagal memuat ${image.currentSrc}`));
+              image.sizes = attrs.sizes;
+              image.srcset = attrs.srcset ?? "";
+              element.append(image);
+            });
+            const selected = Number(new URL(image.currentSrc).searchParams.get("w"));
+            const needed = image.offsetWidth * window.devicePixelRatio;
+            image.remove();
+            return { selected, needed };
+          }, { avatar, sizes, srcset });
+          expect(result.selected, mode).toBeGreaterThanOrEqual(result.needed);
+          expect(result.selected, mode).toBeLessThanOrEqual(result.needed * 1.25);
+        }
+      });
+    });
+  }
+
+  test("penanda pengumuman tetap terlihat setelah denyut berhenti", async ({ page }) => {
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const notice = page.getByRole("button", { name: /^Pengumuman baru/ });
+    await expect(notice).toBeVisible();
+    await expect.poll(() =>
+      notice.evaluate((el) => el.getAnimations({ subtree: true }).filter(
+        (animation) => animation.playState === "running",
+      ).length),
+    ).toBe(0);
+    await expect(notice).toBeVisible();
+  });
+
+  test("kontrol sejajar dan pil mengikuti pilihan tanpa lensa saat gerak dikurangi", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const aspect = page.getByRole("group", { name: "Filter bentuk media" });
+    const layout = page.getByRole("group", { name: "Mode tampilan galeri" });
+    const row = await aspect.boundingBox();
+    const mode = await layout.boundingBox();
+    expect(row?.height).toBe(44);
+    expect(mode?.height).toBe(row?.height);
+    expect(mode?.y).toBe(row?.y);
+    const compact = layout.getByRole("button", { name: "Tampilan grid padat" });
+    await compact.tap();
+    await expect(compact).toHaveAttribute("aria-pressed", "true");
+    const pill = layout.locator(".liquid-pill-thumb");
+    await expect(pill).toHaveAttribute("data-lifted", "false");
+    await expect.poll(() => pill.boundingBox()).toEqual(await compact.boundingBox());
   });
 
   test("pencarian dan bentuk bertahan setelah muat ulang dan kembali", async ({ page }) => {
@@ -842,12 +978,9 @@ test.describe("Pengalaman Full 3D (Galeri Spasial, Kartu ID 3D, Medali & Kristal
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.goto("/", { waitUntil: "networkidle" });
 
-    // Pastikan tidak ada kanvas 3D mengambang di latar belakang body/shell
+    // Fase cahaya dipasang oleh MotionProvider setelah hidrasi.
+    await expect(page.locator("html")).toHaveAttribute("data-day-phase", /^(dawn|day|golden|night)$/);
     await expect(page.locator("canvas.-z-10:not([data-liquid-backdrop])")).toHaveCount(0);
-
-    // Pastikan Circadian Optics 4D aktif di root dokumen
-    const dayPhase = await page.evaluate(() => document.documentElement.dataset.dayPhase);
-    expect(["dawn", "day", "golden", "night"]).toContain(dayPhase);
 
     const homeDeck = page.locator('#pesan [aria-label="Panggung Pesan Anonim 3D"]');
     await expect(homeDeck).toBeVisible();

@@ -159,6 +159,9 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
+    // Pada DPR 2,75, avatar 48px dan kartu 114px / 173px membutuhkan
+    // 132px, 314px, dan 476px. Pertahankan juga lebar bawaan untuk URL lama.
+    imageSizes: [32, 48, 64, 96, 128, 160, 256, 320, 384, 480, 560],
     // Nama objek storage bersifat unik/immutable. Pertahankan hasil optimasi
     // Next Image agar cold request hero dan kartu tidak berulang tiap 4 jam.
     minimumCacheTTL: 31_536_000,

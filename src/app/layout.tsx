@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { ViewTransition } from "react";
 import Script from "next/script";
 import { getLatestAnnouncement, getNextEvent, getSettings } from "@/lib/data";
 import { getPublicMusicTracks } from "@/lib/data/music";
@@ -172,9 +171,9 @@ export default async function RootLayout({
               latestAnnouncement={latestAnnouncement}
               canSubscribePush={isSupabaseConfigured()}
             >
-              {/* Island & tab bar milik AppChromeProvider tetap di luar
-                  transisi; hanya konten halaman yang bermorph antar rute. */}
-              <ViewTransition>{children}</ViewTransition>
+              {/* MotionPage mengatur masuk rute. SharedMorph menghubungkan
+                  elemen bernama tanpa menganimasikan seluruh kerangka awal. */}
+              {children}
             </AppChromeProvider>
           </MusicProvider>
         </MotionProvider>

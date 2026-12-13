@@ -224,14 +224,11 @@ export function EventCountdown({
           })}
         </m.div>
 
-        {scrub.ready && (
+        {scrub.lifted && (
           <m.div
             aria-hidden="true"
             style={{ clipPath: scrub.loupeClipPath }}
-            className={cn(
-              "pointer-events-none absolute inset-0 z-30 grid grid-cols-4 gap-1.5 p-1.5 transition-opacity duration-150 sm:gap-2 sm:p-2",
-              scrub.lifted ? "opacity-100" : "opacity-0",
-            )}
+            className="pointer-events-none absolute inset-0 z-30 grid grid-cols-4 gap-1.5 p-1.5 sm:gap-2 sm:p-2"
           >
             {UNITS.map(([key, label]) => (
               <span

@@ -131,7 +131,10 @@ src/
 ## 4. Sistem UI, Motion, dan Skeleton (`src/components/`)
 
 - **Token desain kustom (`src/app/globals.css` + `src/lib/utils/cn.ts`)** — Tipografi (`text-display`, `text-title-1`, `text-footnote`, dll.), radius (`rounded-pin`, `rounded-card`, `rounded-island`), dan warna semantik (`text-tone-blue-text`, dll.) didefinisikan di CSS dan didaftarkan pada konfigurasi `tailwind-merge` di `cn.ts` agar penggabungan class tidak saling menghapus.
-- **Gerak dan kaca** — `MotionProvider` memuat `domAnimation` secara asinkron. `SharedMorph` menangani transisi antarrute. `useLiquidScrub` dan `useLiquidJelly` dipakai bersama untuk gestur navigasi dan kontrol. `CrystalGlass` mempertahankan gradien tepi, pantulan, dan warna tema saat efek latar dikurangi.
+- **Navigasi** — `MotionLink` menunda pramuat rute sampai pengunjung mengarahkan kursor atau memfokuskan tautan lewat keyboard. Dalam mode ringan, pramuat otomatis tetap mati. Nilai `prefetch` eksplisit dari pemanggil diutamakan. `MotionPage` mengatur masuk halaman dan `SharedMorph` menghubungkan elemen bernama tanpa membungkus seluruh proses pemuatan awal dalam transisi.
+- **Gerak dan kaca** — `MotionProvider` memuat `domAnimation` secara asinkron. `useLiquidScrub` dan `useLiquidJelly` dipakai bersama untuk gestur navigasi dan kontrol. Salinan isi untuk lensa pembesar hanya dirender selama lensa terangkat. Saat pengurangan gerak aktif, pil langsung mengikuti pilihan terdekat. `CrystalGlass` mempertahankan gradien tepi, pantulan, dan warna tema saat efek latar dikurangi.
+- **Gulir galeri** — `MediaGrid` memakai `listReveal` dengan `revealOnScroll` dimatikan. Animasi masuk desktop terbatas pada enam kartu pertama. Pada layar sentuh, semua kartu langsung terlihat. Titik pengumuman dan acara berdenyut dua kali, lalu diam. Mode ringan dan pengurangan gerak melewati denyut sejak awal.
+- **Bilah bawah** — Bilah dan tombol tambah memakai profil `chrome` dari `CrystalGlass`. Gradasi statis di bagian bawah menjaga keterbacaan label tanpa menambah penyaring latar. Warna aksen tetap terlihat pada ikon aktif. Saat pengunjung meminta kontras tinggi atau mengurangi transparansi, permukaan solid menggantikan gradasi.
 - **Grafis adaptif** — `GraphicsProvider` di `src/components/3d/graphics-provider.tsx` mengatur efek selama halaman terbuka. Beranda seluler menggunakan latar CSS. Di desktop, dekorasi 3D beranda baru dimuat setelah `LiquidBackdrop` berhasil menggambar satu frame. Pembuatan konteks meminta peramban menolak jalur WebGL2 yang sangat lambat melalui `failIfMajorPerformanceCaveat`.
 - **Mode ringan** — Menonaktifkan Tampilan Spasial di Profil, mengaktifkan penghemat data yang terdeteksi, atau meminta kontras tinggi maupun pengurangan transparansi akan menonaktifkan panggung WebGL. Saat konteks gagal atau hilang, halaman yang sama juga beralih ke mode ringan. Galeri tetap menyediakan pratinjau dan navigasi, sedangkan kartu anggota tetap menampilkan kode QR. Pengaturan gerak terbatas tetap dihormati.
 - **Pengukuran gulir** — Selama gulir aktif, sampel `requestAnimationFrame` dinilai per 12 interval. Jika sedikitnya enam interval mencapai 40 ms, efek diringankan hingga muat ulang. Ini heuristik lokal yang dapat dipicu oleh beban CPU maupun grafis. Tidak ada identitas GPU atau hasil pengukuran yang dikirim, dan pilihan Profil tidak ditimpa.
@@ -142,6 +145,14 @@ src/
 ---
 
 ## 5. Alur media, format, dan batas ukuran
+
+### Ukuran gambar pada kartu
+
+`MediaGrid` meneruskan jumlah item dan kepadatan yang sama ke `Masonry` dan `masonryImageSizes`. Kartu dan avatar memakai `responsiveImageSizes` agar gambar yang dimuat belakangan dapat menggunakan lebar aktual melalui `sizes="auto, …"`. Dua kartu pertama di galeri dan detail album memakai ukuran responsif langsung untuk pramuat.
+
+`images.imageSizes` di `next.config.ts` menyediakan lebar tambahan di bawah 640 piksel. Pada layar 390 piksel dengan DPR 2,75, kartu 173 piksel membutuhkan sekitar 476 piksel gambar. Pilihan 480 piksel mendekati kebutuhan itu. Setiap lebar tambahan juga menambah entri `srcset` dan kemungkinan varian cache.
+
+Setelah mengubah padding `pageMainClass`, celah atau jumlah kolom, periksa `currentSrc` pada kedua kepadatan dengan cache kosong. Tes galeri memakai gambar uji lokal karena data demo berupa gradien. Gunakan foto yang sama untuk membandingkan gulir dan ukur transfer aktual secara terpisah.
 
 ### Pencarian dan paginasi galeri
 

@@ -1,8 +1,6 @@
 import { ImageIcon } from "lucide-react";
-import { Masonry } from "@/components/ui/masonry";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listReveal } from "@/components/motion";
-import { MediaCard } from "./media-card";
+import { MediaGrid } from "./media-grid";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 
 /** Grid masonry "Sorotan" dengan kolom adaptif sesuai jumlah pin pilihan. */
@@ -18,13 +16,5 @@ export function HighlightGrid({ media }: { media: MediaWithSlideCount[] }) {
     );
   }
 
-  return (
-    <Masonry itemCount={media.length}>
-      {media.map((m, index) => (
-        <div key={m.id} {...listReveal(index)}>
-          <MediaCard media={m} balancedAspect />
-        </div>
-      ))}
-    </Masonry>
-  );
+  return <MediaGrid items={media} balancedAspect />;
 }

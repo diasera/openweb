@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { responsiveImageSizes } from "@/lib/media/display";
 import { cn } from "@/lib/utils/cn";
 import { initials, mutedAvatarColors } from "@/lib/utils/color";
 
@@ -55,7 +56,7 @@ export function Avatar({
           fill
           preload={priority}
           fetchPriority={priority ? "high" : undefined}
-          sizes={`${size}px`}
+          sizes={responsiveImageSizes(`${size}px`, priority)}
           className="object-cover"
         />
       ) : (

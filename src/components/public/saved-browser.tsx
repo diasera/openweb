@@ -10,7 +10,6 @@ import {
   Upload,
 } from "lucide-react";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
-import { Masonry } from "@/components/ui/masonry";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
 import { Modal } from "@/components/ui/modal";
@@ -20,13 +19,13 @@ import { Segmented } from "@/components/ui/segmented";
 import { SkeletonMasonry, SkeletonScreen } from "@/components/ui/skeleton";
 import { Button, buttonClass } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { MediaCard } from "@/components/public/media-card";
+import { MediaGrid } from "@/components/public/media-grid";
 import {
   MediaGridControls,
   type MediaGridDensity,
 } from "@/components/public/media-grid-controls";
 import { PostRow } from "@/components/public/post-row";
-import { MotionLink, listReveal } from "@/components/motion";
+import { MotionLink } from "@/components/motion";
 import { requestJson } from "@/lib/api/client";
 import { SAVED_ITEM_LIMITS } from "@/lib/constants";
 import { useHydrated } from "@/lib/hooks/use-now";
@@ -432,13 +431,7 @@ export function SavedBrowser() {
                 title="Pin"
                 subtitle={`${filteredPins.length} pin tersimpan`}
               />
-              <Masonry density={density}>
-                {filteredPins.map((pin, index) => (
-                  <div key={pin.id} {...listReveal(index)}>
-                    <MediaCard media={pin} showMeta={density === "comfortable"} />
-                  </div>
-                ))}
-              </Masonry>
+              <MediaGrid items={filteredPins} density={density} showMeta />
             </section>
           )}
           {showPosts && (

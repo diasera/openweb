@@ -9,11 +9,19 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Diubah
 
+- Avatar dan foto galeri kini memiliki pilihan lebar tambahan untuk layar berkepadatan tinggi. Gambar asli di penyimpanan tetap utuh.
+- Enam kartu media pertama mempertahankan animasi masuk di desktop. Kartu selanjutnya langsung terlihat saat digulir. Penanda pengumuman dan acara berhenti berdenyut setelah dua kali.
+- Bilah bawah memakai kaca navigasi dengan gradasi di belakang teks. Ikon aktif tetap memakai warna tema.
+- Tautan menunggu fokus keyboard atau arah kursor sebelum memuat rute lain. Beranda dan galeri tidak lagi memulai transisi seluruh halaman saat konten pertama tersedia.
+- Galeri, album, sorotan, koleksi tersimpan, dan pin terkait berbagi pemilihan ukuran gambar sesuai lebar kolom. Pratinjau video tanpa poster menunda pemuatan di peramban yang mendukungnya.
+- Filter bentuk dan tampilan galeri sejajar jika ruang cukup. Penanda jumlah slide dan video memakai latar lebih gelap agar terbaca di atas foto terang.
 - Memperbarui `next` dan `eslint-config-next` ke 16.5.1 serta `motion` ke 15.0.2.
 - Beranda layar sentuh memakai latar CSS statis dan memusatkan efek kaca pada navigasi. Dekorasi 3D desktop menunggu keberhasilan gambar latar.
 
 ### Diperbaiki
 
+- Navigasi dan filter hanya menggandakan isi saat lensa pembesar tampil. Pil langsung pindah ke pilihan terdekat saat pengurangan gerak aktif. Geser di tepi kategori kini menggulir wadah daftar yang sesuai.
+- Pengukuran awal kontrol dan daftar horizontal mengikuti tata letak dari peramban. Kartu hitung mundur di beranda tampil tanpa kemiringan awal agar pil aktif tepat menutupi satuan waktu yang dipilih.
 - Pemeriksaan slug anggota mengikuti daftar rute admin di `src/lib/navigation/admin-routes.ts` dan memeriksa kesesuaiannya dengan skema.
 - Galeri menyaring seluruh koleksi sebelum membagi hasil per halaman. Pencarian, kategori, jenis, dan bentuk media tetap selaras dengan URL saat kontrol diketuk berurutan atau pengunjung kembali ke halaman sebelumnya.
 - Pengunjung tetap dapat membuka pin, berpindah kartu, dan menampilkan kode QR ketika WebGL2 tidak tersedia.

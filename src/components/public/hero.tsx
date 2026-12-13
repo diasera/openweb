@@ -48,7 +48,7 @@ export function Hero({
     imageHeight,
     UPLOAD_LIMITS.mediaMaxDimension,
   );
-  const sizes = "(max-width: 1023px) calc(100vw - 2rem), 1152px";
+  const sizes = "(max-width: 767px) min(calc(100vw - 2rem), 40rem), (max-width: 1023px) min(calc(100vw - 2rem), 54rem), min(calc(100vw - 3rem), 69rem)";
   const imageRatio = dimensions ? dimensions.width / dimensions.height : null;
   const compactPanorama = Boolean(imageRatio && imageRatio >= 2.5);
   const ultraWidePanorama = Boolean(imageRatio && imageRatio >= 4);

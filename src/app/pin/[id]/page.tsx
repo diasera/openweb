@@ -14,7 +14,7 @@ import {
 import { PageShell } from "@/components/public/page-shell";
 import { ShareButton, SaveButton } from "@/components/public/share-save";
 import { PinComments } from "@/components/public/pin-comments";
-import { MediaCard } from "@/components/public/media-card";
+import { MediaGrid } from "@/components/public/media-grid";
 import { MentionedMembers } from "@/components/public/mentioned-members";
 import { PinMedia } from "@/components/public/pin-media";
 import { ReactionBar } from "@/components/public/reaction-bar";
@@ -25,9 +25,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { cardClass } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { Masonry } from "@/components/ui/masonry";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { MotionLink, SharedMorph, listReveal } from "@/components/motion";
+import { MotionLink, SharedMorph } from "@/components/motion";
 import {
   MEDIA_ASPECT_LIMITS,
   mediaDisplayAspectRatio,
@@ -340,13 +339,7 @@ export default async function PinPage({
             Pin Lainnya
           </h2>
           {/* Masonry (bukan grid baris) agar rasio asli tidak meninggalkan celah. */}
-          <Masonry>
-            {related.map((item, index) => (
-              <div key={item.id} {...listReveal(index)}>
-                <MediaCard media={item} />
-              </div>
-            ))}
-          </Masonry>
+          <MediaGrid items={related} />
         </section>
       )}
     </PageShell>

@@ -69,7 +69,7 @@ export function LiquidPillScrubber<T extends string>({
   role?: "radiogroup" | "tablist" | "group" | "navigation";
   /** "glass" = kaca adaptif Terang/Gelap; "dark" = kaca gelap untuk kanvas gelap (PhotoEditor / Kilas Balik). */
   tone?: "glass" | "dark";
-  size?: "xs" | "sm" | "md";
+  size?: "xs" | "sm" | "compact" | "md";
   /** "inline" = lebar sesuai isi; "equal" = tiap kolom sama lebar (grid). */
   layout?: "inline" | "equal";
   /** Bungkus dengan scroll horizontal mulus + buffer vertikal anti-clipping. */
@@ -160,13 +160,17 @@ export function LiquidPillScrubber<T extends string>({
   const itemRole =
     role === "radiogroup" ? "radio" : role === "tablist" ? "tab" : undefined;
 
-  const sizeClass =
-    size === "xs"
-      ? "min-h-7.5 px-2.5 py-1 text-caption2 gap-1"
-      : size === "sm"
-        ? "min-h-8.5 px-2.5 sm:px-3 py-1 text-caption1 gap-1.5"
-        : "min-h-9.5 px-3.5 py-1.5 text-sm gap-1.5";
+  const sizeClass = {
+    xs: "min-h-7.5 px-2.5 py-1 text-caption2 gap-1",
+    sm: "min-h-8.5 px-2.5 sm:px-3 py-1 text-caption1 gap-1.5",
+    compact: "min-h-8.5 min-w-11 px-1.5 sm:px-3 py-1 text-caption1 gap-1.5",
+    md: "min-h-9.5 px-3.5 py-1.5 text-sm gap-1.5",
+  }[size];
 
+  // Lensa dan tombol harus memakai lebar serta jarak kolom yang sama.
+  const slotLayout = layout === "equal"
+    ? "grid w-full auto-cols-fr grid-flow-col"
+    : cn("inline-flex items-center", size === "compact" ? "sm:gap-0.5" : "gap-0.5");
   const isDark = tone === "dark";
 
   const renderBadge = (opt: LiquidPillOption<T>, highlighted: boolean) =>
@@ -240,12 +244,7 @@ export function LiquidPillScrubber<T extends string>({
 
       <m.div
         style={{ clipPath: scrub.baseCutoutClipPath }}
-        className={cn(
-          "z-10 p-1",
-          layout === "equal"
-            ? "grid w-full auto-cols-fr grid-flow-col"
-            : "inline-flex items-center gap-0.5",
-        )}
+        className={cn("z-10 p-1", slotLayout)}
       >
         {options.map((opt, idx) => {
           const selected = opt.value === value;
@@ -253,6 +252,7 @@ export function LiquidPillScrubber<T extends string>({
           const itemClass = cn(
             "motion-pressable relative z-10 inline-flex shrink-0 touch-pan-y select-none items-center justify-center rounded-full font-semibold transition-colors disabled:opacity-45",
             sizeClass,
+            size === "compact" && "before:absolute before:inset-x-0 before:-inset-y-[5px]",
             isDark
               ? highlighted
                 ? "text-white"
@@ -316,18 +316,12 @@ export function LiquidPillScrubber<T extends string>({
         })}
       </m.div>
 
-      {/* Lapisan lensa pembesar lintas-browser (120Hz GPU clip-path) */}
-      {scrub.ready && (
+      {/* Salinan isi hanya diperlukan selama lensa terangkat. */}
+      {scrub.lifted && (
         <m.div
           aria-hidden="true"
           style={{ clipPath: scrub.loupeClipPath }}
-          className={cn(
-            "pointer-events-none absolute inset-0 z-30 p-1 transition-opacity duration-150",
-            layout === "equal"
-              ? "grid auto-cols-fr grid-flow-col"
-              : "inline-flex items-center gap-0.5",
-            scrub.lifted ? "opacity-100" : "opacity-0",
-          )}
+          className={cn("pointer-events-none absolute inset-0 z-30 p-1", slotLayout)}
         >
           {options.map((opt) => (
             <span
@@ -358,6 +352,7 @@ export function LiquidPillScrubber<T extends string>({
   if (isNav) {
     return (
       <nav
+        data-scrub-scroll={scrollable || undefined}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         className={cn(
@@ -377,8 +372,11 @@ export function LiquidPillScrubber<T extends string>({
   }
 
   return (
-    <div className={cn("no-scrollbar -mx-1 -my-3 max-w-full overflow-x-auto px-1 py-3", className)}>
-      <div className="inline-flex pr-3">{track}</div>
+    <div
+      data-scrub-scroll
+      className={cn("no-scrollbar -mx-1 -my-3 max-w-full overflow-x-auto px-1 py-3", className)}
+    >
+      <div className={cn("inline-flex", size !== "compact" && "pr-3")}>{track}</div>
     </div>
   );
 }

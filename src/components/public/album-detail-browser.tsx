@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Images, Play } from "lucide-react";
 import { LazySpatialGallery3D } from "@/components/3d/lazy-3d";
-import { MediaCard } from "@/components/public/media-card";
+import { MediaGrid } from "@/components/public/media-grid";
 import {
   matchesMediaAspectFilter,
   MediaGridControls,
@@ -11,11 +11,9 @@ import {
   type MediaGridDensity,
   type MediaViewMode,
 } from "@/components/public/media-grid-controls";
-import { listReveal } from "@/components/motion";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LazyMediaLightbox } from "@/components/ui/lazy-media-lightbox";
-import { Masonry } from "@/components/ui/masonry";
 import type { MediaSlide, MediaWithSlideCount } from "@/lib/media/slides";
 
 /**
@@ -100,17 +98,7 @@ export function AlbumDetailBrowser({
       ) : viewMode === "3d" ? (
         <LazySpatialGallery3D items={visible} />
       ) : (
-        <Masonry density={density}>
-          {visible.map((item, index) => (
-            <div key={item.id} {...listReveal(index)}>
-              <MediaCard
-                media={item}
-                showMeta={density === "comfortable"}
-                priority={index < 2}
-              />
-            </div>
-          ))}
-        </Masonry>
+        <MediaGrid items={visible} density={density} showMeta aboveFold />
       )}
 
       <LazyMediaLightbox

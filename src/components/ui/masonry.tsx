@@ -1,6 +1,27 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 
+export type MasonryDensity = "comfortable" | "compact";
+
+function desktopColumns(count?: number) {
+  if (count === undefined) return;
+  if (count <= 2) return 2;
+  if (count === 3 || count === 5 || count === 6) return 3;
+}
+
+/** Lebar slot foto mengikuti padding pageMainClass, celah dan kolom .masonry. */
+export function masonryImageSizes(density: MasonryDensity, count: number) {
+  const compact = density === "compact";
+  const columns = compact ? undefined : desktopColumns(count);
+  const mobile = compact
+    ? "calc((min(100vw, 42rem) - 3rem) / 3)"
+    : "min(calc(-1.375rem + 50vw), 19.625rem)";
+  // Lebar maksimum per breakpoint sebagai cadangan saat sizes="auto" tidak tersedia.
+  const tablet = compact ? 207 : columns === 2 ? 424 : 278;
+  const desktop = compact ? 212 : columns === 2 ? 544 : columns === 3 ? 358 : 264;
+  return `(max-width: 767px) ${mobile}, (max-width: 1023px) ${tablet}px, ${desktop}px`;
+}
+
 /**
  * Grid masonry ala galeri masonry tanpa library (utility `masonry` di globals.css:
  * grid-lanes bila didukung, CSS columns sebagai fallback).
@@ -16,22 +37,11 @@ export function Masonry({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement> & {
-  density?: "comfortable" | "compact";
+  density?: MasonryDensity;
   mobileCols?: 1 | 2;
   itemCount?: number;
 }) {
-  const adaptiveDesktopCols =
-    density === "comfortable" && itemCount !== undefined
-      ? itemCount <= 1
-        ? mobileCols === 1
-          ? "md:[--masonry-columns:1] lg:[--masonry-columns:1] max-w-xl"
-          : "md:[--masonry-columns:2] lg:[--masonry-columns:2]"
-        : itemCount === 2
-          ? "md:[--masonry-columns:2] lg:[--masonry-columns:2]"
-          : itemCount === 3 || itemCount === 5 || itemCount === 6
-            ? "md:[--masonry-columns:3] lg:[--masonry-columns:3]"
-            : undefined
-      : undefined;
+  const columns = density === "comfortable" ? desktopColumns(itemCount) : undefined;
 
   return (
     <div
@@ -40,7 +50,11 @@ export function Masonry({
         mobileCols === 1 && "[--masonry-columns:1] sm:[--masonry-columns:2]",
         density === "compact" &&
           "[--masonry-columns:3] [--masonry-gap:0.5rem] md:[--masonry-columns:4] md:[--masonry-gap:0.75rem] lg:[--masonry-columns:5]",
-        adaptiveDesktopCols,
+        columns === 2 &&
+          (mobileCols === 1 && itemCount === 1
+            ? "md:[--masonry-columns:1] lg:[--masonry-columns:1] max-w-xl"
+            : "md:[--masonry-columns:2] lg:[--masonry-columns:2]"),
+        columns === 3 && "md:[--masonry-columns:3] lg:[--masonry-columns:3]",
         className,
       )}
       {...props}

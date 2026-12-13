@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import type { ComponentProps, MouseEvent } from "react";
+import { useState, type ComponentProps, type MouseEvent } from "react";
 import { useAppMotion } from "./motion-context";
 
 type MotionLinkProps = Omit<ComponentProps<typeof Link>, "href" | "onClick"> & {
@@ -24,9 +24,22 @@ export function isPlainLinkClick(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-/** Link Next.js dengan progressive View Transition dan fallback normal. */
-export function MotionLink({ href, onClick, ...props }: MotionLinkProps) {
+/** Muat awal tujuan saat ada minat, bukan saat seluruh daftar masuk layar. */
+export function MotionLink({
+  href,
+  onClick,
+  onPointerEnter,
+  onFocus,
+  prefetch,
+  ...props
+}: MotionLinkProps) {
   const { navigate } = useAppMotion();
+  const [intentHref, setIntentHref] = useState<string | null>(null);
+
+  function prepareDestination() {
+    if (prefetch !== undefined || document.documentElement.dataset.renderQuality === "lite") return;
+    setIntentHref(href);
+  }
 
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
@@ -44,6 +57,23 @@ export function MotionLink({ href, onClick, ...props }: MotionLinkProps) {
     navigate(href);
   }
 
-  return <Link href={href as Route} onClick={handleClick} {...props} />;
+  return (
+    <Link
+      {...props}
+      href={href as Route}
+      prefetch={prefetch === undefined ? (intentHref === href ? null : false) : prefetch}
+      onClick={handleClick}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        if (!event.defaultPrevented && event.pointerType === "mouse") prepareDestination();
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (!event.defaultPrevented && event.currentTarget.matches(":focus-visible")) {
+          prepareDestination();
+        }
+      }}
+    />
+  );
 }
 

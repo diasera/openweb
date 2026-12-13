@@ -3,6 +3,11 @@ export interface AspectRatioLimits {
   max: number;
 }
 
+/** Hanya gambar yang dimuat secara lazy dapat memakai lebar slot aktual. */
+export function responsiveImageSizes(fallback: string, preload: boolean): string {
+  return preload ? fallback : `auto, ${fallback}`;
+}
+
 export const MEDIA_ASPECT_LIMITS = {
   /** Grid galeri masonry tetap memberi ruang untuk portrait 1:2 dan panorama 2:1. */
   card: { min: 0.5, max: 2 },

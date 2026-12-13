@@ -26,6 +26,10 @@ export interface ScrubSlotRect {
   h: number;
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function trackOrigin(container: HTMLElement) {
   const rect = container.getBoundingClientRect();
   return {
@@ -155,8 +159,9 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
     popOutScale?: number;
   },
 ) {
-  const [slots, setSlots] = useState<ScrubSlotRect[]>([]);
-  const [dragging, setDragging] = useState(false);
+  const [slotCount, setSlotCount] = useState(0);
+  const [scrubMode, setScrubMode] = useState<"idle" | "direct" | "liquid">("idle");
+  const dragging = scrubMode !== "idle";
   const [pinching, setPinching] = useState(false);
   const [traveling, setTraveling] = useState(false);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -207,7 +212,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
   const barScaleY = useSpring(rawBarScaleY, SPRING_LIQUID_JELLY);
 
   /**
-   * Clip-path lensa pembesar real-time (jalan murni di GPU lintas Chrome/Safari/Firefox).
+   * Clip-path lensa pembesar mengikuti posisi dan ukuran pil selama gestur.
    * Memperhitungkan ekspansi `scaleX`/`scaleY` dari pusat tetesan sehingga isi di balik
    * tetesan tetap membesar presisi bahkan saat tetesan meluber keluar batas atas/bawah kapsul.
    */
@@ -278,8 +283,13 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
     targetIndex: number;
     rectLeft: number;
     containerW: number;
-    scrollParent: HTMLElement | null;
-    startScrollLeft: number;
+    reduced: boolean;
+    scroll: {
+      parent: HTMLElement;
+      bounds: DOMRect;
+      start: number;
+      max: number;
+    } | null;
   } | null>(null);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
@@ -295,7 +305,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
   const syncToSlot = useCallback(
     (slot: ScrubSlotRect | undefined, immediate = false) => {
       if (!slot) return;
-      if (immediate) {
+      if (immediate || prefersReducedMotion()) {
         rawX.jump(slot.x);
         rawY.jump(slot.y);
         rawW.jump(slot.w);
@@ -344,10 +354,9 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
             s.w !== prevSlots[idx]!.w ||
             s.h !== prevSlots[idx]!.h,
         );
-      if (changed) {
-        slotsRef.current = nextSlots;
-        setSlots(nextSlots);
-      }
+      if (!changed) return;
+      slotsRef.current = nextSlots;
+      if (prevSlots.length !== nextSlots.length) setSlotCount(nextSlots.length);
 
       const currentActive = activeIndexRef.current;
       if (
@@ -367,25 +376,30 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       frame = requestAnimationFrame(measure);
     };
 
-    measure();
-
+    // Observasi pertama sudah membawa tata letak awal. Membaca offsetWidth
+    // saat hidrasi memaksa peramban menghitung ulang halaman untuk tiap kontrol.
     const observer =
       typeof ResizeObserver === "undefined"
         ? null
-        : new ResizeObserver(schedule);
-    observer?.observe(container);
-    container
-      .querySelectorAll<HTMLElement>(itemSelector)
-      .forEach((el) => observer?.observe(el));
+        : new ResizeObserver(measure);
+    if (observer) {
+      observer.observe(container);
+      container.querySelectorAll<HTMLElement>(itemSelector).forEach((el) => observer.observe(el));
+    } else {
+      schedule();
+    }
 
-    container.addEventListener("transitionend", schedule);
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.propertyName === "transform" || event.propertyName === "scale") schedule();
+    };
+    container.addEventListener("transitionend", onTransitionEnd);
     window.addEventListener("resize", schedule);
     window.visualViewport?.addEventListener("resize", schedule);
 
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
-      container.removeEventListener("transitionend", schedule);
+      container.removeEventListener("transitionend", onTransitionEnd);
       window.removeEventListener("resize", schedule);
       window.visualViewport?.removeEventListener("resize", schedule);
     };
@@ -408,7 +422,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       return;
     }
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     const distance = Math.abs(activeIndex - prevIdx);
     const stretchX = Math.min(1.3, 1.13 + distance * 0.045);
@@ -416,8 +430,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
     rawScaleX.set(stretchX);
     rawScaleY.set(liftY);
 
-    let startFrame = 0;
-    startFrame = requestAnimationFrame(() => setTraveling(true));
+    const startFrame = requestAnimationFrame(() => setTraveling(true));
 
     const settleScaleTimer = window.setTimeout(() => {
       if (!dragStateRef.current || dragStateRef.current.mode === "none") {
@@ -434,6 +447,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       cancelAnimationFrame(startFrame);
       window.clearTimeout(settleScaleTimer);
       window.clearTimeout(endTravelTimer);
+      setTraveling(false);
     };
   }, [activeIndex, popOutScale, rawScaleX, rawScaleY, syncToSlot]);
 
@@ -452,7 +466,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       if (!state) return;
 
       const mode = state.mode;
-      setDragging(false);
+      setScrubMode("idle");
       setPinching(false);
       setPreviewIndex(null);
 
@@ -505,9 +519,9 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       const rect = container.getBoundingClientRect();
       const localX = event.clientX - rect.left;
       const initialIdx = resolveScrubTargetIndex(slotsRef.current, localX);
-      const parent = container.parentElement;
-      const scrollParent =
-        parent && parent.scrollWidth > parent.clientWidth + 2 ? parent : null;
+      const parent = container.closest<HTMLElement>("[data-scrub-scroll]") ?? container.parentElement;
+      const max = parent ? parent.scrollWidth - parent.clientWidth : 0;
+      const reduced = prefersReducedMotion();
 
       dragStateRef.current = {
         pointerId: event.pointerId,
@@ -519,12 +533,14 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
         targetIndex: initialIdx >= 0 ? initialIdx : activeIndex,
         rectLeft: rect.left,
         containerW: rect.width,
-        scrollParent,
-        startScrollLeft: scrollParent ? scrollParent.scrollLeft : 0,
+        reduced,
+        scroll: parent && max > 2
+          ? { parent, bounds: parent.getBoundingClientRect(), start: parent.scrollLeft, max }
+          : null,
       };
 
       // Respons sentuh instan saat jari menempel: tetesan sedikit mekar di bawah ibu jari
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!reduced) {
         rawScaleX.set(1.06);
         rawScaleY.set(1.06);
       }
@@ -539,7 +555,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
 
       const dx = event.clientX - state.startClientX;
       const dy = event.clientY - state.startClientY;
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const { reduced } = state;
 
       if (state.mode === "none") {
         if (Math.abs(dy) >= 5 && Math.abs(dy) > Math.abs(dx) * 1.1) {
@@ -559,7 +575,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
           }
         } else if (Math.abs(dx) >= 5) {
           state.mode = "scrub";
-          setDragging(true);
+          setScrubMode(reduced ? "direct" : "liquid");
           try {
             containerRef.current?.setPointerCapture(event.pointerId);
           } catch {
@@ -597,24 +613,22 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       }
 
       // Mode scrub horizontal (dengan auto-scroll halus bila di dalam wadah overflow-x)
-      const sp = state.scrollParent;
-      if (sp) {
-        const pRect = sp.getBoundingClientRect();
+      let scrollDelta = 0;
+      if (state.scroll) {
+        const { parent, bounds, start, max } = state.scroll;
         const edgeZone = 44;
-        const maxScroll = sp.scrollWidth - sp.clientWidth;
-        if (event.clientX > pRect.right - edgeZone && sp.scrollLeft < maxScroll) {
-          sp.scrollLeft = Math.min(
-            maxScroll,
-            sp.scrollLeft + Math.min(18, Math.max(4, (event.clientX - (pRect.right - edgeZone)) * 0.35)),
-          );
-        } else if (event.clientX < pRect.left + edgeZone && sp.scrollLeft > 0) {
-          sp.scrollLeft = Math.max(
-            0,
-            sp.scrollLeft - Math.min(18, Math.max(4, (pRect.left + edgeZone - event.clientX) * 0.35)),
-          );
+        const right = event.clientX - (bounds.right - edgeZone);
+        const left = bounds.left + edgeZone - event.clientX;
+        const current = parent.scrollLeft;
+        let next = current;
+        if (right > 0) {
+          next = Math.min(max, current + Math.min(18, Math.max(4, right * 0.35)));
+        } else if (left > 0) {
+          next = Math.max(0, current - Math.min(18, Math.max(4, left * 0.35)));
         }
+        if (next !== current) parent.scrollLeft = next;
+        scrollDelta = next - start;
       }
-      const scrollDelta = sp ? sp.scrollLeft - state.startScrollLeft : 0;
 
       const now = performance.now();
       const dt = Math.max(0.008, (now - state.lastTime) / 1000);
@@ -634,6 +648,10 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
         currentSlots[nextIdx >= 0 ? nextIdx : Math.max(0, activeIndex)] ??
         currentSlots[0];
       if (!targetSlot) return;
+      if (reduced) {
+        syncToSlot(targetSlot, true);
+        return;
+      }
 
       const minX = currentSlots[0]?.x ?? 0;
       const lastSlot = currentSlots[currentSlots.length - 1];
@@ -656,49 +674,47 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       rawW.set(targetSlot.w);
       rawH.set(targetSlot.h);
 
-      if (!reduced) {
-        const stretch = computeLiquidStretch(velocity, true, popOutScale);
-        // Saat membentur ujung kiri/kanan, tetesan sedikit memampat di dinding kaca
-        const wallCompression = Math.min(1, Math.abs(overX) / 56);
-        rawScaleX.set(Number((stretch.scaleX * (1 - wallCompression * 0.09)).toFixed(4)));
-        rawScaleY.set(Number((stretch.scaleY * (1 + wallCompression * 0.07)).toFixed(4)));
+      const stretch = computeLiquidStretch(velocity, true, popOutScale);
+      // Saat membentur ujung kiri/kanan, tetesan sedikit memampat di dinding kaca
+      const wallCompression = Math.min(1, Math.abs(overX) / 56);
+      rawScaleX.set(Number((stretch.scaleX * (1 - wallCompression * 0.09)).toFixed(4)));
+      rawScaleY.set(Number((stretch.scaleY * (1 + wallCompression * 0.07)).toFixed(4)));
 
-        // Saat jari sudah aktif menggeser tetesan horizontal, izinkan cubitan
-        // vertikal lembut di SEMUA track (termasuk Kategori, Segmented, FilterChips)
-        // tanpa pernah mengganggu guliran vertikal halaman saat diam.
-        const liftDy = verticalPinch
-          ? dy < -6
-            ? dy * 0.7
-            : dy > 10
-              ? dy * 0.25
-              : 0
-          : Math.abs(dy) > 6
-            ? dy * 0.52
-            : 0;
-        if ((horizontalOverdrag && overX !== 0) || liftDy !== 0) {
-          const barPinch = computeVolumePreservingPinch(
-            horizontalOverdrag ? overX : 0,
-            liftDy,
-            {
-              maxShiftX: 11,
-              maxShiftY: verticalPinch ? 14 : 9,
-              maxStretchX: 0.085,
-              maxStretchY: verticalPinch ? 0.16 : 0.11,
-              volumeFactor: 0.84,
-            },
-          );
-          rawBarX.set(barPinch.x);
-          rawBarY.set(barPinch.y);
-          rawBarScaleX.set(barPinch.scaleX);
-          rawBarScaleY.set(barPinch.scaleY);
-          const nextOrigin = `${barPinch.originX} ${barPinch.originY}`;
-          setContainerOrigin((prev) => (prev === nextOrigin ? prev : nextOrigin));
-        } else {
-          rawBarX.set(0);
-          rawBarY.set(0);
-          rawBarScaleX.set(1);
-          rawBarScaleY.set(1);
-        }
+      // Saat jari sudah aktif menggeser tetesan horizontal, izinkan cubitan
+      // vertikal lembut di SEMUA track (termasuk Kategori, Segmented, FilterChips)
+      // tanpa pernah mengganggu guliran vertikal halaman saat diam.
+      const liftDy = verticalPinch
+        ? dy < -6
+          ? dy * 0.7
+          : dy > 10
+            ? dy * 0.25
+            : 0
+        : Math.abs(dy) > 6
+          ? dy * 0.52
+          : 0;
+      if ((horizontalOverdrag && overX !== 0) || liftDy !== 0) {
+        const barPinch = computeVolumePreservingPinch(
+          horizontalOverdrag ? overX : 0,
+          liftDy,
+          {
+            maxShiftX: 11,
+            maxShiftY: verticalPinch ? 14 : 9,
+            maxStretchX: 0.085,
+            maxStretchY: verticalPinch ? 0.16 : 0.11,
+            volumeFactor: 0.84,
+          },
+        );
+        rawBarX.set(barPinch.x);
+        rawBarY.set(barPinch.y);
+        rawBarScaleX.set(barPinch.scaleX);
+        rawBarScaleY.set(barPinch.scaleY);
+        const nextOrigin = `${barPinch.originX} ${barPinch.originY}`;
+        setContainerOrigin((prev) => (prev === nextOrigin ? prev : nextOrigin));
+      } else {
+        rawBarX.set(0);
+        rawBarY.set(0);
+        rawBarScaleX.set(1);
+        rawBarScaleY.set(1);
       }
     },
     [
@@ -716,6 +732,7 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
       rawW,
       rawX,
       rawY,
+      syncToSlot,
       verticalPinch,
     ],
   );
@@ -746,8 +763,8 @@ export function useLiquidScrub<T extends HTMLElement = HTMLElement>(
     event.stopPropagation();
   }, []);
 
-  const ready = slots.length > 0 && activeIndex >= 0 && Boolean(slots[activeIndex]);
-  const lifted = dragging || traveling;
+  const ready = activeIndex >= 0 && activeIndex < slotCount;
+  const lifted = ready && (scrubMode === "liquid" || traveling);
 
   useLayoutEffect(() => {
     liftedMv.set(lifted ? 1 : 0);

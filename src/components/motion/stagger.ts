@@ -20,7 +20,7 @@ const LIST_REVEAL_STAGGERED = 6;
  * untuk layar pertama, `motion-reveal` (3D berbasis scroll) untuk sisanya.
  * Pasang pada pembungkus item, bukan pada kartu yang ikut tilt.
  */
-export function listReveal(index: number): {
+export function listReveal(index: number, { revealOnScroll = true } = {}): {
   className: string;
   style?: { animationDelay?: string };
 } {
@@ -29,5 +29,5 @@ export function listReveal(index: number): {
         className: "animate-rise",
         style: { animationDelay: staggerDelay(index, 45, LIST_REVEAL_STAGGERED) },
       }
-    : { className: "motion-reveal" };
+    : { className: revealOnScroll ? "motion-reveal" : "" };
 }

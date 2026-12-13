@@ -204,7 +204,6 @@ function MobileTabBar({ profileLabel }: { profileLabel: string }) {
         <CrystalGlass
           aria-hidden="true"
           fill
-          clarity="sheet"
           className="pointer-events-none z-0 rounded-full"
         />
 
@@ -247,14 +246,11 @@ function MobileTabBar({ profileLabel }: { profileLabel: string }) {
         </m.div>
 
         {/* Lapisan lensa pembesar (Clipped Loupe 1.12×) lintas-browser */}
-        {scrub.ready && (
+        {scrub.lifted && (
           <m.div
             aria-hidden="true"
             style={{ clipPath: scrub.loupeClipPath }}
-            className={cn(
-              "pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 p-1.5 transition-opacity duration-150",
-              scrub.lifted ? "opacity-100" : "opacity-0",
-            )}
+            className="pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5 p-1.5"
           >
             {TABS.map((tab) => {
               const Icon = tab.icon;
@@ -270,7 +266,7 @@ function MobileTabBar({ profileLabel }: { profileLabel: string }) {
                       strokeWidth={2.3}
                       aria-hidden="true"
                     />
-                    <span className="text-caption2 font-semibold">{label}</span>
+                    <span className="text-caption2 text-foreground font-semibold">{label}</span>
                   </span>
                 </span>
               );
@@ -340,7 +336,6 @@ function MobileTabBar({ profileLabel }: { profileLabel: string }) {
           <CrystalGlass
             aria-hidden="true"
             fill
-            clarity="sheet"
             variant={metaballOpen ? "tinted" : "regular"}
             className="pointer-events-none z-0 rounded-full"
           />
@@ -443,7 +438,6 @@ function DesktopQuickOrb() {
           <CrystalGlass
             aria-hidden="true"
             fill
-            clarity="sheet"
             variant={metaballOpen ? "tinted" : "regular"}
             className="pointer-events-none z-0 rounded-full"
           />
@@ -507,7 +501,7 @@ function TabLink({
         strokeWidth={highlighted ? 2.3 : 2}
         aria-hidden="true"
       />
-      <span className="text-caption2 font-semibold">{label}</span>
+      <span className="text-caption2 text-foreground font-semibold">{label}</span>
     </MotionLink>
   );
 }

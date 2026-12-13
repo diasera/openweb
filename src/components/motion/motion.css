@@ -390,6 +390,11 @@ html[data-music-playing="true"] .spatial-audio-alive .spatial-circadian-rim {
   .spatial-layer-front {
     transform: none;
   }
+
+  /* Kartu foto sudah memiliki rasio tetap. Tampilkan isinya sejak bingkai pertama. */
+  .masonry > :is(.animate-rise, .motion-reveal) {
+    animation: none;
+  }
 }
 
 /* Mode Hemat Daya (/profil -> Ruang 3D & 4D = nonaktif): ratakan kedalaman dengan bersih. */
@@ -1176,7 +1181,7 @@ html[data-render-quality="lite"] .motion-live-dot::after {
   }
 
   :is(.motion-pressable, .glass-button, .glass-pill-subtle, .floating-action-button):active {
-    transform: scale(0.98) !important;
+    transform: none !important;
   }
 
   :is(.motion-card, .spatial-3d, [data-depth-tilt]):is(:hover, :active) {

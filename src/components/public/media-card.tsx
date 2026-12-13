@@ -2,6 +2,7 @@ import { MotionLink, SharedMorph } from "@/components/motion";
 import {
   MEDIA_ASPECT_LIMITS,
   mediaDisplayAspectRatio,
+  responsiveImageSizes,
 } from "@/lib/media/display";
 import { MediaPreview } from "@/components/ui/media-preview";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -19,17 +20,17 @@ function formatUploader(raw: string | null | undefined): string {
  * - Foto tampil murni dari tepi ke tepi tanpa gradasi teks gelap permanen yang
  *   menutupi wajah; keterangan muncul tenang saat hover desktop atau di bawah
  *   kartu ketika `showMeta` aktif.
- * - Bebas tumpukan `preserve-3d` / `translateZ` berlapis agar scroll 24+ pin
- *   tetap terkunci 60–120fps di browser HP.
  */
 export function MediaCard({
   media,
+  sizes,
   showMeta,
   balancedAspect = false,
   enableMorph = true,
   priority = false,
 }: {
   media: MediaWithSlideCount;
+  sizes: string;
   showMeta?: boolean;
   /** Rentang rasio harmonis untuk pratinjau Sorotan Beranda agar kolom seimbang. */
   balancedAspect?: boolean;
@@ -59,7 +60,7 @@ export function MediaCard({
           <MediaPreview
             media={media}
             alt={label ?? `Media oleh ${uploader}`}
-            sizes="(max-width: 767px) 50vw, (max-width: 1023px) 288px, 280px"
+            sizes={responsiveImageSizes(sizes, priority)}
             seed={media.id}
             priority={priority}
             className="motion-media-image"

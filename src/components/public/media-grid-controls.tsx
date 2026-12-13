@@ -2,6 +2,7 @@
 
 import { Box, Grid2x2, Grid3x3 } from "lucide-react";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
+import type { MasonryDensity } from "@/components/ui/masonry";
 import {
   matchesMediaAspect,
   type MediaAspectFilter,
@@ -10,7 +11,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 
 export type { MediaAspectFilter, MediaViewMode };
-export type MediaGridDensity = "comfortable" | "compact";
+export type MediaGridDensity = MasonryDensity;
 
 type CombinedLayoutValue = MediaGridDensity | "3d";
 
@@ -103,7 +104,7 @@ export function MediaGridControls({
       {showAspectFilter && aspect && onAspectChange ? (
         <LiquidPillScrubber
           scrollable
-          size="sm"
+          size="compact"
           role="group"
           ariaLabel="Filter bentuk media"
           value={aspect}
@@ -119,7 +120,7 @@ export function MediaGridControls({
       )}
 
       <LiquidPillScrubber
-        size="sm"
+        size="compact"
         role="group"
         ariaLabel={onViewModeChange ? "Mode tampilan galeri" : "Kepadatan tampilan grid"}
         value={layoutValue}

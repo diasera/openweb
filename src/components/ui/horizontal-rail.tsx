@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -54,13 +55,13 @@ export function HorizontalRail({
       frame = requestAnimationFrame(updateEdges);
     };
 
-    schedule();
     el.addEventListener("scroll", schedule, { passive: true });
     const observer =
       typeof ResizeObserver === "undefined"
         ? null
-        : new ResizeObserver(schedule);
-    observer?.observe(el);
+        : new ResizeObserver(updateEdges);
+    if (observer) observer.observe(el);
+    else schedule();
     window.addEventListener("resize", schedule, { passive: true });
 
     return () => {
@@ -69,7 +70,7 @@ export function HorizontalRail({
       observer?.disconnect();
       window.removeEventListener("resize", schedule);
     };
-  }, [showArrows, updateEdges]);
+  }, [updateEdges]);
 
   function scrollByDir(dir: -1 | 1) {
     const el = scrollerRef.current;
@@ -82,6 +83,11 @@ export function HorizontalRail({
       behavior: reduceMotion ? "auto" : "smooth",
     });
   }
+
+  const arrowClass = cn(
+    "text-foreground absolute z-20 hidden opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 focus-visible:opacity-100 lg:grid",
+    arrowTopClassName,
+  );
 
   return (
     <div className={cn("group/rail relative", className)}>
@@ -98,30 +104,22 @@ export function HorizontalRail({
       </div>
 
       {showArrows && edges.left && (
-        <button
-          type="button"
+        <IconButton
           onClick={() => scrollByDir(-1)}
           aria-label={prevLabel}
-          className={cn(
-            "glass-button text-foreground absolute -left-2 z-20 hidden size-9 place-items-center rounded-full opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 focus-visible:opacity-100 lg:grid",
-            arrowTopClassName,
-          )}
+          className={cn(arrowClass, "-left-2")}
         >
           <ChevronLeft className="size-4.5" aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
       {showArrows && edges.right && (
-        <button
-          type="button"
+        <IconButton
           onClick={() => scrollByDir(1)}
           aria-label={nextLabel}
-          className={cn(
-            "glass-button text-foreground absolute -right-2 z-20 hidden size-9 place-items-center rounded-full opacity-0 transition-opacity duration-200 group-hover/rail:opacity-100 focus-visible:opacity-100 lg:grid",
-            arrowTopClassName,
-          )}
+          className={cn(arrowClass, "-right-2")}
         >
           <ChevronRight className="size-4.5" aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
     </div>
   );
