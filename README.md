@@ -1,22 +1,15 @@
 <div align="center">
 
-<img src="src/app/icon.svg" alt="Logo Ruang Bersama" width="84" height="84" />
+# <img src="./docs/brand/ruang-bersama.svg" alt="" width="104" height="104" /><br />Ruang Bersama
 
-# Ruang Bersama
-
-**Platform web komunitas open source — kelola identitas, tema, galeri, blog, agenda, dan anggota langsung dari panel admin, tanpa menyentuh kode.**
+**Platform web komunitas sumber terbuka**<br />
+Kelola anggota, galeri, blog, dan agenda dari satu panel tanpa menulis kode.
 
 [![CI](https://github.com/diasera/openweb/actions/workflows/ci.yml/badge.svg)](https://github.com/diasera/openweb/actions/workflows/ci.yml)
 [![Versi](https://img.shields.io/github/package-json/v/diasera/openweb?label=versi&color=ff2d55)](./CHANGELOG.md)
 [![Lisensi MIT](https://img.shields.io/github/license/diasera/openweb?label=lisensi&color=007aff)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.12%20(24%20LTS)-339933?logo=nodedotjs&logoColor=white)](./.nvmrc)
 [![PR Welcome](https://img.shields.io/badge/PR-welcome-34c759)](./.github/CONTRIBUTING.md)
-
-[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev)
-[![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_Storage-3fcf8e?logo=supabase&logoColor=white)](https://supabase.com)
 
 [**Lihat Demo Langsung ↗**](https://mbsc.my.id) ·
 [**Mulai Cepat**](#-mulai-cepat) ·
@@ -56,6 +49,12 @@
 ---
 
 ## 🚀 Mulai cepat
+
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_Storage-3fcf8e?logo=supabase&logoColor=white)](https://supabase.com)
 
 **Persyaratan:** Node.js **24 LTS** (minimal `22.12+`, tersedia di `.nvmrc`) dan `npm` **11**.
 
