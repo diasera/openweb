@@ -1,7 +1,7 @@
 /**
  * Akses Web Storage yang aman: mode privat, kuota penuh, atau storage yang
  * diblokir tidak boleh menjatuhkan fitur. Satu pintu untuk preferensi tema,
- * musik, notifikasi, like pesan, koleksi Tersimpan, dan pelacak kunjungan.
+ * musik, notifikasi, like pesan, reaksi, nama komentator, dan pelacak kunjungan.
  */
 
 /** Kunci storage milik aplikasi — satu daftar agar ejaan tidak pernah ganda. */
@@ -15,7 +15,6 @@ export const STORAGE_KEYS = {
   likedMessages: "liked_messages",
   contentReactions: "content_reactions",
   commentAuthorName: "comment_author_name",
-  savedItems: "saved_items",
   musicEnabled: "webkelas.music.enabled",
   musicTrack: "webkelas.music.track",
   musicTime: "webkelas.music.time",

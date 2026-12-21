@@ -149,7 +149,7 @@ export default async function RootLayout({
         </a>
         <ThemeScript />
         {theme && <style dangerouslySetInnerHTML={{ __html: theme }} />}
-        <MotionProvider>
+        <MotionProvider tabSlot={settings.nav_tab}>
           <MusicProvider
             siteName={settings.site_name}
             initialTracks={initialTracks}
@@ -159,6 +159,7 @@ export default async function RootLayout({
               logoUrl={settings.logo_url}
               tagline={settings.tagline}
               memberLabel={toDisplayLabel(labels.memberPlural, settings.locale)}
+              tabSlot={settings.nav_tab}
               nextEvent={
                 nextEvent && {
                   id: nextEvent.id,

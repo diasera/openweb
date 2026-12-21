@@ -16,7 +16,7 @@ function formatUploader(raw: string | null | undefined): string {
 }
 
 /**
- * Kartu media fotografi-utama untuk Masonry (Beranda, Galeri, Album, Tersimpan):
+ * Kartu media fotografi-utama untuk Masonry (Beranda, Galeri, Album):
  * - Foto tampil murni dari tepi ke tepi tanpa gradasi teks gelap permanen yang
  *   menutupi wajah; keterangan muncul tenang saat hover desktop atau di bawah
  *   kartu ketika `showMeta` aktif.

@@ -1,6 +1,6 @@
 import {
+  Bell,
   BookImage,
-  Bookmark,
   CalendarDays,
   CircleUserRound,
   House,
@@ -17,7 +17,7 @@ import {
 
 /**
  * Satu glyph per tujuan navigasi. Tab bar, panel cepat Kapsul Atas, menu
- * Profil, hasil Spotlight, dan navigasi admin membaca peta yang sama sehingga
+ * Profil, hasil pencarian cepat, dan navigasi admin membaca peta yang sama sehingga
  * Galeri/Blog/Anggota tidak lagi tampil dengan ikon berbeda antar-permukaan.
  */
 export const DESTINATION_ICONS = {
@@ -29,8 +29,8 @@ export const DESTINATION_ICONS = {
   "/agenda": CalendarDays,
   "/album": BookImage,
   "/kilas-balik": Sparkles,
-  "/tersimpan": Bookmark,
   "/pesan": MessagesSquare,
+  "/notifikasi": Bell,
   "/anggota": UsersRound,
   "/tentang": Info,
   "/privasi": ShieldCheck,

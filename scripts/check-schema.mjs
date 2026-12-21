@@ -52,6 +52,24 @@ for (const [legacyTitle, expected] of [
 }
 await db.exec("update public.site_settings set hero_title = null, hero_show_title = true where id = 1");
 
+// Tab ke-4 bilah navigasi: instalasi lama mendapat Blog (tampilan tidak
+// berubah), hanya empat tujuan yang diterima, dan klien publik bisa membacanya.
+const navTab = async () =>
+  (await rows("select nav_tab from public.site_settings where id = 1"))[0].nav_tab;
+assert.equal(await navTab(), "blog", "tab ke-4 bawaan adalah Blog");
+await db.exec("alter table public.site_settings drop column nav_tab");
+await db.exec(schema);
+assert.equal(await navTab(), "blog", "upgrade dari skema lama mengisi Blog");
+await db.exec("update public.site_settings set nav_tab = 'anggota' where id = 1");
+await db.exec(schema);
+assert.equal(await navTab(), "anggota", "menjalankan ulang schema tidak menimpa pilihan admin");
+await assert.rejects(
+  db.exec("update public.site_settings set nav_tab = 'tersimpan' where id = 1"),
+  /site_settings_nav_tab_check/,
+  "tujuan di luar daftar ditolak",
+);
+await db.exec("update public.site_settings set nav_tab = 'blog' where id = 1");
+
 const asRole = async (role, sql, params) => {
   await db.exec(`set role ${role}`);
   try {
@@ -63,6 +81,12 @@ const asRole = async (role, sql, params) => {
 const rejects = async (role, sql, pattern) => {
   await assert.rejects(asRole(role, sql), pattern);
 };
+
+assert.deepEqual(
+  await asRole("anon", "select nav_tab from public.site_settings where id = 1"),
+  [{ nav_tab: "blog" }],
+  "pengunjung membaca tab ke-4 untuk menyusun bilah navigasi",
+);
 
 // Bucket privat inbox untuk kiriman yang belum dimoderasi.
 const buckets = await rows("select id, public from storage.buckets order by id");

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { CalendarPlus, ChevronDown } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
-import { LiquidPopover } from "@/components/ui/liquid-popover";
+import { LiquidMenuItem, LiquidPopover } from "@/components/ui/liquid-popover";
 import { cn } from "@/lib/utils/cn";
 
 /**
@@ -23,6 +23,7 @@ export function AddToCalendar({
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = () => setOpen(false);
 
   return (
     <div className={cn("inline-block", className)}>
@@ -43,41 +44,22 @@ export function AddToCalendar({
 
       <LiquidPopover
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={close}
         anchorRef={triggerRef}
         minWidth={232}
         role="menu"
         ariaLabel="Pilihan aplikasi kalender"
       >
-        <a
-          role="menuitem"
-          href={icsHref}
-          onClick={() => setOpen(false)}
-          className="motion-pressable block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
-        >
+        <LiquidMenuItem href={icsHref} onSelect={close}>
           Kalender Perangkat (.ics)
-        </a>
-        <a
-          role="menuitem"
-          href={googleHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => setOpen(false)}
-          className="motion-pressable block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
-        >
+        </LiquidMenuItem>
+        <LiquidMenuItem href={googleHref} external onSelect={close}>
           Google Calendar
-        </a>
+        </LiquidMenuItem>
         {outlookHref && (
-          <a
-            role="menuitem"
-            href={outlookHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setOpen(false)}
-            className="motion-pressable block rounded-xl px-3 py-2.5 text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]"
-          >
+          <LiquidMenuItem href={outlookHref} external onSelect={close}>
             Outlook Web
-          </a>
+          </LiquidMenuItem>
         )}
       </LiquidPopover>
     </div>

@@ -54,7 +54,6 @@ export const RATE_LIMITS = {
     windowSeconds: 60 * 60,
   },
   search: { scope: "public:search", limit: 90, windowSeconds: 5 * 60 },
-  savedItems: { scope: "public:saved-items", limit: 60, windowSeconds: 5 * 60 },
   visitorIssue: {
     scope: "public:visitor-issue",
     limit: 30,

@@ -8,7 +8,6 @@ export type HairlineKind =
   | "agenda"
   | "messages"
   | "articles"
-  | "saved"
   | "search"
   | "offline";
 
@@ -324,43 +323,6 @@ export function HairlineFigure({
                 strokeWidth="1.2"
                 strokeLinecap="round"
                 strokeDasharray="2 3"
-              />
-            </g>
-          </>
-        )}
-
-        {kind === "saved" && (
-          <>
-            <g style={midStyle} className="motion-reduce:transform-none!">
-              {/* Kotak arsip terbuka isometrik */}
-              <path
-                d="M46 92 L90 70 L134 92 L90 114 Z"
-                fill="rgb(var(--surface-2) / 0.7)"
-                stroke="rgb(var(--foreground) / 0.55)"
-                strokeWidth="1.3"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M46 92 L46 122 L90 144 L134 122 L134 92"
-                fill="rgb(var(--surface))"
-                stroke="rgb(var(--foreground) / 0.68)"
-                strokeWidth="1.35"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M90 114 L90 144"
-                stroke="rgb(var(--foreground) / 0.45)"
-                strokeWidth="1.2"
-              />
-            </g>
-            <g style={frontStyle} className="motion-reduce:transform-none!">
-              {/* Pita bookmark melayang */}
-              <path
-                d="M78 42 L102 42 L102 88 L90 78 L78 88 Z"
-                fill="rgb(var(--primary) / 0.14)"
-                stroke="rgb(var(--primary-readable))"
-                strokeWidth="1.4"
-                strokeLinejoin="round"
               />
             </g>
           </>

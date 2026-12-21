@@ -38,7 +38,7 @@ Kelola anggota, galeri, blog, dan agenda dari satu panel tanpa menulis kode.
 | :--- | :--- |
 | 🎨 **Mesin Tema OKLCH & 5 Preset Atmosfer** | Pilih 1-klik dari 5 gaya visual (*Liquid Spatial*, *Editorial Paper*, *Midnight Botanical* OLED, *Studio Neo-Bento*, *Tactile Zine*) plus warna merek kustom dengan perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** otomatis. |
 | 🖼️ **Galeri Masonry, Ruang 3D & Theater Lightbox** | Unggahan publik ber-moderasi hingga **10 foto/video per pin**, editor foto non-destruktif (crop, filter, konversi HEIC/HEIF otomatis), mode **Galeri Spasial 3D**, *Theater Lightbox* layar penuh (*ambient glow*, *pinch/wheel zoom*), filter bentuk & kepadatan grid, serta *Kenangan hari ini*. |
-| 🧭 **Kapsul Atas, Spotlight `⌘K` & Musik** | Satu pusat kendali untuk navigasi cepat, pencarian instan lintas konten (`⌘K` / `/` dengan navigasi panah keyboard & filter jenis), *Live Activity* hitung mundur agenda & **siaran pengumuman terbaru**, serta pemutar musik berantrean dengan dukungan **MediaSession** OS. |
+| 🧭 **Kapsul Atas, Pencarian Cepat `⌘K` & Musik** | Satu pusat kendali untuk navigasi cepat, pencarian instan lintas konten (`⌘K` / `/` dengan navigasi panah keyboard & filter jenis), *aktivitas langsung* hitung mundur agenda & **siaran pengumuman terbaru**, serta pemutar musik berantrean dengan dukungan **MediaSession** OS. Bilah navigasi bawah memuat **tab ke-4 pilihan admin** (Blog, Agenda, Album, atau Anggota) dengan tombol Buat di tengah. |
 | ✍️ **Blog Editorial & Editor TipTap v3** | Dilengkapi **Daftar Isi otomatis**, pita progres baca bebas JS, blok sorotan **Callout** (*Catatan*, *Tips*, *Penting*, *Perhatian*), tombol salin blok kode, *Lightbox* ilustrasi, **reaksi emoji cepat**, serta *mention* dua arah ke profil anggota. |
 | 📅 **Agenda & Album Slideshow** | Ubin tanggal interaktif, lencana status waktu nyata (*Berlangsung*, *Besok*, *H-N*), hitung mundur *flip-clock*, tautan peta lokasi, ekspor **Kalender Perangkat (`.ics`)** & kalender daring, serta penjelajah **Album** dengan pencarian, filter bentuk, dan **Slideshow** layar penuh. |
 | ✨ **Komunitas: Pesan Anonim 4D, Kartu ID 3D & Kilas Balik** | **Panggung Pesan Anonim 4D** (kartu melayang 3D balik 180°, momentum lempar, giroskop, & equalizer Songfess), **Kartu Anggota Digital 3D** dengan **QR Code offline**, halaman **Kilas Balik (`/kilas-balik`)** per tahun lengkap dengan grafik 12 bulan, **Reaksi Emoji Cepat** di Pin & Blog, mode **Buku Angkatan**, *Heatmap* aktivitas interaktif, serta generator **Kartu Story `9:16` (`1080×1920` PNG)**. |
@@ -131,7 +131,7 @@ Repository ini mengikuti **Pola Sarang Laba-Laba** — satu pusat logika melayan
 │  ├─ components/
 │  │  ├─ ui/                    # Primitif desain (Button, Card, MediaCarousel, MediaLightbox, Modal, Skeleton, ...)
 │  │  ├─ motion/                # Sistem pegas CSS, SharedMorph (<ViewTransition>), efek 3D, dan RouteSkeleton
-│  │  ├─ public/                # Shell publik, Kapsul Atas, Spotlight, Buku Angkatan, Songfess, TOC artikel
+│  │  ├─ public/                # Shell publik, Kapsul Atas, pencarian cepat, Buku Angkatan, Songfess, TOC artikel
 │  │  ├─ admin/                 # Kit komponen panel admin bersama & editor TipTap v3
 │  │  ├─ media-editor/          # Editor foto non-destruktif (crop, rotasi, koreksi warna, filter)
 │  │  ├─ auth/                  # Form login & setup owner pertama

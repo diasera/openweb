@@ -1,3 +1,7 @@
+import {
+  DEFAULT_APP_TAB_SLOT,
+  normalizeAppTabSlot,
+} from "@/lib/navigation/app-routes";
 import type {
   ContentLabels,
   SiteSettingsRow,
@@ -22,6 +26,7 @@ export const DEFAULT_SITE_CONFIG = {
   seo_indexing_enabled: true,
   google_adsense_auto_ads: false,
   content_labels: DEFAULT_CONTENT_LABELS,
+  nav_tab: DEFAULT_APP_TAB_SLOT,
 } satisfies Pick<
   SiteSettingsRow,
   | "site_name"
@@ -31,6 +36,7 @@ export const DEFAULT_SITE_CONFIG = {
   | "seo_indexing_enabled"
   | "google_adsense_auto_ads"
   | "content_labels"
+  | "nav_tab"
 >;
 
 export function getContentLabels(
@@ -69,6 +75,7 @@ export function normalizeSiteSettings(settings: SiteSettingsRow): SiteSettingsRo
     locale: legacy.locale || DEFAULT_SITE_CONFIG.locale,
     description: legacy.description ?? DEFAULT_SITE_CONFIG.description,
     content_labels: getContentLabels(settings),
+    nav_tab: normalizeAppTabSlot(legacy.nav_tab),
     seo_indexing_enabled: legacy.seo_indexing_enabled !== false,
     google_adsense_auto_ads: legacy.google_adsense_auto_ads === true,
     hero_badge: legacy.hero_badge ?? null,

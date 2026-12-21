@@ -13,7 +13,7 @@ import { optionalRead } from "@/lib/data/read";
 import { eventMapsUrl } from "@/lib/agenda/calendar";
 import { EcosystemFigure } from "@/components/illustrations/anatomy/ecosystem-figure";
 import { PageShell } from "@/components/public/page-shell";
-import { ShareButton } from "@/components/public/share-save";
+import { ShareButton } from "@/components/public/share-button";
 import { SiteIdentityCard } from "@/components/public/site-identity-card";
 import { SiteColophon } from "@/components/public/site-colophon";
 import { Card, cardClass } from "@/components/ui/card";

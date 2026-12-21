@@ -10,8 +10,7 @@ import {
   profileStructuredData,
 } from "@/lib/seo/structured-data";
 import { PageShell } from "@/components/public/page-shell";
-import { ShareButton } from "@/components/public/share-save";
-import { StoryShareButton } from "@/components/public/story-share-button";
+import { PageActions } from "@/components/public/page-actions";
 import { MemberHero } from "@/components/public/profil/member-hero";
 import { MemberActivityExplorer } from "@/components/public/profil/member-activity-explorer";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -74,26 +73,23 @@ export default async function MemberProfilePage({ params }: MemberProfileParams)
         title: member.name,
         backHref: "/anggota",
         right: (
-          <>
-            <StoryShareButton
-              variant="icon"
-              spec={{
-                kind: "member",
-                siteName: settings.site_name,
-                name: member.name,
-                role: roleLabel,
-                identifier: member.nim,
-                bio: member.bio,
-                joinedLabel: member.created_at
-                  ? `Bergabung ${formatSiteDate(member.created_at, "monthYear")}`
-                  : null,
-                photoUrl: member.photo_url,
-                qrUrl: profileUrl,
-                filename: `kartu-${member.slug}`,
-              }}
-            />
-            <ShareButton title={`Profil ${member.name}`} />
-          </>
+          <PageActions
+            share={{ title: `Profil ${member.name}` }}
+            story={{
+              kind: "member",
+              siteName: settings.site_name,
+              name: member.name,
+              role: roleLabel,
+              identifier: member.nim,
+              bio: member.bio,
+              joinedLabel: member.created_at
+                ? `Bergabung ${formatSiteDate(member.created_at, "monthYear")}`
+                : null,
+              photoUrl: member.photo_url,
+              qrUrl: profileUrl,
+              filename: `kartu-${member.slug}`,
+            }}
+          />
         ),
       }}
     >

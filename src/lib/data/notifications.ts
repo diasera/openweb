@@ -43,7 +43,7 @@ const readCachedLatestAnnouncement = unstable_cache(
 );
 
 /**
- * Pengumuman terbaru dalam jendela waktu (bawaan 72 jam) untuk Live Activity
+ * Pengumuman terbaru dalam jendela waktu (bawaan 72 jam) untuk aktivitas langsung
  * Kapsul Atas. Di-cache lintas request & disegarkan instan saat admin mengirim notifikasi.
  */
 export const getLatestAnnouncement = cache(async (windowHours = 72) => {

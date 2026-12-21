@@ -9,24 +9,15 @@ import type { StoryCardSpec } from "@/lib/story-card";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Satu tombol pembagi Kartu Story 9:16 (1080×1920) reusable untuk Pesan Anonim,
- * Kartu Buku Angkatan, dan Profil Anggota.
+ * Satu alur Kartu Story 9:16: render di perangkat, lalu bagikan atau unduh.
+ * Dipakai tombol Story dan menu aksi halaman (state tetap hidup walau menu
+ * sudah tertutup saat kartu sedang disiapkan).
  */
-export function StoryShareButton({
-  spec,
-  variant = "subtle",
-  label = "Kartu Story",
-  className,
-}: {
-  spec: StoryCardSpec;
-  variant?: "subtle" | "icon" | "outlineSm" | "pillSm";
-  label?: string;
-  className?: string;
-}) {
+export function useStoryShare(spec: StoryCardSpec) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
 
-  async function handleShare() {
+  async function share() {
     if (busy) return;
     setBusy(true);
     try {
@@ -47,6 +38,26 @@ export function StoryShareButton({
       setBusy(false);
     }
   }
+
+  return { busy, share };
+}
+
+/**
+ * Satu tombol pembagi Kartu Story 9:16 (1080×1920) reusable untuk Pesan Anonim,
+ * Kartu Buku Angkatan, dan Profil Anggota.
+ */
+export function StoryShareButton({
+  spec,
+  variant = "subtle",
+  label = "Kartu Story",
+  className,
+}: {
+  spec: StoryCardSpec;
+  variant?: "subtle" | "icon" | "outlineSm" | "pillSm";
+  label?: string;
+  className?: string;
+}) {
+  const { busy, share: handleShare } = useStoryShare(spec);
 
   if (variant === "icon") {
     return (

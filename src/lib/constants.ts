@@ -89,16 +89,6 @@ export function formatUploadLimit(bytes: number): string {
  */
 export const DATA_RETENTION_DAYS = 180;
 
-/**
- * Koleksi Tersimpan milik perangkat: total item yang diingat browser dan
- * jumlah id per permintaan /api/tersimpan (URL tetap pendek). Klien memecah
- * koleksi besar menjadi beberapa permintaan agar tidak ada item terlewat.
- */
-export const SAVED_ITEM_LIMITS = {
-  maxItems: 300,
-  idsPerRequest: 60,
-} as const;
-
 /** Picker menerima sumber luas; normalizer membuat file storage yang portabel. */
 export const IMAGE_UPLOAD_ACCEPT = IMAGE_SOURCE_ACCEPT;
 export const MEDIA_UPLOAD_ACCEPT = MEDIA_SOURCE_ACCEPT;

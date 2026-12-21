@@ -11,7 +11,7 @@ import {
 } from "./demo";
 import { unwrapFeature } from "./read";
 
-/** Hasil pencarian situs (Spotlight island) lintas anggota, media, blog, album, dan agenda. */
+/** Hasil pencarian situs (pencarian cepat Kapsul Atas) lintas anggota, media, blog, album, dan agenda. */
 export type SiteSearchResult = {
   kind: "media" | "blog" | "member" | "album" | "event";
   id: string;
@@ -92,7 +92,7 @@ function demoSearch(needle: string): SiteSearchRow[] {
 }
 
 /**
- * Pencarian publik satu kotak untuk Spotlight island. Database memakai
+ * Pencarian publik satu kotak untuk pencarian cepat Kapsul Atas. Database memakai
  * full-text search bahasa Indonesia (stemming + awalan kata) dengan cadangan
  * substring; RLS memastikan hanya konten layak-publik yang bisa ditemukan.
  */

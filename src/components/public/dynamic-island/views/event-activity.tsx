@@ -16,7 +16,7 @@ import type { IslandEvent } from "../dynamic-island.types";
 import styles from "../dynamic-island.module.css";
 
 /**
- * Live Activity ringkas: hitung mundur acara (H-3, Besok, 02:15:09) menggantikan
+ * Aktivitas langsung ringkas: hitung mundur acara (H-3, Besok, 02:15:09) menggantikan
  * titik lensa island saat acara tinggal ≤ 7 hari atau sedang berlangsung.
  */
 export function IslandEventChip({

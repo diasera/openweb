@@ -53,7 +53,7 @@ export function useUnreadAnnouncement(announcement: IslandAnnouncement | null) {
 }
 
 /**
- * Live Activity pengumuman di kapsul Kapsul Atas: tampil ketika ada siaran
+ * Aktivitas langsung pengumuman di Kapsul Atas: tampil ketika ada siaran
  * terbaru (≤ 72 jam) yang belum dibaca pengunjung.
  */
 export function IslandAnnouncementChip({

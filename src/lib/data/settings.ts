@@ -17,7 +17,7 @@ const readCachedSettings = unstable_cache(
         .maybeSingle(),
     );
     // Baris singleton hilang = schema.sql belum dijalankan; identitas default netral.
-    return normalizeSiteSettings(data ?? DEMO_SETTINGS);
+    return data ?? DEMO_SETTINGS;
   },
   ["public-site-settings"],
   { revalidate: 120, tags: ["settings"] },
@@ -26,8 +26,10 @@ const readCachedSettings = unstable_cache(
 /**
  * Pengaturan situs (singleton id=1). Di-dedupe per request via React cache()
  * dan lintas-request via unstable_cache (disegarkan instan saat admin menyimpan Setting).
+ * Normalisasi berjalan setelah cache dibaca: entri lama dari versi sebelumnya
+ * (Data Cache bertahan lintas deploy) tetap mendapat nilai bawaan kolom baru.
  */
 export const getSettings = cache(async (): Promise<SiteSettingsRow> => {
   if (!isSupabaseConfigured()) return DEMO_SETTINGS;
-  return readCachedSettings();
+  return normalizeSiteSettings(await readCachedSettings());
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Bookmark, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -9,7 +9,6 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
-  type PointerEvent,
 } from "react";
 import { useLiquidChartScrub } from "@/components/motion";
 import type { MediaSlide } from "@/lib/media/slides";
@@ -17,11 +16,6 @@ import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
 import { LazyMediaLightbox } from "./lazy-media-lightbox";
 import styles from "./media-carousel.module.css";
-
-const DOUBLE_TAP_MS = 300;
-const TAP_SLOP_PX = 10;
-/** Sentuh bisa memicu deteksi manual DAN `dblclick`; satu gestur = satu aksi. */
-const DOUBLE_TAP_COOLDOWN_MS = 450;
 
 export interface MediaCarouselProps {
   slides: readonly MediaSlide[];
@@ -37,8 +31,6 @@ export interface MediaCarouselProps {
   /** Mode terkontrol (composer): induk memilih slide aktif. */
   index?: number;
   onIndexChange?: (index: number) => void;
-  /** Gestur ketuk dua kali (Simpan ala carousel sosial) beserta animasi burst. */
-  onDoubleTap?: () => void;
   /** Tampilkan tombol kaca untuk membuka Theater Lightbox layar penuh (zoom & pan). */
   allowFullscreen?: boolean;
   className?: string;
@@ -61,7 +53,6 @@ export function MediaCarousel({
   videoMuted = false,
   index,
   onIndexChange,
-  onDoubleTap,
   allowFullscreen = false,
   className,
   style,
@@ -72,11 +63,7 @@ export function MediaCarousel({
   const activeRef = useRef(0);
   // Target scroll terprogram: posisi antara tidak dilaporkan ke induk.
   const pendingRef = useRef<number | null>(null);
-  const downRef = useRef<{ x: number; y: number } | null>(null);
-  const lastTapRef = useRef({ time: 0, x: 0, y: 0 });
-  const lastTriggerRef = useRef(0);
   const [active, setActive] = useState(0);
-  const [burst, setBurst] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const total = slides.length;
   const multiple = total > 1;
@@ -156,46 +143,6 @@ export function MediaCarousel({
     goTo(keys[event.key]);
   }
 
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    pendingRef.current = null;
-    downRef.current = { x: event.clientX, y: event.clientY };
-  }
-
-  function triggerDoubleTap() {
-    const now = performance.now();
-    if (!onDoubleTap || now - lastTriggerRef.current < DOUBLE_TAP_COOLDOWN_MS) return;
-    lastTriggerRef.current = now;
-    setBurst((value) => value + 1);
-    onDoubleTap();
-  }
-
-  // Sentuh dideteksi manual karena browser seluler tidak andal mengirim dblclick;
-  // mouse memakai `dblclick` bawaan (onDoubleClick).
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
-    const down = downRef.current;
-    downRef.current = null;
-    if (
-      !onDoubleTap ||
-      event.pointerType === "mouse" ||
-      !down ||
-      Math.hypot(event.clientX - down.x, event.clientY - down.y) > TAP_SLOP_PX ||
-      (event.target as HTMLElement).closest("video, button, a")
-    ) {
-      return;
-    }
-    const now = performance.now();
-    const last = lastTapRef.current;
-    if (
-      now - last.time < DOUBLE_TAP_MS &&
-      Math.hypot(event.clientX - last.x, event.clientY - last.y) < 40
-    ) {
-      lastTapRef.current = { time: 0, x: 0, y: 0 };
-      triggerDoubleTap();
-      return;
-    }
-    lastTapRef.current = { time: now, x: event.clientX, y: event.clientY };
-  }
-
   return (
     <div
       className={cn(
@@ -215,13 +162,9 @@ export function MediaCarousel({
           if (!frameRef.current) frameRef.current = requestAnimationFrame(syncActive);
         }}
         onKeyDown={multiple ? onKeyDown : undefined}
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          downRef.current = null;
-        }}
-        onDoubleClick={(event) => {
-          if (!(event.target as HTMLElement).closest("video, button, a")) triggerDoubleTap();
+        onPointerDown={() => {
+          // Sentuhan pengguna membatalkan target scroll terprogram.
+          pendingRef.current = null;
         }}
         className={cn(styles.track, "absolute inset-0 flex overflow-x-auto")}
       >
@@ -247,16 +190,6 @@ export function MediaCarousel({
           </div>
         ))}
       </div>
-
-      {burst > 0 && (
-        <span
-          key={burst}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 grid place-items-center"
-        >
-          <Bookmark className={cn(styles.burst, "size-20 fill-white text-white")} />
-        </span>
-      )}
 
       {canOpenFullscreen && (
         <button

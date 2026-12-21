@@ -1,10 +1,31 @@
 /**
- * Registry tunggal hubungan route publik. Chrome, tab aktif, dan arah motion
- * membaca data yang sama agar judul, parent, serta visibilitas tidak drift.
- * File ini client-safe: tidak mengimpor React, Next server API, atau database.
+ * Registry tunggal hubungan route publik. Chrome, tab bar, panel cepat, dan
+ * arah motion membaca data yang sama agar judul, parent, serta visibilitas
+ * tidak drift. File ini client-safe: tidak mengimpor React, Next server API,
+ * atau database.
  */
 
-export type AppTabId = "home" | "gallery" | "blog" | "profile";
+import type { AppTabSlot } from "@/lib/types/database";
+
+export type { AppTabSlot };
+
+/** Tujuan yang boleh dipilih admin sebagai tab ke-4 bilah navigasi. */
+export const APP_TAB_SLOTS = [
+  "blog",
+  "agenda",
+  "album",
+  "anggota",
+] as const satisfies readonly AppTabSlot[];
+
+/** Blog adalah tab ke-4 sejak awal; instalasi lama tetap tampil sama. */
+export const DEFAULT_APP_TAB_SLOT: AppTabSlot = "blog";
+
+/** Nilai rusak atau kolom yang belum dimigrasi jatuh ke tab bawaan. */
+export function normalizeAppTabSlot(value: unknown): AppTabSlot {
+  return APP_TAB_SLOTS.find((slot) => slot === value) ?? DEFAULT_APP_TAB_SLOT;
+}
+
+export type AppTabId = "home" | "gallery" | AppTabSlot | "profile";
 
 /**
  * Bentuk kerangka pemuatan per jenis halaman (komposisinya di
@@ -29,10 +50,20 @@ export type SkeletonLayoutId =
   | "admin-editor"
   | "admin-form";
 
+const DEFAULT_MEMBER_LABEL = "Anggota";
+
+export interface AppNavigationLabels {
+  /** Label jamak anggota milik situs, mis. "Siswa". */
+  memberLabel?: string;
+  /** "Admin" di halaman admin; bawaannya "Profil". */
+  profileLabel?: string;
+}
+
 interface AppNavigationContext {
   siteName: string;
   logoUrl?: string | null;
   memberLabel: string;
+  tabSlot: AppTabSlot;
 }
 
 type RouteTitle =
@@ -63,7 +94,7 @@ interface RouteChromeDefaults {
 
 interface RouteTabDefaults {
   id: AppTabId;
-  label: string;
+  label: RouteTitle;
   activeOnChildren: boolean;
 }
 
@@ -75,11 +106,25 @@ interface AppRouteDefinition {
   motion: AppRouteMotion;
   /** Kerangka yang tampil selama halaman ini dimuat. */
   skeleton: SkeletonLayoutId;
+  /**
+   * Tab tetap, atau kandidat tab ke-4 bila id-nya ada di APP_TAB_SLOTS.
+   * Kandidat yang tidak dipilih memakai chrome bawaannya (halaman anak).
+   */
   tab?: RouteTabDefaults;
+  /** Label ubin panel cepat untuk tujuan yang tidak pernah menjadi tab. */
+  quickLabel?: string;
 }
 
-interface AppTabRoute extends RouteTabDefaults {
+export interface AppTab {
+  id: AppTabId;
   href: string;
+  label: string;
+  activeOnChildren: boolean;
+}
+
+export interface AppQuickLink {
+  href: string;
+  label: string;
 }
 
 interface ResolvedAppChrome {
@@ -100,7 +145,11 @@ interface ResolvedAppChrome {
   notificationPromptVisible: boolean;
 }
 
-/** Urutan exact harus mendahului matcher child dengan base path yang sama. */
+/**
+ * Urutan exact harus mendahului matcher child dengan base path yang sama.
+ * Urutan kandidat tab ke-4 dan tujuan ber-`quickLabel` juga menjadi urutan
+ * ubin panel cepat.
+ */
 const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
   {
     id: "home",
@@ -127,19 +176,6 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     motion: { level: 0 },
     skeleton: "grid",
     tab: { id: "gallery", label: "Galeri", activeOnChildren: true },
-  },
-  {
-    id: "blog",
-    path: "/blog",
-    match: "exact",
-    chrome: {
-      island: { variant: "title", title: "Blog" },
-      tabBarVisible: true,
-      notificationPromptVisible: true,
-    },
-    motion: { level: 0 },
-    skeleton: "list",
-    tab: { id: "blog", label: "Blog", activeOnChildren: true },
   },
   {
     id: "profile",
@@ -172,44 +208,17 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     skeleton: "form",
   },
   {
-    id: "members",
-    path: "/anggota",
+    id: "blog",
+    path: "/blog",
     match: "exact",
     chrome: {
-      island: {
-        variant: "sub",
-        title: ({ memberLabel }) => memberLabel,
-        backHref: "/",
-      },
-      tabBarVisible: true,
-      notificationPromptVisible: true,
-    },
-    motion: { level: 1, parent: "/" },
-    skeleton: "people",
-  },
-  {
-    id: "messages",
-    path: "/pesan",
-    match: "exact",
-    chrome: {
-      island: { variant: "sub", title: "Pesan Anonim", backHref: "/" },
-      tabBarVisible: true,
-      notificationPromptVisible: true,
-    },
-    motion: { level: 1, parent: "/" },
-    skeleton: "board",
-  },
-  {
-    id: "notifications",
-    path: "/notifikasi",
-    match: "exact",
-    chrome: {
-      island: { variant: "sub", title: "Notifikasi", backHref: "/" },
+      island: { variant: "sub", title: "Blog", backHref: "/" },
       tabBarVisible: true,
       notificationPromptVisible: true,
     },
     motion: { level: 1, parent: "/" },
     skeleton: "list",
+    tab: { id: "blog", label: "Blog", activeOnChildren: true },
   },
   {
     id: "agenda",
@@ -222,6 +231,7 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     },
     motion: { level: 1, parent: "/" },
     skeleton: "list",
+    tab: { id: "agenda", label: "Agenda", activeOnChildren: true },
   },
   {
     id: "albums",
@@ -234,6 +244,7 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     },
     motion: { level: 1, parent: "/galeri" },
     skeleton: "cards",
+    tab: { id: "album", label: "Album", activeOnChildren: true },
   },
   {
     id: "album-detail",
@@ -248,6 +259,41 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     skeleton: "grid",
   },
   {
+    id: "members",
+    path: "/anggota",
+    match: "exact",
+    chrome: {
+      island: {
+        variant: "sub",
+        title: ({ memberLabel }) => memberLabel,
+        backHref: "/",
+      },
+      tabBarVisible: true,
+      notificationPromptVisible: true,
+    },
+    motion: { level: 1, parent: "/" },
+    skeleton: "people",
+    // Profil anggota tinggal di /profil/[slug], bukan anak /anggota.
+    tab: {
+      id: "anggota",
+      label: ({ memberLabel }) => memberLabel,
+      activeOnChildren: false,
+    },
+  },
+  {
+    id: "messages",
+    path: "/pesan",
+    match: "exact",
+    chrome: {
+      island: { variant: "sub", title: "Pesan Anonim", backHref: "/" },
+      tabBarVisible: true,
+      notificationPromptVisible: true,
+    },
+    motion: { level: 1, parent: "/" },
+    skeleton: "board",
+    quickLabel: "Pesan",
+  },
+  {
     id: "wrapped",
     path: "/kilas-balik",
     match: "exact",
@@ -258,18 +304,20 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     },
     motion: { level: 1, parent: "/profil" },
     skeleton: "cards",
+    quickLabel: "Kilas Balik",
   },
   {
-    id: "saved",
-    path: "/tersimpan",
+    id: "notifications",
+    path: "/notifikasi",
     match: "exact",
     chrome: {
-      island: { variant: "sub", title: "Tersimpan", backHref: "/profil" },
+      island: { variant: "sub", title: "Notifikasi", backHref: "/" },
       tabBarVisible: true,
       notificationPromptVisible: true,
     },
-    motion: { level: 1, parent: "/profil" },
-    skeleton: "grid",
+    motion: { level: 1, parent: "/" },
+    skeleton: "list",
+    quickLabel: "Notifikasi",
   },
   {
     id: "about",
@@ -282,6 +330,7 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     },
     motion: { level: 1, parent: "/profil" },
     skeleton: "page",
+    quickLabel: "Tentang",
   },
   {
     id: "privacy",
@@ -294,6 +343,7 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     },
     motion: { level: 1, parent: "/profil" },
     skeleton: "page",
+    quickLabel: "Privasi",
   },
   {
     id: "blog-detail",
@@ -332,11 +382,6 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     skeleton: "profile",
   },
 ];
-
-export const APP_TAB_ROUTES: readonly AppTabRoute[] =
-  APP_ROUTE_REGISTRY.flatMap((route) =>
-    route.tab ? [{ ...route.tab, href: route.path }] : [],
-  );
 
 export function normalizeAppPath(pathname: string): string {
   if (!pathname || pathname === "/") return "/";
@@ -379,6 +424,68 @@ function resolveTitle(
   return typeof title === "function" ? title(context) : title;
 }
 
+function isAppTabSlot(id: AppTabId): id is AppTabSlot {
+  return (APP_TAB_SLOTS as readonly AppTabId[]).includes(id);
+}
+
+function toAppTab(
+  route: AppRouteDefinition,
+  tab: RouteTabDefaults,
+  labels: AppNavigationLabels,
+): AppTab {
+  const label =
+    tab.id === "profile" && labels.profileLabel
+      ? labels.profileLabel
+      : resolveTitle(tab.label, {
+          memberLabel: labels.memberLabel || DEFAULT_MEMBER_LABEL,
+        });
+  return {
+    id: tab.id,
+    href: route.path,
+    label,
+    activeOnChildren: tab.activeOnChildren,
+  };
+}
+
+function appTab(id: AppTabId, labels: AppNavigationLabels): AppTab {
+  for (const route of APP_ROUTE_REGISTRY) {
+    if (route.tab?.id === id) return toAppTab(route, route.tab, labels);
+  }
+  throw new Error(`Tab "${id}" belum terdaftar di registry rute.`);
+}
+
+/** Empat tab bilah navigasi: Beranda, Galeri, tujuan pilihan admin, Profil. */
+export function getAppTabs(
+  slot: AppTabSlot,
+  labels: AppNavigationLabels = {},
+): AppTab[] {
+  return (["home", "gallery", slot, "profile"] as const).map((id) =>
+    appTab(id, labels),
+  );
+}
+
+/** Pilihan tab ke-4 untuk form Setting, berlabel sama dengan bilahnya. */
+export function getAppTabSlotOptions(labels: AppNavigationLabels = {}): AppTab[] {
+  return APP_TAB_SLOTS.map((id) => appTab(id, labels));
+}
+
+/**
+ * Ubin panel cepat Kapsul Atas: setiap tujuan yang tidak ada di bilah tab,
+ * jadi tidak ada tombol yang tampil dua kali di layar yang sama.
+ */
+export function getAppQuickLinks(
+  slot: AppTabSlot,
+  labels: AppNavigationLabels = {},
+): AppQuickLink[] {
+  return APP_ROUTE_REGISTRY.flatMap((route) => {
+    if (route.tab && isAppTabSlot(route.tab.id) && route.tab.id !== slot) {
+      const { href, label } = toAppTab(route, route.tab, labels);
+      return [{ href, label }];
+    }
+    return route.quickLabel ? [{ href: route.path, label: route.quickLabel }] : [];
+  });
+}
+
 /** Unknown public paths keep the same main-island fallback as before. */
 export function resolveAppChrome(
   pathname: string,
@@ -399,6 +506,14 @@ export function resolveAppChrome(
     };
   }
 
+  // Tujuan yang dipilih sebagai tab ke-4 tampil sebagai halaman tab.
+  if (route.match === "exact" && route.tab?.id === context.tabSlot) {
+    return {
+      ...defaults,
+      island: { variant: "title", title: resolveTitle(route.tab.label, context) },
+    };
+  }
+
   return {
     ...defaults,
     island: {
@@ -408,16 +523,32 @@ export function resolveAppChrome(
   };
 }
 
-export function getTopLevelAppTabIndex(pathname: string): number {
+export function getTopLevelAppTabIndex(
+  pathname: string,
+  tabs: readonly Pick<AppTab, "href">[],
+): number {
   const normalized = normalizeAppPath(pathname);
-  return APP_TAB_ROUTES.findIndex((tab) => tab.href === normalized);
+  return tabs.findIndex((tab) => tab.href === normalized);
 }
 
-export function getActiveAppTabIndex(pathname: string): number {
+/** Apakah `href` menandai halaman ini (termasuk halaman turunannya bila diminta). */
+export function isAppPathActive(
+  pathname: string,
+  href: string,
+  includeChildren = true,
+): boolean {
   const normalized = normalizeAppPath(pathname);
-  return APP_TAB_ROUTES.findIndex(
-    (tab) =>
-      normalized === tab.href ||
-      (tab.activeOnChildren && normalized.startsWith(`${tab.href}/`)),
+  return (
+    normalized === href ||
+    (includeChildren && href !== "/" && normalized.startsWith(`${href}/`))
+  );
+}
+
+export function getActiveAppTabIndex(
+  pathname: string,
+  tabs: readonly Pick<AppTab, "href" | "activeOnChildren">[],
+): number {
+  return tabs.findIndex((tab) =>
+    isAppPathActive(pathname, tab.href, tab.activeOnChildren),
   );
 }

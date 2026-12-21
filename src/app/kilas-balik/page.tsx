@@ -5,7 +5,7 @@ import { getContentLabels, toDisplayLabel } from "@/lib/site-config";
 import { buildPageMetadata, PUBLIC_PAGE_SEO } from "@/lib/seo";
 import { breadcrumbStructuredData } from "@/lib/seo/structured-data";
 import { PageShell } from "@/components/public/page-shell";
-import { ShareButton } from "@/components/public/share-save";
+import { ShareButton } from "@/components/public/share-button";
 import { WrappedShowcase } from "@/components/public/wrapped-showcase";
 import { JsonLd } from "@/components/seo/json-ld";
 

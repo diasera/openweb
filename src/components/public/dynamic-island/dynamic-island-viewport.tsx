@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useLiquidJelly } from "@/components/motion";
+import type { AppQuickLink, AppTab } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
 import type {
   IslandAnnouncement,
@@ -43,42 +44,45 @@ type IslandView =
   | { key: string; kind: "music" }
   | { key: string; kind: "expandedRoute" };
 
-function renderView(
-  view: IslandView,
-  brand: IslandBrand,
-  profileLabel: string,
-  event: IslandEvent | null,
-  announcement: IslandAnnouncement | null,
-  onExpand: (options?: IslandExpandOptions) => void,
-  onCollapse: () => void,
-  focusSearch: boolean,
-) {
+interface IslandViewContext {
+  brand: IslandBrand;
+  tabs: readonly AppTab[];
+  quickLinks: readonly AppQuickLink[];
+  event: IslandEvent | null;
+  announcement: IslandAnnouncement | null;
+  onExpand: (options?: IslandExpandOptions) => void;
+  onCollapse: () => void;
+  focusSearch: boolean;
+}
+
+function renderView(view: IslandView, context: IslandViewContext) {
   if (view.kind === "notice") return <NoticeView notice={view.notice} />;
   if (view.kind === "music") return <MusicIslandView />;
   if (view.kind === "expandedRoute") {
     return (
       <ExpandedRouteView
-        brand={brand}
-        event={event}
-        announcement={announcement}
-        onNavigate={onCollapse}
-        autoFocusSearch={focusSearch}
+        brand={context.brand}
+        links={context.quickLinks}
+        event={context.event}
+        announcement={context.announcement}
+        onNavigate={context.onCollapse}
+        autoFocusSearch={context.focusSearch}
       />
     );
   }
   return (
     <RouteView
       config={view.config}
-      brand={brand}
-      profileLabel={profileLabel}
-      event={event}
-      announcement={announcement}
-      onExpand={onExpand}
+      brand={context.brand}
+      tabs={context.tabs}
+      event={context.event}
+      announcement={context.announcement}
+      onExpand={context.onExpand}
     />
   );
 }
 
-/** Pintasan Spotlight tidak boleh mencuri ketikan di kolom input/editor. */
+/** Pintasan pencarian cepat tidak boleh mencuri ketikan di kolom input/editor. */
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   return (
@@ -107,14 +111,18 @@ export const DynamicIslandViewport = memo(function DynamicIslandViewport({
   route,
   notice,
   brand,
-  profileLabel = "Profil",
+  tabs,
+  quickLinks,
   event = null,
   announcement = null,
 }: {
   route: IslandRouteConfig;
   notice: IslandNotice | null;
   brand: IslandBrand;
-  profileLabel?: string;
+  /** Tab bilah navigasi; rel desktop menampilkan yang sama. */
+  tabs: readonly AppTab[];
+  /** Tujuan di luar bilah tab untuk panel cepat. */
+  quickLinks: readonly AppQuickLink[];
   event?: IslandEvent | null;
   announcement?: IslandAnnouncement | null;
 }) {
@@ -292,16 +300,16 @@ export const DynamicIslandViewport = memo(function DynamicIslandViewport({
                   transition={ISLAND_VIEW_TRANSITION}
                   className={styles.content}
                 >
-                  {renderView(
-                    activeView,
+                  {renderView(activeView, {
                     brand,
-                    profileLabel,
+                    tabs,
+                    quickLinks,
                     event,
                     announcement,
-                    handleExpand,
-                    collapse,
-                    Boolean(expanded?.focusSearch),
-                  )}
+                    onExpand: handleExpand,
+                    onCollapse: collapse,
+                    focusSearch: Boolean(expanded?.focusSearch),
+                  })}
                 </m.div>
               </AnimatePresence>
             </div>

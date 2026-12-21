@@ -6,7 +6,7 @@ import type {
   MediaRow,
   PublicMediaColumns,
 } from "@/lib/types/database";
-import { SAVED_ITEM_LIMITS, UPLOAD_LIMITS } from "@/lib/constants";
+import { UPLOAD_LIMITS } from "@/lib/constants";
 import { normalizeStringList } from "@/lib/site-config";
 import { isUuid } from "@/lib/utils/id";
 import { isSchemaOutdatedError } from "@/lib/database/errors";
@@ -478,31 +478,6 @@ export async function getApprovedMediaUpdatedAt(
   return new Map(
     rows.flatMap((row) => (row.updated_at ? [[row.id, row.updated_at] as const] : [])),
   );
-}
-
-/** Pin approved berdasarkan daftar id, mengikuti urutan permintaan. */
-export async function getMediaByIds(
-  ids: readonly string[],
-): Promise<MediaWithSlideCount[]> {
-  const unique = [...new Set(ids)].slice(0, SAVED_ITEM_LIMITS.idsPerRequest);
-  if (unique.length === 0) return [];
-  if (!isSupabaseConfigured()) {
-    return withSlideCounts(
-      unique.flatMap((id) => DEMO_MEDIA.find((item) => item.id === id) ?? []),
-    );
-  }
-  const valid = unique.filter(isUuid);
-  if (valid.length === 0) return [];
-  const data = unwrap(
-    "media-by-ids",
-    await createPublicSupabase()
-      .from("media")
-      .select(PUBLIC_MEDIA_COLUMNS_LEGACY)
-      .eq("status", "approved")
-      .in("id", valid),
-  );
-  const byId = new Map((data ?? []).map((row) => [row.id, publicMediaRow(row)]));
-  return withSlideCounts(valid.flatMap((id) => byId.get(id) ?? []));
 }
 
 /**

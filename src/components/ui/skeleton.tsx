@@ -135,7 +135,7 @@ export function SkeletonRows({
 
 const MASONRY_RATIOS = ["3 / 4", "1 / 1", "4 / 5", "2 / 3", "1 / 1", "3 / 4"] as const;
 
-/** Grid masonry pin (galeri, album, tersimpan) memakai Masonry yang sama. */
+/** Grid masonry pin (galeri, album) memakai Masonry yang sama. */
 export function SkeletonMasonry({ count = 8 }: { count?: number }) {
   return (
     <Masonry>

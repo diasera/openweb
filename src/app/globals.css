@@ -423,7 +423,7 @@
 }
 
 @utility floating-action-button {
-  /* Orb kaca + kanan Tab Bar: juga memegang <CrystalGlass> 1:1 seragam dengan kapsul tab. */
+  /* Tombol Buat di tengah bilah tab: permukaan kaca bersemburat aksen + pegas tekan. */
   position: relative;
   isolation: isolate;
   border-radius: 9999px;

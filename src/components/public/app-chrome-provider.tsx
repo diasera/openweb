@@ -14,7 +14,12 @@ import {
   getAdminRouteNavigation,
   isAdminAuthRoute,
 } from "@/lib/navigation/admin-routes";
-import { resolveAppChrome } from "@/lib/navigation/app-routes";
+import {
+  getAppQuickLinks,
+  getAppTabs,
+  resolveAppChrome,
+  type AppTabSlot,
+} from "@/lib/navigation/app-routes";
 import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
@@ -39,8 +44,9 @@ const NotifPrompt = dynamic(
 function resolveChromeConfig(
   pathname: string,
   siteName: string,
-  logoUrl?: string | null,
-  memberLabel = "Anggota",
+  logoUrl: string | null | undefined,
+  memberLabel: string,
+  tabSlot: AppTabSlot,
 ): PageChromeConfig {
   if (isAdminAuthRoute(pathname)) {
     return {
@@ -68,6 +74,7 @@ function resolveChromeConfig(
     siteName,
     logoUrl,
     memberLabel,
+    tabSlot,
   });
 }
 
@@ -91,7 +98,8 @@ export function AppChromeProvider({
   siteName,
   logoUrl,
   tagline,
-  memberLabel,
+  memberLabel = "Anggota",
+  tabSlot,
   nextEvent = null,
   latestAnnouncement = null,
   canSubscribePush = true,
@@ -102,6 +110,8 @@ export function AppChromeProvider({
   /** Ditampilkan di bawah nama situs pada panel cepat island. */
   tagline?: string | null;
   memberLabel?: string;
+  /** Tab ke-4 bilah navigasi pilihan admin. */
+  tabSlot: AppTabSlot;
   nextEvent?: IslandEvent | null;
   latestAnnouncement?: IslandAnnouncement | null;
   canSubscribePush?: boolean;
@@ -204,7 +214,7 @@ export function AppChromeProvider({
     () => ({ registerPage, registerActions, showNotice, updateNotice, dismissNotice }),
     [dismissNotice, registerActions, registerPage, showNotice, updateNotice],
   );
-  const fallback = resolveChromeConfig(pathname, siteName, logoUrl, memberLabel);
+  const fallback = resolveChromeConfig(pathname, siteName, logoUrl, memberLabel, tabSlot);
   const page: PageChromeConfig =
     registered?.pathname === pathname
       ? {
@@ -219,6 +229,15 @@ export function AppChromeProvider({
         }
       : fallback;
   const visible = isAppChromeRoute(pathname);
+  const profileLabel = page.profileTabLabel ?? "Profil";
+  const tabs = useMemo(
+    () => getAppTabs(tabSlot, { memberLabel, profileLabel }),
+    [memberLabel, profileLabel, tabSlot],
+  );
+  const quickLinks = useMemo(
+    () => getAppQuickLinks(tabSlot, { memberLabel }),
+    [memberLabel, tabSlot],
+  );
 
   const brand = useMemo(
     () => ({ siteName, logoUrl, tagline }),
@@ -241,7 +260,8 @@ export function AppChromeProvider({
               route={islandRoute}
               notice={notice}
               brand={brand}
-              profileLabel={page.profileTabLabel}
+              tabs={tabs}
+              quickLinks={quickLinks}
               event={nextEvent}
               announcement={latestAnnouncement}
             />
@@ -251,7 +271,7 @@ export function AppChromeProvider({
         {visible && page.tabBarVisible && (
           <>
             <div className="scroll-edge-bottom lg:hidden" aria-hidden="true" />
-            <TabBar profileLabel={page.profileTabLabel} />
+            <TabBar tabs={tabs} />
           </>
         )}
         {visible && canSubscribePush && page.notificationPromptVisible && (

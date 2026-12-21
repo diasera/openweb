@@ -1,6 +1,6 @@
 import { buttonClass } from "@/components/ui/button";
 import { StatusCard } from "@/components/ui/status-card";
-import { SpotlightTriggerButton } from "@/components/public/spotlight-trigger-button";
+import { QuickSearchButton } from "@/components/public/quick-search-button";
 import { MotionLink, MotionPage } from "@/components/motion";
 
 /**
@@ -41,7 +41,7 @@ export default function NotFound() {
           <MotionLink href="/" className={buttonClass()}>
             Kembali ke Beranda
           </MotionLink>
-          <SpotlightTriggerButton label="Cari (⌘K)" />
+          <QuickSearchButton label="Cari (⌘K)" />
         </StatusCard>
       </MotionPage>
     </main>

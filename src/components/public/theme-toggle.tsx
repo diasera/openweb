@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type MouseEvent } from "react";
+import { useCallback, useSyncExternalStore, type MouseEvent } from "react";
 import { Sun, Moon } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils/cn";
@@ -30,12 +30,30 @@ type DocumentWithTransition = Document & {
   };
 };
 
-/** Tombol ganti tema terang/gelap dengan transisi radial dari titik klik. */
-export function ThemeToggle({ className }: { className?: string }) {
+interface ThemeOrigin {
+  x: number;
+  y: number;
+}
+
+/** Titik pusat elemen yang baru dipakai (mis. sakelar), atau tengah layar. */
+function focusedOrigin(): ThemeOrigin {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused !== document.body) {
+    const rect = focused.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+}
+
+/**
+ * Satu pintu tema terang/gelap: tombol di panel cepat dan sakelar di Profil.
+ * Pergantian memakai transisi radial dari `origin` bila perangkat mengizinkan.
+ */
+export function useThemeMode() {
   const dark = useSyncExternalStore(subscribeTheme, isDarkTheme, () => false);
 
-  function toggle(event: MouseEvent<HTMLButtonElement>) {
-    const next = !isDarkTheme();
+  const setDark = useCallback((next: boolean, origin: ThemeOrigin = focusedOrigin()) => {
+    if (next === isDarkTheme()) return;
     const apply = () => {
       const root = document.documentElement;
       root.classList.toggle("dark", next);
@@ -56,9 +74,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       return;
     }
 
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX || rect.left + rect.width / 2;
-    const y = event.clientY || rect.top + rect.height / 2;
+    const { x, y } = origin;
     const maxRadius = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y),
@@ -81,6 +97,21 @@ export function ThemeToggle({ className }: { className?: string }) {
       apply();
       root.removeAttribute("data-theme-transition");
     }
+  }, []);
+
+  return { dark, setDark };
+}
+
+/** Tombol ganti tema terang/gelap dengan transisi radial dari titik klik. */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { dark, setDark } = useThemeMode();
+
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setDark(!dark, {
+      x: event.clientX || rect.left + rect.width / 2,
+      y: event.clientY || rect.top + rect.height / 2,
+    });
   }
 
   return (

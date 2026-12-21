@@ -4,7 +4,6 @@ import Image from "next/image";
 import {
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   Film,
   Minus,
   Pause,
@@ -13,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import type { MediaSlide } from "@/lib/media/slides";
-import { MotionLink } from "@/components/motion";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
 
@@ -24,7 +22,6 @@ export function LightboxHeader({
   multiple,
   playing,
   slideProgress,
-  detailHref,
   onTogglePlay,
   onClose,
 }: {
@@ -34,7 +31,6 @@ export function LightboxHeader({
   multiple: boolean;
   playing: boolean;
   slideProgress: number;
-  detailHref?: string;
   onTogglePlay: () => void;
   onClose: () => void;
 }) {
@@ -86,17 +82,6 @@ export function LightboxHeader({
                 <Play className="size-4.5 fill-current" aria-hidden="true" />
               )}
             </button>
-          )}
-          {detailHref && (
-            <MotionLink
-              href={detailHref}
-              onClick={onClose}
-              aria-label="Buka halaman detail media"
-              title="Buka halaman detail"
-              className="motion-pressable media-badge grid size-10 shrink-0 place-items-center rounded-full text-white hover:bg-white/20"
-            >
-              <ExternalLink className="size-4.5" aria-hidden="true" />
-            </MotionLink>
           )}
           <button
             type="button"

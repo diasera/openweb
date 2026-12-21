@@ -78,6 +78,7 @@ create table if not exists public.site_settings (
   description text,
   tagline text,
   content_labels jsonb not null default '{"memberSingular":"anggota","memberPlural":"anggota","memberIdentifier":"Nomor identitas","memberCoreGroup":"Pengurus"}'::jsonb,
+  nav_tab text not null default 'blog',
   hero_badge text,
   hero_title text,
   hero_show_title boolean not null default true,
@@ -2021,6 +2022,17 @@ alter table public.site_settings
       and hero_image_height between 1 and 20000
     )
   );
+
+-- Tab ke-4 bilah navigasi publik, dipilih admin di Setting → Identitas
+-- (APP_TAB_SLOTS di src/lib/navigation/app-routes.ts). Instalasi lama
+-- mendapat Blog sehingga tampilannya tidak berubah.
+alter table public.site_settings
+  add column if not exists nav_tab text not null default 'blog';
+alter table public.site_settings
+  drop constraint if exists site_settings_nav_tab_check;
+alter table public.site_settings
+  add constraint site_settings_nav_tab_check
+  check (nav_tab in ('blog', 'agenda', 'album', 'anggota'));
 
 -- ============================================================================
 -- Storage buckets (public = true -> file bisa diakses lewat public URL).

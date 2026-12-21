@@ -1,6 +1,6 @@
-/* Carousel media bergaya modern Photos: swipe native (scroll-snap), page control
- * kapsul kaca, dan burst simpan saat ketuk dua kali. Kurva memakai token
- * spring di motion.css agar terasa sama dengan island, tab bar, dan sheet. */
+/* Carousel media bergaya galeri foto modern: swipe native (scroll-snap) dan
+ * page control kapsul kaca. Kurva memakai token spring di motion.css agar
+ * terasa sama dengan island, tab bar, dan sheet. */
 
 .track {
   scroll-snap-type: x mandatory;
@@ -61,11 +61,6 @@
   animation: carousel-counter-in var(--motion-control) var(--motion-spring-bouncy) both;
 }
 
-.burst {
-  animation: carousel-burst 900ms var(--motion-spring-bouncy) both;
-  filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.35));
-}
-
 @keyframes carousel-counter-in {
   from {
     opacity: 0;
@@ -73,28 +68,8 @@
   }
 }
 
-@keyframes carousel-burst {
-  0% {
-    opacity: 0;
-    transform: scale(0.2) rotate(-12deg);
-  }
-  30% {
-    opacity: 1;
-    transform: scale(1.12) rotate(0deg);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.9) translateY(-18px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .counter,
-  .burst {
+  .counter {
     animation-duration: 1ms;
   }
 }

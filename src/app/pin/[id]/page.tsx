@@ -11,18 +11,17 @@ import {
   getSettings,
 } from "@/lib/data";
 import { PageShell } from "@/components/public/page-shell";
-import { ShareButton, SaveButton } from "@/components/public/share-save";
+import { PageActions } from "@/components/public/page-actions";
 import { PinComments } from "@/components/public/pin-comments";
 import { MediaGrid } from "@/components/public/media-grid";
 import { MentionedMembers } from "@/components/public/mentioned-members";
-import { PinMedia } from "@/components/public/pin-media";
 import { ReactionBar } from "@/components/public/reaction-bar";
-import { StoryShareButton } from "@/components/public/story-share-button";
 import { getMentionedMembersForMedia } from "@/lib/members/activity";
 import { slidePreviewUrl } from "@/lib/media/slides";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { cardClass } from "@/components/ui/card";
+import { MediaCarousel } from "@/components/ui/media-carousel";
 import { Chip } from "@/components/ui/chip";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { MotionLink, SharedMorph } from "@/components/motion";
@@ -136,27 +135,23 @@ export default async function PinPage({
     <PageShell
       header={{
         variant: "sub",
-        title: "",
+        title,
         backHref: album ? `/album/${album.slug}` : "/galeri",
         right: (
-          <>
-            <StoryShareButton
-              variant="icon"
-              spec={{
-                kind: "pin",
-                siteName: settings.site_name,
-                title,
-                caption: media.caption,
-                uploader: media.uploader_name,
-                dateLabel: absoluteDate,
-                category: media.category,
-                imageUrl: slidePreviewUrl(media),
-                filename: `pin-${media.id.slice(0, 8)}`,
-              }}
-            />
-            <ShareButton title={title} />
-            <SaveButton kind="pin" itemId={media.id} pill />
-          </>
+          <PageActions
+            share={{ title }}
+            story={{
+              kind: "pin",
+              siteName: settings.site_name,
+              title,
+              caption: media.caption,
+              uploader: media.uploader_name,
+              dateLabel: absoluteDate,
+              category: media.category,
+              imageUrl: slidePreviewUrl(media),
+              filename: `pin-${media.id.slice(0, 8)}`,
+            }}
+          />
         ),
       }}
     >
@@ -174,11 +169,13 @@ export default async function PinPage({
           galeri masonry) alih-alih satu kolom sempit yang memaksa gulir panjang. */}
       <div className="mx-auto max-w-lg lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
         <SharedMorph name={`pin-${media.id}`}>
-          <PinMedia
-            mediaId={media.id}
+          <MediaCarousel
             slides={slides}
             label={title}
             aspectRatio={ratio}
+            sizes="(max-width: 672px) 100vw, (max-width: 1023px) 512px, 560px"
+            preloadFirst
+            allowFullscreen
             className="rounded-ios-lg lg:sticky-below-island lg:max-h-[calc(100dvh-8rem)]"
           />
         </SharedMorph>

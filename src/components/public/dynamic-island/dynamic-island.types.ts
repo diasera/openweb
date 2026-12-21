@@ -33,16 +33,16 @@ export interface IslandBrand {
   tagline?: string | null;
 }
 
-/** Acara terdekat untuk Live Activity hitung mundur di island. */
+/** Acara terdekat untuk aktivitas langsung hitung mundur di island. */
 export type IslandEvent = Pick<EventRow, "id" | "title" | "starts_at" | "ends_at" | "location">;
 
-/** Pengumuman terbaru (≤ 72 jam) untuk Live Activity siaran di island. */
+/** Pengumuman terbaru (≤ 72 jam) untuk aktivitas langsung siaran di island. */
 export type IslandAnnouncement = Pick<
   NotificationRow,
   "id" | "title" | "body" | "url" | "created_at"
 >;
 
-/** Cara quick panel dibuka; `focusSearch` langsung menyiapkan Spotlight. */
+/** Cara quick panel dibuka; `focusSearch` langsung menyiapkan kolom pencarian cepat. */
 export interface IslandExpandOptions {
   focusSearch?: boolean;
 }

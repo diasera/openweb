@@ -10,6 +10,7 @@ import {
   isThemePresetId,
   THEME_PRESET_IDS,
 } from "@/lib/theme";
+import { APP_TAB_SLOTS } from "@/lib/navigation/app-routes";
 import type {
   SiteSettingsRow,
   SocialLinks,
@@ -103,6 +104,7 @@ const identityConfigSchema = z.object({
   member_label_plural: memberLabel,
   member_identifier_label: memberLabel,
   member_core_group_label: memberLabel,
+  nav_tab: z.enum(APP_TAB_SLOTS, "Pilih tujuan tab yang tersedia."),
   theme_preset: z.enum(THEME_PRESET_IDS),
   primary_hex: hexColor("Warna utama"),
   accent_hex: hexColor("Warna aksen"),
@@ -202,6 +204,7 @@ const SECTION_PARSERS: {
     member_label_plural: text(formData, "member_label_plural"),
     member_identifier_label: text(formData, "member_identifier_label"),
     member_core_group_label: text(formData, "member_core_group_label"),
+    nav_tab: text(formData, "nav_tab") as SectionInput["identity"]["nav_tab"],
     theme_preset: (() => {
       const raw = text(formData, "theme_preset").trim();
       return isThemePresetId(raw) ? raw : DEFAULT_THEME_PRESET;
@@ -298,6 +301,7 @@ const SECTION_UPDATERS: {
         memberIdentifier: input.member_identifier_label,
         memberCoreGroup: input.member_core_group_label,
       },
+      nav_tab: input.nav_tab,
       theme: Object.keys(theme).length ? theme : null,
     };
   },

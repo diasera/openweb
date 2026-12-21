@@ -29,7 +29,7 @@ export const matchesMediaAspectFilter = matchesMediaAspect;
 
 /**
  * Toolbar filter bentuk visual + sakelar tata letak Masonry / Spasial 3D bersama
- * untuk halaman Galeri, detail Album, dan Koleksi Tersimpan (Pola Sarang Laba-Laba).
+ * untuk halaman Galeri dan detail Album (Pola Sarang Laba-Laba).
  * Ditenagai `LiquidPillScrubber` agar 100% seragam dengan fisika gel optik modern.
  */
 export function MediaGridControls({
@@ -37,29 +37,26 @@ export function MediaGridControls({
   onAspectChange,
   density,
   onDensityChange,
-  viewMode = "grid",
+  viewMode,
   onViewModeChange,
-  showAspectFilter = true,
   className,
 }: {
-  aspect?: MediaAspectFilter;
-  onAspectChange?: (next: MediaAspectFilter) => void;
+  aspect: MediaAspectFilter;
+  onAspectChange: (next: MediaAspectFilter) => void;
   density: MediaGridDensity;
   onDensityChange: (next: MediaGridDensity) => void;
-  viewMode?: MediaViewMode;
-  onViewModeChange?: (next: MediaViewMode) => void;
-  showAspectFilter?: boolean;
+  viewMode: MediaViewMode;
+  onViewModeChange: (next: MediaViewMode) => void;
   className?: string;
 }) {
-  const layoutValue: CombinedLayoutValue =
-    onViewModeChange && viewMode === "3d" ? "3d" : density;
+  const layoutValue: CombinedLayoutValue = viewMode === "3d" ? "3d" : density;
 
   function handleLayoutChange(next: CombinedLayoutValue) {
     if (next === "3d") {
-      onViewModeChange?.("3d");
+      onViewModeChange("3d");
       return;
     }
-    onViewModeChange?.("grid");
+    onViewModeChange("grid");
     onDensityChange(next);
   }
 
@@ -78,20 +75,16 @@ export function MediaGridControls({
       ariaLabel: "Tampilan grid padat",
       label: <Grid3x3 className="size-4" aria-hidden="true" />,
     },
-    ...(onViewModeChange
-      ? [
-          {
-            value: "3d" as const,
-            ariaLabel: "Tampilan Galeri Spasial 3D",
-            label: (
-              <span className="inline-flex items-center gap-1 font-semibold">
-                <Box className="size-3.5" aria-hidden="true" />
-                <span>3D</span>
-              </span>
-            ),
-          },
-        ]
-      : []),
+    {
+      value: "3d",
+      ariaLabel: "Tampilan Galeri Spasial 3D",
+      label: (
+        <span className="inline-flex items-center gap-1 font-semibold">
+          <Box className="size-3.5" aria-hidden="true" />
+          <span>3D</span>
+        </span>
+      ),
+    },
   ];
 
   return (
@@ -101,28 +94,24 @@ export function MediaGridControls({
         className,
       )}
     >
-      {showAspectFilter && aspect && onAspectChange ? (
-        <LiquidPillScrubber
-          scrollable
-          size="compact"
-          role="group"
-          ariaLabel="Filter bentuk media"
-          value={aspect}
-          onChange={onAspectChange}
-          options={MEDIA_ASPECT_OPTIONS.map((opt) => ({
-            value: opt.value,
-            label: opt.label,
-          }))}
-          className="max-w-full min-w-0"
-        />
-      ) : (
-        <span />
-      )}
+      <LiquidPillScrubber
+        scrollable
+        size="compact"
+        role="group"
+        ariaLabel="Filter bentuk media"
+        value={aspect}
+        onChange={onAspectChange}
+        options={MEDIA_ASPECT_OPTIONS.map((opt) => ({
+          value: opt.value,
+          label: opt.label,
+        }))}
+        className="max-w-full min-w-0"
+      />
 
       <LiquidPillScrubber
         size="compact"
         role="group"
-        ariaLabel={onViewModeChange ? "Mode tampilan galeri" : "Kepadatan tampilan grid"}
+        ariaLabel="Mode tampilan galeri"
         value={layoutValue}
         onChange={handleLayoutChange}
         options={layoutOptions}

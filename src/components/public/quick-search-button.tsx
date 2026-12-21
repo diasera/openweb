@@ -3,8 +3,8 @@
 import { Search } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 
-/** Tombol pemicu Spotlight Kapsul Atas (⌘K) untuk halaman 404 & bantuan navigasi. */
-export function SpotlightTriggerButton({
+/** Tombol pemicu pencarian cepat Kapsul Atas (⌘K) untuk halaman 404 & bantuan navigasi. */
+export function QuickSearchButton({
   label = "Cari di situs",
 }: {
   label?: string;

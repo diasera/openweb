@@ -18,6 +18,7 @@ import { LazyMotion, MotionConfig } from "motion/react";
 
 const loadMotionFeatures = () =>
   import("./motion-features").then((mod) => mod.default);
+import { getAppTabs, type AppTabSlot } from "@/lib/navigation/app-routes";
 import { getRouteMotion, type RouteMotionKind } from "./route-motion";
 import { useDepthPointer } from "./use-depth-pointer";
 import { useGlobalLiquidJelly } from "./use-global-liquid-jelly";
@@ -68,9 +69,16 @@ function restoreScroll(pathname: string, top: number) {
 /**
  * Pusat navigasi, restorasi scroll, dan pointer kedalaman 3D. Gerak route
  * dikerjakan CSS agar navigasi tidak pernah menunggu kompilasi, jaringan,
- * atau data halaman.
+ * atau data halaman. Arah geser antar-tab mengikuti tab ke-4 pilihan admin.
  */
-export function MotionProvider({ children }: { children: ReactNode }) {
+export function MotionProvider({
+  tabSlot,
+  children,
+}: {
+  tabSlot: AppTabSlot;
+  children: ReactNode;
+}) {
+  const tabs = useMemo(() => getAppTabs(tabSlot), [tabSlot]);
   const hydratedRootsRef = useRef<WeakSet<HTMLElement>>(new WeakSet());
   useDepthPointer(hydratedRootsRef);
   useGlobalLiquidJelly(hydratedRootsRef);
@@ -117,14 +125,14 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 
       setMotionIntent({
         targetPath: nextPath,
-        transition: getRouteMotion(pathname, nextPath),
+        transition: getRouteMotion(pathname, nextPath, tabs),
       });
       const currentEntry = history.current.at(-1);
       if (currentEntry?.path === pathname) currentEntry.scrollTop = window.scrollY;
       pendingScroll.current = { targetPath: nextPath, top: 0 };
       router.push(href as Route, { scroll: false });
     },
-    [pathname, router],
+    [pathname, router, tabs],
   );
 
   const goBack = useCallback(
@@ -144,11 +152,11 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       };
       setMotionIntent({
         targetPath: previousEntry.path,
-        transition: getRouteMotion(pathname, previousEntry.path),
+        transition: getRouteMotion(pathname, previousEntry.path, tabs),
       });
       router.back();
     },
-    [navigate, pathname, router],
+    [navigate, pathname, router, tabs],
   );
 
   const registerHydratedRoot = useCallback((node: HTMLElement) => {

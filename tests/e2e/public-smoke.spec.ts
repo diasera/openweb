@@ -13,7 +13,6 @@ const PUBLIC_ROUTES = [
   "/pesan",
   "/kilas-balik",
   "/tentang",
-  "/tersimpan",
 ] as const;
 
 const A11Y_ROUTES = [
@@ -89,7 +88,7 @@ test.describe("Smoke & runtime integrity (demo mode)", () => {
 });
 
 test.describe("Keyboard & dialog interactions", () => {
-  test("Spotlight terbuka lewat Ctrl+K tanpa menggeser layout <main> dan tertutup dengan Escape", async ({
+  test("Pencarian cepat terbuka lewat Ctrl+K tanpa menggeser layout <main> dan tertutup dengan Escape", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });

@@ -6,7 +6,7 @@ import {
   EventStatusBadge,
 } from "@/components/public/event-countdown";
 import { AddToCalendar } from "@/components/public/add-to-calendar";
-import { ShareButton } from "@/components/public/share-save";
+import { ShareButton } from "@/components/public/share-button";
 import { StoryShareButton } from "@/components/public/story-share-button";
 import type { PublicEvent } from "@/lib/data";
 import {

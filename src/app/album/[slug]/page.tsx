@@ -16,7 +16,7 @@ import { PageShell } from "@/components/public/page-shell";
 import { AlbumDetailBrowser } from "@/components/public/album-detail-browser";
 import { EventStatusBadge } from "@/components/public/event-countdown";
 import { Pagination } from "@/components/public/pagination";
-import { ShareButton } from "@/components/public/share-save";
+import { ShareButton } from "@/components/public/share-button";
 import { MotionLink } from "@/components/motion";
 import { JsonLd } from "@/components/seo/json-ld";
 

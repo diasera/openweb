@@ -21,6 +21,11 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Isian Unggah sebagai kini juga berlaku untuk admin. Admin yang mengosongkannya tercatat dengan namanya sendiri.
 - Pin tanpa judul atau caption mendapat judul dan deskripsi unik: urutan di album (misalnya Foto ke-3 · Nama Album), atau kategori, pengunggah, tanggal, dan jam. Halaman, kartu sosial, data terstruktur, dan sitemap memakai judul yang sama.
 - `robots.txt` mengizinkan `/api/og` agar kartu pratinjau tautan dapat diambil mesin pencari dan layanan pratinjau tautan.
+- Bilah bawah ponsel kini berisi Beranda, Galeri, satu tab pilihan admin, dan Profil, dengan tombol Buat di tengah. Tahan atau tarik Buat ke atas untuk membuka Pesan Anonim dan Kilas Balik.
+- Kapsul atas di halaman Pin, artikel, dan profil anggota menampilkan judul asli halaman. Tombol di kapsul dirampingkan menjadi Cari dan Musik. Di desktop, pemicu pencarian tampil sebagai kolom "Cari… ⌘K" dan rel navigasinya memakai tab yang sama dengan bilah bawah.
+- Panel cepat menampilkan delapan tujuan di luar bilah tab dalam susunan 4 × 2 tanpa duplikat, ditambah tombol Musik dan Tema. Tinggi panel pas dengan isinya dan memanjang saat pengunjung mengetik pencarian. Di layar sempit, label panjang turun ke baris kedua.
+- Menu kalender agenda memakai item menu bersama `LiquidMenuItem`: fokus langsung ke pilihan pertama, panah atas/bawah, Home/End, dan Tab untuk menutup.
+- Kode dan dokumentasi memakai istilah umum "pencarian cepat" dan "aktivitas langsung". Pemicu pencarian cepat di halaman 404 kini bernama `QuickSearchButton`.
 
 ### Diperbaiki
 
@@ -32,6 +37,8 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Pil aktif navigasi mengikuti posisi dan lebar tab hingga pecahan piksel setelah digeser.
 - Unggahan di atas 6 MB tidak lagi gagal dengan pesan koneksi terputus. Unggahan bertahap memakai alamat unggah bertanda tangan (`/storage/v1/upload/resumable/sign`), dan pesan galat membedakan file terlalu besar, penolakan penyimpanan, dan koneksi yang benar-benar terputus.
 - Sitemap meng-escape URL dan teks, sehingga tanda `&` atau `<` tidak lagi merusak seluruh `/sitemap.xml`.
+- Pengaturan situs dinormalkan setiap kali dibaca dari cache. Cache yang masih berisi data versi sebelumnya tidak lagi membuat halaman gagal dimuat setelah pembaruan.
+- Setelah memilih item di menu kalender, fokus keyboard kembali ke tombol pemicu alih-alih hilang ke awal halaman.
 
 ### Ditambahkan
 
@@ -39,10 +46,16 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Fungsi baca `gallery_media_page` di `supabase/schema.sql` menghitung hasil dan mengirim satu halaman kartu publik. Instalasi yang belum memiliki fungsi ini memakai pembacaan bertahap. Lihat [alur galeri](./docs/ARCHITECTURE.md#pencarian-dan-paginasi-galeri).
 - Kartu sosial Pin di `/api/og/pin/[id]`. Kartu ini menjadi gambar pratinjau Pin video serta thumbnail data terstruktur `VideoObject`.
 - Sitemap memuat entri video untuk Pin video. `<lastmod>` Pin memakai kolom baru `media.updated_at` yang hanya berubah saat isi Pin berubah, bukan saat Pin disematkan. Jalankan ulang `supabase/schema.sql` untuk menambahkan kolom ini; sebelum itu sitemap memakai tanggal unggah.
+- Admin dapat memilih tab ke-4 bilah navigasi (Blog, Agenda, Album, atau Anggota) di **Pengaturan → Identitas**. Jalankan ulang `supabase/schema.sql` untuk menambahkan kolom `site_settings.nav_tab`; sebelum itu situs memakai Blog, dan menyimpan bagian Identitas akan meminta pembaruan skema.
+- Menu ⋯ di kapsul atas halaman Pin, artikel, dan profil anggota berisi Bagikan tautan dan Kartu Story 9:16. Halaman dengan satu aksi tetap menampilkan tombol biasa.
+- Sakelar Mode gelap di Preferensi Profil, melengkapi tombol tema di panel cepat.
+- Ubin Notifikasi di panel cepat dengan titik penanda saat ada pengumuman baru.
 
 ### Dihapus
 
 - Kode yang tidak lagi dipakai: komponen `Emblem3D` beserta `LazyEmblem3D`, hook `useMotionPresence`, konstanta `SPRING_SMOOTH` dan `SPRING_BOUNCY`, fungsi `clearDeviceCookie`, `isTrustedDeviceFor`, dan `takeSharedFiles`, serta ekspor ulang `ADMIN_LEGACY_PATHS` dari `src/lib/constants.ts`.
+- Fitur Simpan beserta seluruh kodenya: tombol Simpan dan ketuk dua kali untuk menyimpan di carousel, halaman `/tersimpan`, API `/api/tersimpan`, hook `useSavedItems` (termasuk impor/ekspor JSON), fungsi baca `getMediaByIds` dan `getPublishedPostsByIds`, batas `SAVED_ITEM_LIMITS`, serta komponen `PinMedia`. `share-save.tsx` menjadi `share-button.tsx` dan hanya berisi tombol Bagikan.
+- Orb aksi cepat di pojok desktop. Tombol Buat kini ada di rel navigasi kapsul atas, dan pintasan lainnya di panel cepat.
 
 ## [1.5.0] - 2026-12-07
 

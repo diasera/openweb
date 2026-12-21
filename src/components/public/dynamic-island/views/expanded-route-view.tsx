@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Bell, Search, X, type LucideIcon } from "lucide-react";
+import { Search, X, type LucideIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/public/theme-toggle";
 import { MusicQuickButton } from "@/components/public/music";
 import { SiteLogo } from "@/components/public/site-logo";
@@ -15,7 +15,7 @@ import { iconButtonClass } from "@/components/ui/icon-button";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { Skeleton, SkeletonScreen, skeletonWave } from "@/components/ui/skeleton";
 import { ApiError, requestJson } from "@/lib/api/client";
-import { APP_TAB_ROUTES } from "@/lib/navigation/app-routes";
+import { isAppPathActive, type AppQuickLink } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
 import type { SiteSearchResult } from "@/lib/data";
 import type {
@@ -30,17 +30,8 @@ import {
 import { IslandEventCard } from "./event-activity";
 import styles from "../dynamic-island.module.css";
 
-/** Rute ekstra di luar tab utama: total 12 tautan (genap 3×4 mobile & 4×3 desktop). */
-const EXTRA_LINKS: ReadonlyArray<{ href: string; label: string }> = [
-  { href: "/buat", label: "Buat Pin" },
-  { href: "/anggota", label: "Anggota" },
-  { href: "/pesan", label: "Pesan" },
-  { href: "/agenda", label: "Agenda" },
-  { href: "/album", label: "Album" },
-  { href: "/kilas-balik", label: "Kilas Balik" },
-  { href: "/tersimpan", label: "Tersimpan" },
-  { href: "/tentang", label: "Tentang" },
-];
+/** Ubin yang membawa titik "ada yang baru" dari pengumuman terakhir. */
+const NOTIFICATIONS_HREF = "/notifikasi";
 
 const KIND_ORDER: ReadonlyArray<SiteSearchResult["kind"]> = [
   "media",
@@ -68,21 +59,24 @@ const KIND_ICON: Record<SiteSearchResult["kind"], LucideIcon> = {
 
 type KindFilter = "all" | SiteSearchResult["kind"];
 
-/** Quick panel hasil tap island: navigasi + kontrol cepat ala Live Activity antarmuka modern.
- *  Saat diketik, panel berubah jadi Spotlight — hasil instan lintas konten
+/** Panel cepat hasil ketuk kapsul: tujuan di luar bilah tab + kontrol Musik & Tema.
+ *  Saat diketik, panel berubah jadi pencarian cepat — hasil instan lintas konten
  *  dengan dukungan navigasi panah keyboard dan penyaring kategori cepat. */
 export function ExpandedRouteView({
   brand,
+  links,
   event,
   announcement = null,
   onNavigate,
   autoFocusSearch = false,
 }: {
   brand: IslandBrand;
+  /** Tujuan yang tidak ada di bilah tab (`getAppQuickLinks`). */
+  links: readonly AppQuickLink[];
   event: IslandEvent | null;
   announcement?: IslandAnnouncement | null;
   onNavigate: () => void;
-  /** Dibuka dari tombol Cari/pintasan: kursor langsung di kolom Spotlight. */
+  /** Dibuka dari tombol Cari/pintasan: kursor langsung di kolom pencarian. */
   autoFocusSearch?: boolean;
 }) {
   const pathname = usePathname();
@@ -104,12 +98,12 @@ export function ExpandedRouteView({
   });
 
   const trimmed = query.trim();
-  const spotlightActive = trimmed.length >= 2;
-  const searching = spotlightActive && resultsFor !== trimmed;
+  const searchActive = trimmed.length >= 2;
+  const searching = searchActive && resultsFor !== trimmed;
 
   const rawResults = useMemo(
-    () => (spotlightActive ? results : []),
-    [results, spotlightActive],
+    () => (searchActive ? results : []),
+    [results, searchActive],
   );
 
   const availableKinds = useMemo(() => {
@@ -128,7 +122,7 @@ export function ExpandedRouteView({
       ? kindFilter
       : "all";
 
-  const spotlightFilterOptions = useMemo(
+  const searchFilterOptions = useMemo(
     () => [
       { value: "all" as KindFilter, label: `Semua (${rawResults.length})` },
       ...availableKinds.map(({ kind, count }) => ({
@@ -159,7 +153,7 @@ export function ExpandedRouteView({
 
   // Debounce + abort: satu permintaan terakhir yang menang.
   useEffect(() => {
-    if (!spotlightActive) return;
+    if (!searchActive) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -186,7 +180,7 @@ export function ExpandedRouteView({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [trimmed, spotlightActive]);
+  }, [trimmed, searchActive]);
 
   function moveSelection(nextIndex: number) {
     if (visibleResults.length === 0) return;
@@ -203,7 +197,7 @@ export function ExpandedRouteView({
   }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (!spotlightActive || visibleResults.length === 0) return;
+    if (!searchActive || visibleResults.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       moveSelection(selectedIndex + 1);
@@ -219,26 +213,16 @@ export function ExpandedRouteView({
     }
   }
 
-  const links = [
-    ...APP_TAB_ROUTES.map((tab) => ({
-      href: tab.href,
-      label: tab.id === "home" ? "Beranda" : tab.label,
-      icon: destinationIcon(tab.href),
-      active:
-        tab.activeOnChildren && pathname !== "/"
-          ? pathname.startsWith(tab.href)
-          : pathname === tab.href,
-    })),
-    ...EXTRA_LINKS.map((link) => ({
-      ...link,
-      icon: destinationIcon(link.href),
-      active: pathname === link.href,
-    })),
-  ];
+  const tiles = links.map((link) => ({
+    ...link,
+    icon: destinationIcon(link.href),
+    active: isAppPathActive(pathname, link.href),
+    unread: link.href === NOTIFICATIONS_HREF && hasUnreadAnnouncement,
+  }));
 
   const activeOptionId =
-    spotlightActive && visibleResults[selectedIndex]
-      ? `spotlight-opt-${visibleResults[selectedIndex]!.kind}-${visibleResults[selectedIndex]!.id}`
+    searchActive && visibleResults[selectedIndex]
+      ? `quick-search-opt-${visibleResults[selectedIndex]!.kind}-${visibleResults[selectedIndex]!.id}`
       : undefined;
 
   return (
@@ -259,7 +243,7 @@ export function ExpandedRouteView({
         </button>
       </div>
 
-      {/* Spotlight: ketik untuk mencari media, artikel, anggota, album, dan agenda. */}
+      {/* Pencarian cepat: media, artikel, anggota, album, dan agenda. */}
       <form
         className={styles.panelSearchForm}
         role="search"
@@ -276,12 +260,12 @@ export function ExpandedRouteView({
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         <input
-          id="spotlight-search"
+          id="quick-search"
           name="q"
           ref={inputRef}
           type="search"
           role="combobox"
-          aria-expanded={spotlightActive}
+          aria-expanded={searchActive}
           aria-autocomplete="list"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -289,7 +273,7 @@ export function ExpandedRouteView({
           placeholder="Cari foto, artikel, anggota, agenda…"
           aria-label="Cari di situs"
           aria-activedescendant={activeOptionId}
-          aria-controls={spotlightActive ? "spotlight-results-list" : undefined}
+          aria-controls={searchActive ? "quick-search-results" : undefined}
           autoComplete="off"
           enterKeyHint="go"
           className={styles.panelSearchInput}
@@ -304,7 +288,7 @@ export function ExpandedRouteView({
         )}
       </form>
 
-      {spotlightActive && availableKinds.length > 1 && (
+      {searchActive && availableKinds.length > 1 && (
         <LiquidPillScrubber
           role="tablist"
           ariaLabel="Filter jenis hasil pencarian"
@@ -313,24 +297,24 @@ export function ExpandedRouteView({
           className="mb-2 shrink-0"
           value={effectiveKind}
           onChange={setKindFilter}
-          options={spotlightFilterOptions}
+          options={searchFilterOptions}
         />
       )}
 
       <div className={styles.panelBody}>
-        {!spotlightActive && announcement && (
+        {!searchActive && announcement && (
           <IslandAnnouncementCard
             announcement={announcement}
             onNavigate={onNavigate}
           />
         )}
-        {!spotlightActive && event && (
+        {!searchActive && event && (
           <IslandEventCard event={event} onNavigate={onNavigate} />
         )}
 
-        {spotlightActive ? (
+        {searchActive ? (
           <div
-            id="spotlight-results-list"
+            id="quick-search-results"
             ref={resultsListRef}
             role="listbox"
             aria-label="Hasil pencarian situs"
@@ -363,7 +347,7 @@ export function ExpandedRouteView({
                 return (
                   <MotionLink
                     key={`${result.kind}-${result.id}`}
-                    id={`spotlight-opt-${result.kind}-${result.id}`}
+                    id={`quick-search-opt-${result.kind}-${result.id}`}
                     role="option"
                     aria-selected={selected}
                     data-result-index={idx}
@@ -394,20 +378,26 @@ export function ExpandedRouteView({
           </div>
         ) : (
           <nav className={styles.panelGrid} aria-label="Navigasi cepat">
-            {links.map((link) => (
+            {tiles.map((tile) => (
               <MotionLink
-                key={link.href}
-                href={link.href}
+                key={tile.href}
+                href={tile.href}
                 onClick={onNavigate}
-                aria-current={link.active ? "page" : undefined}
+                aria-current={tile.active ? "page" : undefined}
                 className={cn(
-                  "motion-pressable",
+                  "motion-pressable relative",
                   styles.panelLink,
-                  link.active && styles.panelLinkActive,
+                  tile.active && styles.panelLinkActive,
                 )}
               >
-                <link.icon className="size-4.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{link.label}</span>
+                <tile.icon className="size-4.5 shrink-0" aria-hidden="true" />
+                <span className="line-clamp-2 text-center break-words">{tile.label}</span>
+                {tile.unread && (
+                  <>
+                    <span className={styles.bellDot} aria-hidden="true" />
+                    <span className="sr-only">, ada yang baru</span>
+                  </>
+                )}
               </MotionLink>
             ))}
           </nav>
@@ -416,17 +406,6 @@ export function ExpandedRouteView({
 
       <div className={styles.panelControls}>
         <MusicQuickButton />
-        <MotionLink
-          href="/notifikasi"
-          onClick={onNavigate}
-          aria-label={hasUnreadAnnouncement ? "Notifikasi baru" : "Notifikasi"}
-          className={cn(iconButtonClass(), "relative")}
-        >
-          <Bell className="size-4.5" />
-          {hasUnreadAnnouncement && (
-            <span className={styles.bellDot} aria-hidden="true" />
-          )}
-        </MotionLink>
         <ThemeToggle />
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Box, Droplets, Music2 } from "lucide-react";
+import { Bell, Box, Droplets, Moon, Music2 } from "lucide-react";
 import { useGraphics } from "@/components/3d/graphics-provider";
 import { IconPlate } from "@/components/ui/icon-plate";
 import { LiquidSlider } from "@/components/ui/liquid-slider";
@@ -8,6 +8,7 @@ import { MenuGroup } from "@/components/ui/menu-row";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import { useToast } from "@/components/ui/toast";
 import { useMusic } from "@/components/public/music";
+import { useThemeMode } from "@/components/public/theme-toggle";
 import { useBellSubscription } from "@/components/public/use-bell-subscription";
 import {
   DEFAULT_GLASS_LOOK,
@@ -19,7 +20,7 @@ import {
 
 /**
  * Preferensi pengunjung di hub Profil: lonceng notifikasi, musik latar,
- * slider **Tampilan Kaca** (Ultra Bening ↔ Pekat),
+ * mode gelap, slider **Tampilan Kaca** (Ultra Bening ↔ Pekat),
  * dan sakelar **Ruang 3D & 4D** (Penuh ↔ Hemat Daya). Semua tersimpan lokal.
  */
 export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
@@ -28,6 +29,7 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
   const { toast } = useToast();
   const appearance = useAppearancePrefs();
   const { lite } = useGraphics();
+  const theme = useThemeMode();
 
   return (
     <MenuGroup>
@@ -54,6 +56,13 @@ export function ProfilPreferences({ initialBell }: { initialBell: boolean }) {
           });
         }}
         disabled={music.status === "loading"}
+      />
+      <ToggleRow
+        icon={<IconPlate icon={Moon} size="sm" className="bg-tone-gray text-white" />}
+        label="Mode gelap"
+        description="Tampilan redup untuk malam hari. Juga ada di panel cepat kapsul atas."
+        checked={theme.dark}
+        onChange={(value) => theme.setDark(value)}
       />
       <ToggleRow
         icon={<IconPlate icon={Box} size="sm" className="bg-tone-indigo text-white" />}

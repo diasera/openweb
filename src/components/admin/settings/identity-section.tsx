@@ -7,7 +7,9 @@ import {
   LOCALE_OPTIONS,
   SITE_CONFIG_LIMITS,
   SITE_TYPE_OPTIONS,
+  toDisplayLabel,
 } from "@/lib/site-config/client";
+import { getAppTabSlotOptions } from "@/lib/navigation/app-routes";
 import { getHomeSeoDescription, getHomeSeoTitle } from "@/lib/seo";
 import {
   evaluateBrandContrast,
@@ -215,6 +217,9 @@ export function IdentitySection({
     onDirtyChange,
   );
   const labels = getContentLabels(settings);
+  const navTabOptions = getAppTabSlotOptions({
+    memberLabel: toDisplayLabel(labels.memberPlural, settings.locale),
+  }).map((tab) => ({ value: tab.id, label: tab.label }));
   const [preview, setPreview] = useState({
     siteName: settings.site_name,
     tagline: settings.tagline ?? "",
@@ -313,6 +318,15 @@ export function IdentitySection({
             label="Bahasa"
             defaultValue={settings.locale}
             options={LOCALE_OPTIONS}
+          />
+          <SelectField
+            id="nav_tab"
+            name="nav_tab"
+            label="Tab ke-4 bilah navigasi"
+            defaultValue={settings.nav_tab}
+            options={navTabOptions}
+            error={fieldErrors.nav_tab}
+            hint="Tampil di antara Galeri dan Profil. Tujuan lain tetap ada di panel cepat kapsul atas."
           />
         </div>
       </FormSection>

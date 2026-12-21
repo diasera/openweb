@@ -1,9 +1,7 @@
 import { cache } from "react";
 import { createPublicSupabase, isSupabaseConfigured } from "@/lib/supabase/public";
 import type { BlogPostRow } from "@/lib/types/database";
-import { SAVED_ITEM_LIMITS } from "@/lib/constants";
 import { normalizeStringList } from "@/lib/site-config";
-import { isUuid } from "@/lib/utils/id";
 import { isSchemaOutdatedError } from "@/lib/database/errors";
 import { plainText, readingTime } from "@/lib/utils/reading-time";
 import { DEMO_POSTS } from "./demo";
@@ -16,7 +14,7 @@ export type PublishedPostFilter = {
   tag?: string;
 };
 
-/** Kartu artikel di daftar blog & koleksi tersimpan (tanpa menarik HTML penuh). */
+/** Kartu artikel di daftar blog (tanpa menarik HTML penuh). */
 export type PublicPostCard = Pick<
   BlogPostRow,
   | "id"
@@ -214,43 +212,6 @@ export async function getPublishedPostsForSitemap(
       .limit(limit),
   );
   return data ?? [];
-}
-
-/** Artikel terbit berdasarkan daftar id, mengikuti urutan permintaan. */
-export async function getPublishedPostsByIds(
-  ids: readonly string[],
-): Promise<PublicPostCard[]> {
-  const unique = [...new Set(ids)].slice(0, SAVED_ITEM_LIMITS.idsPerRequest);
-  if (unique.length === 0) return [];
-  if (!isSupabaseConfigured()) {
-    return unique
-      .flatMap((id) => DEMO_POSTS.find((post) => post.id === id) ?? [])
-      .map(toPublicPostCard);
-  }
-  const valid = unique.filter(isUuid);
-  if (valid.length === 0) return [];
-  const sb = createPublicSupabase();
-  const primary = await sb
-    .from("blog_posts")
-    .select(POST_CARD_COLUMNS)
-    .eq("status", "published")
-    .in("id", valid);
-  let rows: PostCardRow[];
-  if (primary.error && isSchemaOutdatedError(primary.error)) {
-    const legacy = unwrap(
-      "posts-by-ids",
-      await sb
-        .from("blog_posts")
-        .select(POST_CARD_COLUMNS_LEGACY)
-        .eq("status", "published")
-        .in("id", valid),
-    );
-    rows = (legacy ?? []) as unknown as PostCardRow[];
-  } else {
-    rows = (unwrap("posts-by-ids", primary) ?? []) as unknown as PostCardRow[];
-  }
-  const byId = new Map(rows.map((row) => [row.id, toPublicPostCard(row)]));
-  return valid.flatMap((id) => byId.get(id) ?? []);
 }
 
 export const getPostBySlug = cache(async (slug: string): Promise<BlogPostRow | null> => {

@@ -10,7 +10,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/public";
 
 const MAX_QUERY = 80;
 
-/** GET /api/search?q= — pencarian satu kotak untuk Spotlight island. */
+/** GET /api/search?q= — pencarian satu kotak untuk pencarian cepat Kapsul Atas. */
 export async function GET(req: Request) {
   // Mode demo mencari data statis di memori; kuota butuh tabel rate_limits.
   if (isSupabaseConfigured()) {

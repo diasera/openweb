@@ -42,7 +42,6 @@ const DESTINATIONS: ReadonlyArray<{
     featured: true,
   },
   { href: "/pesan", label: "Pesan Anonim", description: "Kirim tanpa nama", plate: "bg-tone-purple text-white" },
-  { href: "/tersimpan", label: "Tersimpan", description: "Pin & artikel favoritmu", plate: "bg-tone-pink text-white" },
   { href: "/tentang", label: "Tentang", description: "Visi, misi, dan kontak", plate: "bg-tone-cyan text-white" },
   { href: "/privasi", label: "Privasi", description: "Data & cookie", plate: "bg-tone-gray text-white" },
 ];

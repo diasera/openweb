@@ -34,8 +34,8 @@ export interface LiquidPillOption<T extends string = string> {
  * `loupeClipPath` lintas-browser, geser jari/kursor, cubitan elastis 2D,
  * auto-scroll halus di tepi, serta navigasi keyboard) untuk:
  * - Pemilih berbasis state (`Segmented`, `Kategori` /buat, `MemberBrowser`,
- *   `PhotoEditor`, `PinComments`, `MessageFeed`, `SavedBrowser`, `Wrapped`, `Anatomy`)
- * - Pemilih berbasis rute URL (`FilterChips`, `AdminTabs`, `Pagination`, `Spotlight`)
+ *   `PhotoEditor`, `PinComments`, `MessageFeed`, `Wrapped`, `Anatomy`)
+ * - Pemilih berbasis rute URL (`FilterChips`, `AdminTabs`, `Pagination`, pencarian cepat)
  */
 export function LiquidPillScrubber<T extends string>({
   options,

@@ -25,10 +25,66 @@ interface Coords {
   originY: "top" | "bottom";
 }
 
+const MENU_ITEM_SELECTOR = '[role="menuitem"]:not(:disabled)';
+
+const MENU_ITEM_CLASS =
+  "motion-pressable flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium outline-hidden transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06] disabled:opacity-45 dark:hover:bg-white/[0.08] dark:focus-visible:bg-white/[0.08]";
+
+/**
+ * Satu baris menu untuk `LiquidPopover role="menu"`: tautan biasa bila ada
+ * `href` (unduhan berkas & aplikasi luar, bukan navigasi halaman), selain itu
+ * tombol. Fokus panah atas/bawah diatur popover.
+ */
+export function LiquidMenuItem({
+  href,
+  external = false,
+  icon,
+  disabled,
+  onSelect,
+  children,
+}: {
+  href?: string;
+  /** Tautan ke situs/aplikasi lain: tab baru tanpa akses `window.opener`. */
+  external?: boolean;
+  icon?: ReactNode;
+  disabled?: boolean;
+  onSelect?: () => void;
+  children: ReactNode;
+}) {
+  if (href) {
+    return (
+      <a
+        role="menuitem"
+        href={href}
+        onClick={onSelect}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : null)}
+        className={MENU_ITEM_CLASS}
+      >
+        {icon}
+        {children}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={disabled}
+      onClick={onSelect}
+      className={MENU_ITEM_CLASS}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
 /**
  * Popover Liquid Glass terpusat berbasis portal (`sheet-panel`, flip otomatis
  * bila menyentuh tepi viewport, dan masuk dengan pegas optik modern).
- * Dipakai oleh `LiquidSelect`, `AddToCalendar`, dan pemilih lagu `MessageComposer`.
+ * Dipakai oleh `LiquidSelect`, `AddToCalendar`, menu aksi halaman, dan
+ * pemilih lagu `MessageComposer`. Mode `menu` memfokuskan item pertama dan
+ * mendukung panah, Home/End, serta Tab untuk menutup.
  */
 export function LiquidPopover({
   open,
@@ -117,7 +173,33 @@ export function LiquidPopover({
         event.stopPropagation();
         onClose();
         anchorRef.current?.focus();
+        return;
       }
+      if (role !== "menu") return;
+      if (event.key === "Tab") {
+        event.preventDefault();
+        onClose();
+        anchorRef.current?.focus();
+        return;
+      }
+      const items = Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR) ?? [],
+      );
+      if (items.length === 0) return;
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      const next =
+        event.key === "ArrowDown"
+          ? (current + 1) % items.length
+          : event.key === "ArrowUp"
+            ? (current - 1 + items.length) % items.length
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? items.length - 1
+                : null;
+      if (next === null) return;
+      event.preventDefault();
+      items[next]?.focus();
     }
     let rafId = 0;
     const scheduleReposition = () => {
@@ -138,7 +220,26 @@ export function LiquidPopover({
       window.removeEventListener("resize", scheduleReposition);
       window.removeEventListener("scroll", scheduleReposition, true);
     };
-  }, [anchorRef, onClose, open, reposition]);
+  }, [anchorRef, onClose, open, reposition, role]);
+
+  // Menu yang baru terbuka langsung bisa dioperasikan keyboard; setelah item
+  // dipilih, fokus kembali ke pemicu alih-alih hilang bersama panel.
+  useEffect(() => {
+    if (!open || role !== "menu") return;
+    const panel = panelRef.current;
+    const anchor = anchorRef.current;
+    const frame = requestAnimationFrame(() => {
+      panelRef.current
+        ?.querySelector<HTMLElement>(MENU_ITEM_SELECTOR)
+        ?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (panel?.contains(document.activeElement)) {
+        anchor?.focus({ preventScroll: true });
+      }
+    };
+  }, [anchorRef, open, role]);
 
   if (!hydrated) return null;
 

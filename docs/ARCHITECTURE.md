@@ -58,17 +58,17 @@ Aturan praktis saat menambah atau mengubah fitur:
 src/
 ├─ proxy.ts                      # Edge/Node proxy (mengecualikan header next-action agar body foto tidak terpotong)
 ├─ app/                          # App Router: halaman publik, area profil/admin, SEO endpoints, dan API routes
-│  ├─ (halaman publik)           # /, /galeri, /album, /blog, /agenda, /anggota, /kilas-balik, /buat, /pesan, /pin/[id], /tersimpan, ...
+│  ├─ (halaman publik)           # /, /galeri, /album, /blog, /agenda, /anggota, /kilas-balik, /buat, /pesan, /pin/[id], ...
 │  ├─ profil/
 │  │  ├─ [slug]/                 # profil publik anggota (kanonis via redirect permanen dari UUID)
 │  │  ├─ (auth)/                 # login & setup owner pertama
 │  │  └─ (admin)/                # dashboard, settings, media, albums, blog, agenda, members, messages, comments, music, visitors, accounts
-│  └─ api/                       # agenda, bell, blog-image, comments, media, og, pesan, push, pwa, reactions, search, tersimpan, track, uploads
+│  └─ api/                       # agenda, bell, blog-image, comments, media, og, pesan, push, pwa, reactions, search, track, uploads
 ├─ components/
 │  ├─ ui/                        # primitif desain (Button, Card, Chip, Avatar, HorizontalRail, MediaCarousel, LazyMediaLightbox, Modal <dialog>, LiquidGlassDefs, LiquidGlassSurface, LiquidGlassLens, PrismaticDisplay, PhonePreviewFrame, CountUp, ...)
 │  ├─ motion/                    # motion.css, MotionProvider (LazyMotion/domMax), springs.ts, useLiquidScrub, useLiquidJelly, LayoutPill, SharedMorph (<ViewTransition>), KineticWords, depth pointer, dan RouteSkeleton
 │  ├─ illustrations/             # Hairline (7 varian isometrik empty/offline) & Anatomy (figur arsitektur RSC+Client)
-│  ├─ public/                    # shell publik, Kapsul Atas, tab bar, Spotlight, komposer media, pemutar musik, artikel & TOC, Kilas Balik Story Deck, PwaInstallCard
+│  ├─ public/                    # shell publik, Kapsul Atas, tab bar, pencarian cepat, komposer media, pemutar musik, artikel & TOC, Kilas Balik Story Deck, PwaInstallCard
 │  ├─ admin/                     # kit admin bersama (AdminPage, AdminTabs, AdminList, AdminFormDialog, ImageField, SerpPreview, IslandSave, ...)
 │  ├─ media-editor/              # editor foto/video non-destruktif berbasis WebGL/Canvas (lazy-loaded)
 │  ├─ auth/                      # formulir autentikasi & setup owner
@@ -88,7 +88,7 @@ src/
 │  ├─ data/                      # modul pembacaan data publik ber-cache per domain (settings, members, media, blog, messages, notifications, search, reactions, albums, events, music) + demo fallback
 │  ├─ database/                  # pembungkus mutasi DB, unique-slug satu-query & pemetaan pesan error ramah pengguna
 │  ├─ feedback/                  # antrean toast & umpan balik antarmuka
-│  ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useFormDirty, useMediaDrafts, useSavedItems + impor/ekspor JSON, useNow, ...)
+│  ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useFormDirty, useMediaDrafts, useNow, ...)
 │  ├─ media/                     # kontrak slide carousel, metadata pin, upload/moderasi, finalisasi terpadu, revalidasi ISR
 │  ├─ media-editor/              # geometri crop, filter warna, pipeline render ekspor
 │  ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
@@ -111,7 +111,7 @@ src/
 │  ├─ utils/                     # cn (tailwind-merge), warna OKLCH/WCAG/APCA, parser perangkat MIT, format waktu, localStorage aman
 │  └─ wrapped/                   # agregator data Kilas Balik komunitas ber-cache (tag "wrapped")
 └─ tests/
-   ├─ unit/                      # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug
+   ├─ unit/                      # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug, navigasi tab, cache pengaturan
    └─ e2e/                       # Playwright + @axe-core/playwright: smoke demo-mode, dialog keyboard, audit WCAG 2.2 AA Light/Dark
 ```
 
@@ -121,9 +121,10 @@ src/
 
 - **Konfigurasi situs (`src/lib/site-config/`)** — Satu sumber kebenaran untuk identitas situs, label istilah anggota, hero beranda (`resolveHeroContent` di `hero.ts`), kontak, dan SEO. Sub-entry `client.ts` mengekspor opsi & batas yang aman dipakai komponen klien tanpa menarik kode khusus server.
 - **Tema & kontras warna (`src/lib/theme/` + `src/lib/utils/color.ts`)** — Konversi perseptual **OKLCH**, token wide-gamut Display P3, serta perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** dipusatkan di `utils/color.ts` dan dipakai bersama oleh 5 preset atmosfer tema (`theme/presets.ts` & `theme/engine.ts`), sehingga setiap warna merek yang dipilih admin otomatis menurunkan `--primary-readable` yang nyaman dibaca di mode terang maupun gelap.
-- **Pembacaan data & mode demo (`src/lib/data/`)** — Bila variabel Supabase kosong, seluruh fungsi pembacaan otomatis mengembalikan data demo generik sehingga repository dapat langsung dicoba setelah `git clone` tanpa setup eksternal.
+- **Registri navigasi (`src/lib/navigation/app-routes.ts`)** — Satu daftar rute memasok bilah bawah ponsel, rel desktop di Kapsul Atas, panel cepat, arah gerak antarhalaman, dan skeleton. Bilah berisi Beranda, Galeri, satu tab pilihan admin (`site_settings.nav_tab`: Blog, Agenda, Album, atau Anggota; bawaan Blog), dan Profil, dengan tombol Buat di tengah. `getAppQuickLinks` menurunkan ubin panel cepat dari sisa rute, jadi tidak ada tujuan yang muncul dua kali.
+- **Pembacaan data & mode demo (`src/lib/data/`)** — Bila variabel Supabase kosong, seluruh fungsi pembacaan otomatis mengembalikan data demo generik sehingga repository dapat langsung dicoba setelah `git clone` tanpa setup eksternal. Pengaturan situs dinormalkan *setelah* dibaca dari cache, karena Data Cache bertahan lintas deploy: entri dari versi sebelumnya tetap mendapat nilai bawaan untuk kolom baru.
 - **Aktivitas & sebutan anggota dua arah (`src/lib/members/activity.ts`)** — Profil anggota menampilkan karya yang diunggah sekaligus pin/artikel yang menyebut mereka, sementara halaman pin dan artikel menampilkan chip anggota yang disebut (dicocokkan terhadap nama lengkap maupun token nama panggilan ≥ 3 karakter).
-- **Penyimpanan lokal aman (`src/lib/utils/storage.ts` & `src/lib/hooks/use-saved-items.ts`)** — Seluruh kunci `localStorage` didaftarkan di satu tempat dengan penanganan mode privat browser, kuota penuh, dan JSON rusak; fitur **Tersimpan** menyinkronkan bookmark lokal lintas-tab via `useSyncExternalStore`.
+- **Penyimpanan lokal aman (`src/lib/utils/storage.ts`)** — Seluruh kunci `localStorage` didaftarkan di satu tempat dengan penanganan mode privat browser, kuota penuh, dan JSON rusak.
 - **Waktu bebas hydration mismatch (`src/lib/utils/time.ts` + `src/components/ui/relative-time.tsx`)** — Format tanggal, jadwal, ubin agenda, dan singkatan zona waktu Indonesia (`WIB`/`WITA`/`WIT`) dibangun deterministik dari `zonedParts()` tanpa ketergantungan tabel ICU yang berbeda antara Node.js server dan browser klien; `<RelativeTime>` beralih ke waktu relatif (*"5 menit lalu"*) pasca-hidrasi lewat detak bersama `useNow`.
 
 ---
@@ -134,7 +135,8 @@ src/
 - **Navigasi** — `MotionLink` menunda pramuat rute sampai pengunjung mengarahkan kursor atau memfokuskan tautan lewat keyboard. Dalam mode ringan, pramuat otomatis tetap mati. Nilai `prefetch` eksplisit dari pemanggil diutamakan. `MotionPage` mengatur masuk halaman dan `SharedMorph` menghubungkan elemen bernama tanpa membungkus seluruh proses pemuatan awal dalam transisi.
 - **Gerak dan kaca** — `MotionProvider` memuat `domAnimation` secara asinkron. `useLiquidScrub` dan `useLiquidJelly` dipakai bersama untuk gestur navigasi dan kontrol. Salinan isi untuk lensa pembesar hanya dirender selama lensa terangkat. Saat pengurangan gerak aktif, pil langsung mengikuti pilihan terdekat. `CrystalGlass` mempertahankan gradien tepi, pantulan, dan warna tema saat efek latar dikurangi.
 - **Gulir galeri** — `MediaGrid` memakai `listReveal` dengan `revealOnScroll` dimatikan. Animasi masuk desktop terbatas pada enam kartu pertama. Pada layar sentuh, semua kartu langsung terlihat. Titik pengumuman dan acara berdenyut dua kali, lalu diam. Mode ringan dan pengurangan gerak melewati denyut sejak awal.
-- **Bilah bawah** — Bilah dan tombol tambah memakai profil `chrome` dari `CrystalGlass`. Gradasi statis di bagian bawah menjaga keterbacaan label tanpa menambah penyaring latar. Warna aksen tetap terlihat pada ikon aktif. Saat pengunjung meminta kontras tinggi atau mengurangi transparansi, permukaan solid menggantikan gradasi.
+- **Bilah bawah** — Bilah memakai profil `chrome` dari `CrystalGlass`; tombol Buat di tengahnya memakai semburat aksen `crystal-glass-tinted` tanpa penyaring latar kedua. Tahan atau tarik Buat ke atas untuk membuka aksi cepat (Pesan Anonim, Kilas Balik). Gradasi statis di bagian bawah menjaga keterbacaan label tanpa menambah penyaring latar. Warna aksen tetap terlihat pada ikon aktif. Saat pengunjung meminta kontras tinggi atau mengurangi transparansi, permukaan solid menggantikan gradasi.
+- **Aksi halaman di Kapsul Atas (`src/components/public/page-actions.tsx`)** — Halaman detail (Pin, artikel, profil anggota) menampilkan judul aslinya. Satu aksi tampil langsung sebagai tombol, sedangkan dua aksi atau lebih dirangkum dalam menu ⋯. Menu memakai `LiquidPopover role="menu"` dengan `LiquidMenuItem` (juga dipakai menu kalender): fokus otomatis ke item pertama, panah atas/bawah, Home/End, Tab untuk menutup, dan fokus kembali ke pemicu setelah memilih.
 - **Grafis adaptif** — `GraphicsProvider` di `src/components/3d/graphics-provider.tsx` mengatur efek selama halaman terbuka. Beranda seluler menggunakan latar CSS. Di desktop, dekorasi 3D beranda baru dimuat setelah `LiquidBackdrop` berhasil menggambar satu frame. Pembuatan konteks meminta peramban menolak jalur WebGL2 yang sangat lambat melalui `failIfMajorPerformanceCaveat`.
 - **Mode ringan** — Menonaktifkan Tampilan Spasial di Profil, mengaktifkan penghemat data yang terdeteksi, atau meminta kontras tinggi maupun pengurangan transparansi akan menonaktifkan panggung WebGL. Saat konteks gagal atau hilang, halaman yang sama juga beralih ke mode ringan. Galeri tetap menyediakan pratinjau dan navigasi, sedangkan kartu anggota tetap menampilkan kode QR. Pengaturan gerak terbatas tetap dihormati.
 - **Pengukuran gulir** — Selama gulir aktif, sampel `requestAnimationFrame` dinilai per 12 interval. Jika sedikitnya enam interval mencapai 40 ms, efek diringankan hingga muat ulang. Ini heuristik lokal yang dapat dipicu oleh beban CPU maupun grafis. Tidak ada identitas GPU atau hasil pengukuran yang dikirim, dan pilihan Profil tidak ditimpa.

@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import * as m from "motion/react-m";
-import { Bell, ChevronLeft, Plus, Search, X } from "lucide-react";
+import { ChevronLeft, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { ThemeToggle } from "@/components/public/theme-toggle";
 import { MusicQuickButton } from "@/components/public/music";
 import { SiteLogo } from "@/components/public/site-logo";
-import { destinationIcon } from "@/components/public/destination-icons";
+import {
+  DESTINATION_ICONS,
+  destinationIcon,
+} from "@/components/public/destination-icons";
 import {
   MotionLink,
   useAppMotion,
@@ -20,7 +22,7 @@ import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
 import { eventClockIntervalMs, eventPhase } from "@/lib/agenda/status";
 import { useNow } from "@/lib/hooks/use-now";
 import { useViewportMode } from "@/lib/hooks/use-viewport-mode";
-import { APP_TAB_ROUTES, getActiveAppTabIndex } from "@/lib/navigation/app-routes";
+import { getActiveAppTabIndex, type AppTab } from "@/lib/navigation/app-routes";
 import type {
   IslandAnnouncement,
   IslandBrand,
@@ -28,19 +30,11 @@ import type {
   IslandExpandOptions,
   IslandRouteConfig,
 } from "../dynamic-island.types";
-import {
-  IslandAnnouncementChip,
-  useUnreadAnnouncement,
-} from "./announcement-activity";
+import { IslandAnnouncementChip } from "./announcement-activity";
 import { IslandEventChip } from "./event-activity";
 import styles from "../dynamic-island.module.css";
 
-const DESKTOP_TABS = APP_TAB_ROUTES.map(({ id, href, label }) => ({
-  id,
-  href,
-  label,
-  icon: destinationIcon(href),
-}));
+const CreateIcon = DESTINATION_ICONS["/buat"];
 
 /** Nama aksesibel memuat teks yang terlihat (WCAG 2.5.3 Label in Name). */
 function expandLabel(visibleText: string) {
@@ -73,16 +67,56 @@ function ExpandTrigger({
 }
 
 /**
+ * Pemicu pencarian cepat: ikon kaca di ponsel, kolom semu "Cari… ⌘K" di
+ * desktop. Keduanya membuka panel yang sama dengan kursor di kolom cari.
+ */
+function SearchTrigger({
+  onExpand,
+}: {
+  onExpand: (options?: IslandExpandOptions) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onExpand({ focusSearch: true })}
+      aria-label="Cari di situs"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K Meta+K /"
+      title="Cari (Ctrl/⌘ K)"
+      className={iconButtonClass(
+        "lg:flex lg:w-40 lg:items-center lg:justify-start lg:gap-2 lg:px-3 xl:w-48",
+      )}
+    >
+      <Search className="size-4.5 shrink-0" aria-hidden="true" />
+      <span className="text-muted hidden flex-1 text-left text-[13px] font-medium lg:inline">
+        Cari…
+      </span>
+      <kbd
+        aria-hidden="true"
+        className="text-muted hidden font-mono text-[11px] font-semibold leading-none tracking-[0.08em] lg:inline"
+      >
+        ⌘K
+      </kbd>
+    </button>
+  );
+}
+
+/**
  * Navigasi utama desktop menyatu di tengah Liquid Glass top bar (>=1024px):
  * memakai `useLiquidScrub` bersama sehingga klik maupun drag horizontal meluncurkan
  * tetesan pembesar (*pop-out magnifying droplet* + clipped loupe) melintasi menu.
+ * Tab-nya sama dengan bilah navigasi ponsel, termasuk tab ke-4 pilihan admin.
  */
-function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
+function DesktopNavRail({ tabs }: { tabs: readonly AppTab[] }) {
   const pathname = usePathname();
   const router = useRouter();
-  const activeIndex = getActiveAppTabIndex(pathname);
+  const activeIndex = getActiveAppTabIndex(pathname, tabs);
   const railRef = useRef<HTMLDivElement>(null);
   const createBtnRef = useRef<HTMLDivElement>(null);
+  const items = useMemo(
+    () => tabs.map((tab) => ({ ...tab, icon: destinationIcon(tab.href) })),
+    [tabs],
+  );
 
   const createJelly = useLiquidJelly(createBtnRef, {
     axis: "both",
@@ -94,7 +128,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
 
   const handleScrubCommit = useCallback(
     (index: number) => {
-      const target = DESKTOP_TABS[index];
+      const target = items[index];
       if (!target) return;
       if (index === activeIndex) {
         const reduceMotion = window.matchMedia(
@@ -105,7 +139,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
       }
       router.push(target.href as Route);
     },
-    [activeIndex, router],
+    [activeIndex, items, router],
   );
 
   const scrub = useLiquidScrub(railRef, {
@@ -160,11 +194,10 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
           style={{ clipPath: scrub.baseCutoutClipPath }}
           className="z-10 flex items-center gap-0.5"
         >
-          {DESKTOP_TABS.map((tab, index) => {
+          {items.map((tab, index) => {
             const Icon = tab.icon;
             const active = activeIndex === index;
             const highlighted = !scrub.lifted && scrub.previewIndex === index;
-            const label = tab.id === "profile" ? profileLabel : tab.label;
             return (
               <MotionLink
                 key={tab.id}
@@ -186,7 +219,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
                   )}
                   aria-hidden="true"
                 />
-                <span className="relative z-10">{label}</span>
+                <span className="relative z-10">{tab.label}</span>
               </MotionLink>
             );
           })}
@@ -199,9 +232,8 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
             style={{ clipPath: scrub.loupeClipPath }}
             className="pointer-events-none absolute inset-0 z-30 flex items-center gap-0.5"
           >
-            {DESKTOP_TABS.map((tab) => {
+            {items.map((tab) => {
               const Icon = tab.icon;
-              const label = tab.id === "profile" ? profileLabel : tab.label;
               return (
                 <span
                   key={`desktop-loupe-${tab.id}`}
@@ -213,7 +245,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
                       strokeWidth={2.3}
                       aria-hidden="true"
                     />
-                    <span>{label}</span>
+                    <span>{tab.label}</span>
                   </span>
                 </span>
               );
@@ -240,7 +272,7 @@ function DesktopNavRail({ profileLabel }: { profileLabel: string }) {
           draggable={false}
           className="motion-pressable glass-button relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-foreground"
         >
-          <Plus className="text-primary-readable size-4" strokeWidth={2.5} aria-hidden="true" />
+          <CreateIcon className="text-primary-readable size-4" strokeWidth={2.5} aria-hidden="true" />
           <span>Buat</span>
         </MotionLink>
       </m.div>
@@ -279,24 +311,28 @@ function IslandLiveChip({
   );
 }
 
+/**
+ * Isi kapsul saat diam. Halaman tab: identitas + pencarian + musik.
+ * Halaman detail: Kembali, judul, lalu aksi halaman (menu ⋯); musik hanya
+ * muncul selama diputar. Tema dan notifikasi tinggal di panel cepat & Profil.
+ */
 export function RouteView({
   config,
   brand,
-  profileLabel = "Profil",
+  tabs,
   event,
   announcement = null,
   onExpand,
 }: {
   config: IslandRouteConfig;
   brand: IslandBrand;
-  profileLabel?: string;
+  tabs: readonly AppTab[];
   event: IslandEvent | null;
   announcement?: IslandAnnouncement | null;
   onExpand: (options?: IslandExpandOptions) => void;
 }) {
   const { goBack } = useAppMotion();
   const isDesktop = useViewportMode() === "desktop";
-  const { unread: hasUnreadAnnouncement } = useUnreadAnnouncement(announcement);
   const handleExpandChip = useCallback(() => onExpand(), [onExpand]);
 
   function renderLiveChip() {
@@ -313,31 +349,8 @@ export function RouteView({
     return (
       <div className="flex shrink-0 items-center gap-1">
         {extraRight}
+        <SearchTrigger onExpand={onExpand} />
         <MusicQuickButton />
-        <IconButton
-          onClick={() => onExpand({ focusSearch: true })}
-          aria-label="Cari di situs"
-          aria-haspopup="dialog"
-          aria-keyshortcuts="Control+K Meta+K /"
-          title="Cari (Ctrl/⌘ K)"
-          className="xl:flex xl:w-auto xl:items-center xl:gap-1.5 xl:px-3"
-        >
-          <Search className="size-4.5 shrink-0" />
-          <kbd className="text-muted hidden font-mono text-[11px] font-semibold leading-none tracking-[0.08em] xl:inline">
-            ⌘K
-          </kbd>
-        </IconButton>
-        <MotionLink
-          href="/notifikasi"
-          aria-label={hasUnreadAnnouncement ? "Notifikasi baru" : "Notifikasi"}
-          className={cn(iconButtonClass(), "relative hidden sm:grid")}
-        >
-          <Bell className="size-4.5" />
-          {hasUnreadAnnouncement && (
-            <span className={styles.bellDot} aria-hidden="true" />
-          )}
-        </MotionLink>
-        <ThemeToggle />
       </div>
     );
   }
@@ -359,7 +372,7 @@ export function RouteView({
           <span className="hidden xl:inline-flex">{renderLiveChip()}</span>
         </div>
 
-        {isDesktop && <DesktopNavRail profileLabel={profileLabel} />}
+        {isDesktop && <DesktopNavRail tabs={tabs} />}
 
         <span className="lg:hidden">{renderLiveChip()}</span>
 
@@ -370,6 +383,7 @@ export function RouteView({
 
   if (config.variant === "sub") {
     const hasActions = Boolean(config.actions);
+    const hasPageActions = Boolean(config.right);
     return (
       <div className="flex h-full items-center justify-between gap-2 px-2 lg:px-3">
         <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-initial">
@@ -388,15 +402,15 @@ export function RouteView({
             onExpand={onExpand}
             label={expandLabel(config.title)}
             className={cn(
-              "font-display block min-w-0 flex-1 truncate text-subhead font-bold lg:max-w-52 lg:flex-initial",
-              hasActions ? "text-left" : "text-center lg:text-left",
+              "font-display block min-w-0 flex-1 truncate text-subhead font-bold lg:max-w-60 lg:flex-initial",
+              hasActions || hasPageActions ? "text-left" : "text-center lg:text-left",
             )}
           >
             {config.title}
           </ExpandTrigger>
         </div>
 
-        {isDesktop && !hasActions && <DesktopNavRail profileLabel={profileLabel} />}
+        {isDesktop && !hasActions && <DesktopNavRail tabs={tabs} />}
 
         <div className="flex min-w-9 shrink-0 items-center justify-end gap-1">
           {hasActions ? (
@@ -404,6 +418,11 @@ export function RouteView({
               <span className="animate-control-pop flex items-center gap-1">
                 {config.actions}
               </span>
+              <MusicQuickButton onlyWhilePlaying />
+            </>
+          ) : hasPageActions && !isDesktop ? (
+            <>
+              {config.right}
               <MusicQuickButton onlyWhilePlaying />
             </>
           ) : (
@@ -432,7 +451,7 @@ export function RouteView({
         <span className="lg:hidden">{renderLiveChip()}</span>
       </div>
 
-      {isDesktop && <DesktopNavRail profileLabel={profileLabel} />}
+      {isDesktop && <DesktopNavRail tabs={tabs} />}
 
       {renderUtilityButtons(config.right)}
     </div>

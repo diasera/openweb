@@ -106,8 +106,6 @@ export interface MediaLightboxProps {
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
   unoptimized?: boolean;
-  /** Tautan opsional ke halaman detail media (mis. /pin/[id] di koleksi tersimpan). */
-  getSlideHref?: (slide: MediaSlide) => string | undefined;
 }
 
 /**
@@ -124,7 +122,6 @@ export function MediaLightbox({
   initialIndex = 0,
   onIndexChange,
   unoptimized = false,
-  getSlideHref,
 }: MediaLightboxProps) {
   return (
     <AnimatePresence>
@@ -137,7 +134,6 @@ export function MediaLightbox({
           initialIndex={initialIndex}
           onIndexChange={onIndexChange}
           unoptimized={unoptimized}
-          getSlideHref={getSlideHref}
         />
       )}
     </AnimatePresence>
@@ -151,11 +147,9 @@ function LightboxViewport({
   initialIndex,
   onIndexChange,
   unoptimized,
-  getSlideHref,
 }: Required<Pick<MediaLightboxProps, "onClose" | "slides" | "label" | "unoptimized">> & {
   initialIndex: number;
   onIndexChange?: (index: number) => void;
-  getSlideHref?: (slide: MediaSlide) => string | undefined;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -616,7 +610,6 @@ function LightboxViewport({
         multiple={multiple}
         playing={playing}
         slideProgress={slideProgress}
-        detailHref={getSlideHref?.(currentSlide)}
         onTogglePlay={() => setPlaying((prev) => !prev)}
         onClose={onClose}
       />

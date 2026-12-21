@@ -22,6 +22,8 @@ export type SiteType =
   | "business"
   | "portfolio"
   | "other";
+/** Tujuan tab ke-4 bilah navigasi publik, dipilih admin di Setting → Identitas. */
+export type AppTabSlot = "blog" | "agenda" | "album" | "anggota";
 
 // ---- Bentuk jsonb ---------------------------------------------------------
 export interface DeviceInfo {
@@ -63,6 +65,7 @@ export type SiteSettingsRow = {
   description: string | null;
   tagline: string | null;
   content_labels: ContentLabels | null;
+  nav_tab: AppTabSlot;
   hero_badge: string | null;
   hero_title: string | null;
   /** false = judul besar tidak ditampilkan di atas foto hero (h1 tetap ada). */
