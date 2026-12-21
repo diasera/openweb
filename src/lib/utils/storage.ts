@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
   musicEnabled: "webkelas.music.enabled",
   musicTrack: "webkelas.music.track",
   musicTime: "webkelas.music.time",
+  musicMuted: "webkelas.music.muted",
   /** sessionStorage: satu ping kunjungan per tab. */
   visitTracked: "kelas_tracked",
 } as const;

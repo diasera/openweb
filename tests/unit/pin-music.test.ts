@@ -3,7 +3,6 @@ import {
   PIN_MUSIC_MAX_START_SECONDS,
   clampMusicStart,
   filterMusicByQuery,
-  mergeGuestTracks,
 } from "@/lib/music/pin-music";
 import { matchesSearchText } from "@/lib/utils/search-text";
 
@@ -29,18 +28,6 @@ describe("Titik mulai musik Pin", () => {
 
   it("tetap dibatasi walau durasi lagu belum diketahui", () => {
     expect(clampMusicStart(99_999, null)).toBe(PIN_MUSIC_MAX_START_SECONDS);
-  });
-});
-
-describe("Antrean lagu tamu di pemutar global", () => {
-  it("menambahkan lagu Pin di akhir playlist", () => {
-    const merged = mergeGuestTracks([tracks[0]], [tracks[1]]);
-    expect(merged.map((track) => track.id)).toEqual(["a", "b"]);
-  });
-
-  it("tidak menggandakan lagu yang sudah ada di playlist", () => {
-    const merged = mergeGuestTracks([tracks[0], tracks[1]], [tracks[1], tracks[1]]);
-    expect(merged.map((track) => track.id)).toEqual(["a", "b"]);
   });
 });
 

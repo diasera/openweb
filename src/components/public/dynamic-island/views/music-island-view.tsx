@@ -164,7 +164,7 @@ export function MusicIslandView() {
           type="button"
           aria-label={music.isPlaying ? "Jeda" : "Putar"}
           onClick={() => run(music.togglePlayback)}
-          disabled={music.tracks.length === 0}
+          disabled={!music.currentTrack}
           className={`${styles.musicControl} ${styles.musicPlayControl}`}
         >
           <span key={music.isPlaying ? "pause" : "play"} className={styles.musicControlIcon}>

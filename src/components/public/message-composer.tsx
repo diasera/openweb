@@ -23,7 +23,7 @@ export function MessageComposer({
 
   const selectedTrack =
     selectedTrackId !== null
-      ? music.playlist.find((track) => track.id === selectedTrackId) ?? null
+      ? music.tracks.find((track) => track.id === selectedTrackId) ?? null
       : null;
 
   const mutation = usePublicTextMutation({
@@ -67,7 +67,7 @@ export function MessageComposer({
           />
         </div>
 
-        {music.playlist.length > 0 && !selectedTrack && (
+        {music.tracks.length > 0 && !selectedTrack && (
           <div className="shrink-0 sm:pt-0.5">
             <button
               ref={pickerBtnRef}
@@ -97,7 +97,7 @@ export function MessageComposer({
               role="listbox"
               ariaLabel="Pilih lagu untuk Songfess"
             >
-              {music.playlist.map((track) => (
+              {music.tracks.map((track) => (
                 <button
                   key={track.id}
                   type="button"

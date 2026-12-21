@@ -1,39 +1,42 @@
 "use client";
 
-import { Music2, Pause, Play } from "lucide-react";
+import { Music2, Pause, Play, VolumeX } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import type { PublicMusicTrack } from "@/lib/music/types";
 import { cn } from "@/lib/utils/cn";
 import { MusicBars } from "./music-bars";
-import { useMusic } from "./music-provider";
+import { useContentSoundtrack } from "./use-content-soundtrack";
 
 /**
- * Kapsul kaca "♪ Judul — Artis" untuk musik Pin. Diputar lewat pemutar
- * global, jadi playlist latar berhenti sendiri dan kontrolnya muncul di
- * Kapsul Atas. Tanpa putar otomatis: pengunjung mengetuk sekali.
+ * Kapsul kaca "♪ Judul — Artis" untuk musik konten. Dengan `autoplay`, lagu
+ * menyala saat konten tampil dan berhenti saat ditinggal (halaman Pin).
+ * Tanpa `autoplay`, kapsul menjadi tombol dengar (moderasi, pemilih musik).
  */
 export function PinMusicButton({
   track,
   startSeconds,
+  autoplay = false,
   compact = false,
   className,
 }: {
   track: PublicMusicTrack;
   startSeconds: number;
+  autoplay?: boolean;
   /** Versi kecil untuk kartu moderasi dan pemilih musik. */
   compact?: boolean;
   className?: string;
 }) {
-  const music = useMusic();
+  const soundtrack = useContentSoundtrack({ track, startSeconds, autoplay });
   const { toast } = useToast();
-  const active = music.enabled && music.currentTrack?.id === track.id;
-  const playing = active && music.isPlaying;
   const label = track.artist ? `${track.title} — ${track.artist}` : track.title;
+  const active = soundtrack.status !== "idle";
+  const silent = soundtrack.status === "blocked" || (active && soundtrack.muted);
+  const playing = soundtrack.status === "playing" && !soundtrack.muted;
+  const iconSize = compact ? "size-2.5" : "size-3";
 
   async function onClick() {
     try {
-      if (active) await music.togglePlayback();
-      else await music.playTrack(track, startSeconds);
+      await soundtrack.toggle();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Lagu tidak dapat diputar.");
     }
@@ -44,7 +47,7 @@ export function PinMusicButton({
       type="button"
       onClick={() => void onClick()}
       aria-pressed={playing}
-      aria-label={`${playing ? "Jeda" : "Putar"} musik: ${label}`}
+      aria-label={`${silent ? "Nyalakan suara" : playing ? "Jeda" : "Putar"} musik: ${label}`}
       className={cn(
         "motion-pressable glass-button text-foreground inline-flex max-w-full items-center rounded-full font-semibold",
         compact ? "h-8 gap-1.5 px-2.5 text-caption2" : "h-9 gap-2 pr-3.5 pl-1.5 text-xs",
@@ -55,13 +58,16 @@ export function PinMusicButton({
         className={cn(
           "gloss grid shrink-0 place-items-center rounded-full",
           compact ? "size-5" : "size-6.5",
-          playing ? "bg-primary text-primary-foreground" : "bg-foreground/8 dark:bg-white/12",
+          playing || silent ? "bg-primary text-primary-foreground" : "bg-foreground/8 dark:bg-white/12",
+          silent && "motion-safe:animate-pulse",
         )}
       >
-        {playing ? (
-          <Pause className={compact ? "size-2.5" : "size-3"} aria-hidden="true" />
+        {silent ? (
+          <VolumeX className={iconSize} aria-hidden="true" />
+        ) : playing ? (
+          <Pause className={iconSize} aria-hidden="true" />
         ) : (
-          <Play className={cn(compact ? "size-2.5" : "size-3", "translate-x-px")} aria-hidden="true" />
+          <Play className={cn(iconSize, "translate-x-px")} aria-hidden="true" />
         )}
       </span>
       {playing ? (
@@ -69,7 +75,12 @@ export function PinMusicButton({
       ) : (
         <Music2 className="text-muted size-3.5 shrink-0" aria-hidden="true" />
       )}
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 truncate">
+        {soundtrack.status === "blocked" && (
+          <span className="text-primary-readable">Ketuk untuk suara · </span>
+        )}
+        {label}
+      </span>
     </button>
   );
 }

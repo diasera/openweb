@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useAppearancePrefs } from "@/lib/appearance";
 import { useViewportMode } from "@/lib/hooks/use-viewport-mode";
+import { networkConnection, prefersSaveData } from "@/lib/utils/network";
 import { createScrollFrameBudget } from "./math";
 
 const LiquidBackdrop = dynamic(
@@ -22,19 +23,13 @@ const LiquidBackdrop = dynamic(
 const LIGHT_MEDIA =
   "(prefers-contrast: more), (forced-colors: active), (prefers-reduced-transparency: reduce)";
 
-function connection() {
-  return (navigator as Navigator & {
-    connection?: EventTarget & { saveData?: boolean };
-  }).connection;
-}
-
 function prefersLightGraphics() {
-  return matchMedia(LIGHT_MEDIA).matches || connection()?.saveData === true;
+  return matchMedia(LIGHT_MEDIA).matches || prefersSaveData();
 }
 
 function subscribePreferences(notify: () => void) {
   const media = matchMedia(LIGHT_MEDIA);
-  const network = connection();
+  const network = networkConnection();
   media.addEventListener("change", notify);
   network?.addEventListener?.("change", notify);
   return () => {

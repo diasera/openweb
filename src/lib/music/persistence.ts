@@ -4,6 +4,8 @@ export interface PersistedMusicState {
   enabled: boolean;
   trackId: string | null;
   time: number;
+  /** Bisu berlaku untuk playlist dan soundtrack konten. */
+  muted: boolean;
 }
 
 // Storage privat/penuh tidak boleh menghentikan playback: helper bersama
@@ -23,11 +25,16 @@ export function readMusicState(): PersistedMusicState {
     enabled: readStorage(STORAGE_KEYS.musicEnabled) === "true",
     trackId: readMusicTrackId(),
     time: readMusicTime(),
+    muted: readStorage(STORAGE_KEYS.musicMuted) === "true",
   };
 }
 
 export function persistMusicEnabled(enabled: boolean): void {
   writeStorage(STORAGE_KEYS.musicEnabled, String(enabled));
+}
+
+export function persistMusicMuted(muted: boolean): void {
+  writeStorage(STORAGE_KEYS.musicMuted, String(muted));
 }
 
 export function persistMusicTrackId(trackId: string): void {

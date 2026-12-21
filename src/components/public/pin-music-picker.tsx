@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Music2, Play, X } from "lucide-react";
+import { Check, Music2, Pause, Play, X } from "lucide-react";
 import { PinMusicButton } from "@/components/public/music/pin-music-button";
-import { useMusic } from "@/components/public/music";
+import { useContentSoundtrack } from "@/components/public/music/use-content-soundtrack";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
@@ -32,8 +32,6 @@ export function PinMusicPicker({
   onChange: (music: PinMusic | null) => void;
   disabled?: boolean;
 }) {
-  const music = useMusic();
-  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const visible = filterMusicByQuery(library, query);
@@ -41,14 +39,6 @@ export function PinMusicPicker({
   const maxStart = selected?.duration_seconds
     ? clampMusicStart(selected.duration_seconds, selected.duration_seconds)
     : 0;
-
-  async function preview(track: PublicMusicTrack, startSeconds: number) {
-    try {
-      await music.playTrack(track, startSeconds);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Lagu tidak dapat diputar.");
-    }
-  }
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -137,14 +127,7 @@ export function PinMusicPicker({
                         </span>
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void preview(track, 0)}
-                      aria-label={`Dengarkan ${track.title}`}
-                      className="motion-pressable glass-pill-subtle text-muted hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full"
-                    >
-                      <Play className="size-3.5 translate-x-px" aria-hidden="true" />
-                    </button>
+                    <TrackPreviewButton track={track} />
                   </li>
                 );
               })}
@@ -157,13 +140,7 @@ export function PinMusicPicker({
                 <label htmlFor={`${id}-start`} className="text-caption1 font-semibold">
                   Mulai dari <span className="tabular-nums">{formatClock(value.startSeconds)}</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={() => void preview(value.track, value.startSeconds)}
-                  className="motion-pressable text-primary-readable text-caption1 font-semibold"
-                >
-                  Dengar dari sini
-                </button>
+                <StartPreviewButton track={value.track} startSeconds={value.startSeconds} />
               </div>
               <input
                 id={`${id}-start`}
@@ -193,5 +170,61 @@ export function PinMusicPicker({
         </div>
       </Modal>
     </div>
+  );
+}
+
+/** Hook lagu yang sama dengan halaman Pin; pratinjau berhenti saat sheet ditutup. */
+function usePreview(track: PublicMusicTrack, startSeconds: number) {
+  const soundtrack = useContentSoundtrack({ track, startSeconds });
+  const { toast } = useToast();
+  async function run(action: () => Promise<void>) {
+    try {
+      await action();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Lagu tidak dapat diputar.");
+    }
+  }
+  return { soundtrack, run };
+}
+
+function TrackPreviewButton({ track }: { track: PublicMusicTrack }) {
+  const { soundtrack, run } = usePreview(track, 0);
+  const playing = soundtrack.status === "playing";
+  return (
+    <button
+      type="button"
+      onClick={() => void run(soundtrack.toggle)}
+      aria-label={`${playing ? "Jeda" : "Dengarkan"} ${track.title}`}
+      aria-pressed={playing}
+      className="motion-pressable glass-pill-subtle text-muted hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full"
+    >
+      {playing ? (
+        <Pause className="size-3.5" aria-hidden="true" />
+      ) : (
+        <Play className="size-3.5 translate-x-px" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+function StartPreviewButton({
+  track,
+  startSeconds,
+}: {
+  track: PublicMusicTrack;
+  startSeconds: number;
+}) {
+  const { soundtrack, run } = usePreview(track, startSeconds);
+  const playing = soundtrack.status === "playing";
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        void run(() => (playing ? soundtrack.toggle() : soundtrack.playFrom(startSeconds)))
+      }
+      className="motion-pressable text-primary-readable text-caption1 font-semibold"
+    >
+      {playing ? "Jeda" : "Dengar dari sini"}
+    </button>
   );
 }

@@ -26,7 +26,7 @@ export function MusicQuickButton({ onlyWhilePlaying = false }: { onlyWhilePlayin
         });
       }}
     >
-      {music.enabled && music.currentTrack ? (
+      {(music.enabled || music.soundtrack) && music.currentTrack ? (
         <MusicBars playing={music.isPlaying} className="text-primary-readable" />
       ) : (
         <Music2 className="size-4.5" />

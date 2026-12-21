@@ -19,6 +19,7 @@ import {
 } from "@/lib/music/media-session";
 import {
   persistMusicEnabled,
+  persistMusicMuted,
   persistMusicTime,
   persistMusicTrackId,
   readMusicState,
@@ -26,18 +27,39 @@ import {
   readMusicTrackId,
 } from "@/lib/music/persistence";
 import type { AudioReactorController } from "@/lib/audio/audio-reactor";
-import { mergeGuestTracks } from "@/lib/music/pin-music";
+import { clampMusicStart } from "@/lib/music/pin-music";
+import {
+  IDLE_SOUNDTRACK,
+  PLAYLIST_RESUME_DELAY_MS,
+  beginSoundtrack,
+  endSoundtrack,
+  playlistOwnsAudio,
+  settleSoundtrack,
+  type PlaylistSnapshot,
+  type SoundtrackState,
+} from "@/lib/music/soundtrack";
 import type { PublicMusicTrack } from "@/lib/music/types";
 
 type LibraryStatus = "idle" | "loading" | "ready" | "empty" | "error";
 export type MusicRepeatMode = "off" | "all" | "one";
 
+/** Lagu konten (mis. Pin) yang sedang memegang pemutar. */
+export type ContentSoundtrack = {
+  ownerId: string;
+  track: PublicMusicTrack;
+  startSeconds: number;
+  /** Peramban menunggu sentuhan pertama sebelum boleh bersuara. */
+  blocked: boolean;
+};
+
+/** Sentuhan yang dihitung peramban sebagai izin memutar suara. */
+const ACTIVATION_EVENTS = ["pointerup", "keydown", "touchend"] as const;
+
 interface MusicContextValue {
   siteName: string;
-  /** Antrean pemutar: playlist situs + lagu Pin yang sedang/pernah diputar. */
+  /** Playlist latar situs. */
   tracks: PublicMusicTrack[];
-  /** Playlist latar situs saja (tanpa lagu tamu dari Pin). */
-  playlist: PublicMusicTrack[];
+  /** Lagu yang sedang dimuat pemutar: soundtrack konten bila ada, selain itu lagu playlist. */
   currentTrack: PublicMusicTrack | null;
   currentIndex: number;
   enabled: boolean;
@@ -58,8 +80,11 @@ interface MusicContextValue {
   cycleRepeat: () => void;
   playTrackAt: (index: number) => Promise<void>;
   playTrackById: (trackId: string) => Promise<void>;
-  /** Putar lagu mana pun dari pustaka (mis. musik Pin) mulai detik tertentu. */
-  playTrack: (track: PublicMusicTrack, startSeconds?: number) => Promise<void>;
+  soundtrack: ContentSoundtrack | null;
+  /** Lagu konten mengambil alih pemutar; playlist dijeda dan posisinya diingat. */
+  startSoundtrack: (ownerId: string, track: PublicMusicTrack, startSeconds: number) => Promise<void>;
+  /** Tampilan konten ditinggal: lagunya berhenti, playlist dipulihkan setelah jeda singkat. */
+  stopSoundtrack: (ownerId: string) => void;
   togglePlayback: () => Promise<void>;
   next: () => Promise<void>;
   previous: () => Promise<void>;
@@ -92,8 +117,28 @@ function compatibleAudioTracks(tracks: PublicMusicTrack[]): PublicMusicTrack[] {
   );
 }
 
+function isPlaybackBlocked(error: unknown) {
+  return error instanceof DOMException && error.name === "NotAllowedError";
+}
+
+function isPlaybackAborted(error: unknown) {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+/** Muat sumber audio; reaktor frekuensi hanya untuk berkas yang aman CORS. */
+async function loadAudioSource(audio: HTMLAudioElement, url: string) {
+  const { isCorsSafeAudioUrl } = await import("@/lib/audio/audio-reactor");
+  if (isCorsSafeAudioUrl(url, window.location.origin)) {
+    audio.crossOrigin = "anonymous";
+  } else {
+    audio.removeAttribute("crossorigin");
+  }
+  audio.src = url;
+  audio.load();
+}
+
 function playbackError(error: unknown) {
-  if (error instanceof DOMException && error.name === "NotAllowedError") {
+  if (isPlaybackBlocked(error)) {
     return "Browser menunggu sentuhanmu. Tekan tombol putar sekali lagi.";
   }
   return "Audio tidak dapat diputar. Coba lagu berikutnya.";
@@ -118,8 +163,14 @@ export function MusicProvider({
   const resumeTime = useRef(0);
   const persistedSecond = useRef(-1);
   const failedTrackIds = useRef(new Set<string>());
-  const guestTracksRef = useRef<PublicMusicTrack[]>([]);
-  const [guestIds, setGuestIds] = useState<ReadonlySet<string>>(() => new Set());
+  // Keputusan soundtrack dibaca handler audio secara sinkron, jadi disimpan
+  // di ref; salinan state hanya untuk tampilan.
+  const soundtrackRef = useRef<SoundtrackState>(IDLE_SOUNDTRACK);
+  const settleTimer = useRef<number | null>(null);
+  /** Playlist dilanjutkan otomatis: jangan mengembangkan pemutar. */
+  const quietResume = useRef(false);
+  const releaseGestureWait = useRef<(() => void) | null>(null);
+  const [soundtrack, setSoundtrack] = useState<ContentSoundtrack | null>(null);
   const [tracks, setTracks] = useState<PublicMusicTrack[]>(initialTracks);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -136,11 +187,7 @@ export function MusicProvider({
   );
   const [error, setError] = useState<string | null>(null);
 
-  const currentTrack = tracks[currentIndex] ?? null;
-  const playlist = useMemo(
-    () => (guestIds.size === 0 ? tracks : tracks.filter((track) => !guestIds.has(track.id))),
-    [guestIds, tracks],
-  );
+  const currentTrack = soundtrack?.track ?? tracks[currentIndex] ?? null;
   const expanded = expandedPath === pathname;
   const queueOpen = expanded && queueExpandedPath === pathname;
 
@@ -192,11 +239,7 @@ export function MusicProvider({
       const { fetchPublicMusicTracks } = await import(
         "@/lib/music/browser-library"
       );
-      // Lagu Pin yang sedang antre tetap ikut walau playlist dimuat ulang.
-      const nextTracks = mergeGuestTracks(
-        compatibleAudioTracks(await fetchPublicMusicTracks()),
-        guestTracksRef.current,
-      );
+      const nextTracks = compatibleAudioTracks(await fetchPublicMusicTracks());
       setTracks(nextTracks);
       setStatus(nextTracks.length > 0 ? "ready" : "empty");
       if (nextTracks.length > 0) {
@@ -233,6 +276,23 @@ export function MusicProvider({
     }
   }, []);
 
+  const cancelGestureWait = useCallback(() => {
+    releaseGestureWait.current?.();
+    releaseGestureWait.current = null;
+  }, []);
+
+  const cancelSettle = useCallback(() => {
+    if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+    settleTimer.current = null;
+  }, []);
+
+  const clearSoundtrack = useCallback(() => {
+    cancelSettle();
+    cancelGestureWait();
+    soundtrackRef.current = IDLE_SOUNDTRACK;
+    setSoundtrack(null);
+  }, [cancelGestureWait, cancelSettle]);
+
   const selectTrack = useCallback(
     async (
       index: number,
@@ -246,6 +306,8 @@ export function MusicProvider({
       const track = available[nextIndex];
       const audio = audioRef.current;
       if (!track || !audio) return;
+      // Playlist mengambil alih: soundtrack konten (atau jedanya) selesai.
+      clearSoundtrack();
       const firstSource = !audio.getAttribute("src");
       if (startAt !== undefined) {
         resumeTime.current = startAt;
@@ -261,14 +323,7 @@ export function MusicProvider({
       persistMusicTrackId(track.id);
       persistMusicTime(startAt ?? 0);
       if (audio.src !== track.audio_url) {
-        const { isCorsSafeAudioUrl } = await import("@/lib/audio/audio-reactor");
-        if (isCorsSafeAudioUrl(track.audio_url, window.location.origin)) {
-          audio.crossOrigin = "anonymous";
-        } else {
-          audio.removeAttribute("crossorigin");
-        }
-        audio.src = track.audio_url;
-        audio.load();
+        await loadAudioSource(audio, track.audio_url);
       } else if (startAt !== undefined) {
         // Lagu yang sama sudah termuat: langsung lompat ke titik mulai.
         audio.currentTime = startAt;
@@ -276,7 +331,7 @@ export function MusicProvider({
       }
       if (playAfter) await playAudio(audio);
     },
-    [playAudio, tracks],
+    [clearSoundtrack, playAudio, tracks],
   );
 
   const recoverFromPlaybackError = useCallback(() => {
@@ -336,7 +391,8 @@ export function MusicProvider({
         await enable();
         return;
       }
-      audioRef.current?.pause();
+      // Mematikan musik latar tidak menghentikan lagu konten yang sedang tampil.
+      if (!soundtrackRef.current.active) audioRef.current?.pause();
       setEnabledState(false);
       setExpandedPath(null);
       persistMusicEnabled(false);
@@ -346,6 +402,7 @@ export function MusicProvider({
 
   const openPlayer = useCallback(async () => {
     setExpandedPath(pathnameRef.current);
+    if (soundtrackRef.current.active) return;
     if (!enabled) {
       await enable();
       return;
@@ -371,11 +428,20 @@ export function MusicProvider({
     setQueueExpandedPath((prev) => (prev === current ? null : current));
   }, []);
 
+  /** Pengunjung memilih playlist dari pemutar saat lagu konten aktif. */
+  const takeOverFromSoundtrack = useCallback(() => {
+    if (!soundtrackRef.current.active && !soundtrackRef.current.snapshot) return;
+    clearSoundtrack();
+    setEnabledState(true);
+    persistMusicEnabled(true);
+  }, [clearSoundtrack]);
+
   const playTrackAt = useCallback(
     async (index: number) => {
+      takeOverFromSoundtrack();
       await selectTrack(index, true);
     },
-    [selectTrack],
+    [selectTrack, takeOverFromSoundtrack],
   );
 
   useEffect(() => {
@@ -407,6 +473,11 @@ export function MusicProvider({
   const togglePlayback = useCallback(async () => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (soundtrackRef.current.active) {
+      if (audio.paused) await playAudio(audio);
+      else audio.pause();
+      return;
+    }
     if (!enabled) {
       await enable();
       return;
@@ -443,32 +514,125 @@ export function MusicProvider({
     [currentTrack?.id, enabled, loadTracks, selectTrack, togglePlayback, tracks],
   );
 
-  const playTrack = useCallback(
-    async (track: PublicMusicTrack, startSeconds = 0) => {
+  /** Tunggu sentuhan pertama, lalu putar soundtrack yang tadi ditolak peramban. */
+  const waitForGesture = useCallback(
+    (ownerId: string) => {
+      cancelGestureWait();
+      function resume() {
+        cancelGestureWait();
+        const audio = audioRef.current;
+        if (!audio || soundtrackRef.current.active?.ownerId !== ownerId) return;
+        void audio
+          .play()
+          .then(() =>
+            setSoundtrack((current) =>
+              current?.ownerId === ownerId ? { ...current, blocked: false } : current,
+            ),
+          )
+          .catch(() => undefined);
+      }
+      for (const type of ACTIVATION_EVENTS) document.addEventListener(type, resume, true);
+      releaseGestureWait.current = () => {
+        for (const type of ACTIVATION_EVENTS) document.removeEventListener(type, resume, true);
+      };
+    },
+    [cancelGestureWait],
+  );
+
+  const startSoundtrack = useCallback(
+    async (ownerId: string, track: PublicMusicTrack, startSeconds: number) => {
+      const audio = audioRef.current;
+      if (!audio) return;
       if (compatibleAudioTracks([track]).length === 0) {
         throw new Error("Format lagu ini belum didukung peramban ini.");
       }
-      let available = tracks;
-      if (!available.some((item) => item.id === track.id)) {
-        guestTracksRef.current = mergeGuestTracks(guestTracksRef.current, [track]);
-        setGuestIds(new Set(guestTracksRef.current.map((guest) => guest.id)));
-        available = [...available, track];
-        setTracks(available);
-        setStatus("ready");
+      cancelSettle();
+      cancelGestureWait();
+      const state = soundtrackRef.current;
+      let playlist: PlaylistSnapshot = { resume: false, time: 0, hadSource: false };
+      if (!state.active && !state.snapshot) {
+        const hadSource = Boolean(audio.getAttribute("src"));
+        playlist = { resume: hadSource && !audio.paused, time: audio.currentTime, hadSource };
+        if (hadSource) persistMusicTime(audio.currentTime);
       }
-      const index = available.findIndex((item) => item.id === track.id);
-      setEnabledState(true);
-      persistMusicEnabled(true);
-      setExpandedPath(pathnameRef.current);
-      await selectTrack(index, true, available, startSeconds);
+      soundtrackRef.current = beginSoundtrack(state, { ownerId, track, startSeconds }, playlist);
+      setSoundtrack({ ownerId, track, startSeconds, blocked: false });
+      setError(null);
+      setCurrentTime(startSeconds);
+      setDuration(track.duration_seconds ?? 0);
+      if (audio.src !== track.audio_url) {
+        // Titik mulai diterapkan di onLoadedMetadata setelah durasi diketahui.
+        await loadAudioSource(audio, track.audio_url);
+      } else {
+        audio.currentTime = clampMusicStart(startSeconds, audio.duration || track.duration_seconds);
+      }
+      if (soundtrackRef.current.active?.ownerId !== ownerId) return;
+      try {
+        await audio.play();
+      } catch (reason) {
+        if (soundtrackRef.current.active?.ownerId !== ownerId || isPlaybackAborted(reason)) return;
+        if (isPlaybackBlocked(reason)) {
+          setSoundtrack((current) =>
+            current?.ownerId === ownerId ? { ...current, blocked: true } : current,
+          );
+          waitForGesture(ownerId);
+          return;
+        }
+        throw new Error("Lagu ini tidak dapat diputar.");
+      }
     },
-    [selectTrack, tracks],
+    [cancelGestureWait, cancelSettle, waitForGesture],
+  );
+
+  // Pemulihan playlist berjalan dari timer; ref ini memberi nilai terbaru.
+  const restoreTarget = useRef({ currentIndex, tracks, selectTrack });
+  useEffect(() => {
+    restoreTarget.current = { currentIndex, tracks, selectTrack };
+  }, [currentIndex, selectTrack, tracks]);
+
+  const restorePlaylist = useCallback(() => {
+    settleTimer.current = null;
+    const { state, restore } = settleSoundtrack(soundtrackRef.current);
+    soundtrackRef.current = state;
+    const audio = audioRef.current;
+    if (!restore || !audio) return;
+    const target = restoreTarget.current;
+    const track = target.tracks[target.currentIndex];
+    if (restore.hadSource && track) {
+      quietResume.current = restore.resume;
+      void target
+        .selectTrack(target.currentIndex, restore.resume, undefined, restore.time)
+        .catch(() => {
+          quietResume.current = false;
+        });
+      return;
+    }
+    // Sebelumnya pemutar belum memuat playlist: kembalikan ke keadaan kosong.
+    audio.removeAttribute("src");
+    audio.load();
+    setCurrentTime(0);
+    setDuration(track?.duration_seconds ?? 0);
+  }, []);
+
+  const stopSoundtrack = useCallback(
+    (ownerId: string) => {
+      const state = soundtrackRef.current;
+      if (state.active?.ownerId !== ownerId) return;
+      cancelGestureWait();
+      audioRef.current?.pause();
+      soundtrackRef.current = endSoundtrack(state, ownerId);
+      setSoundtrack(null);
+      cancelSettle();
+      settleTimer.current = window.setTimeout(restorePlaylist, PLAYLIST_RESUME_DELAY_MS);
+    },
+    [cancelGestureWait, cancelSettle, restorePlaylist],
   );
 
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
       const nextMuted = !prev;
       if (audioRef.current) audioRef.current.muted = nextMuted;
+      persistMusicMuted(nextMuted);
       return nextMuted;
     });
   }, []);
@@ -503,19 +667,30 @@ export function MusicProvider({
   );
 
   const next = useCallback(async () => {
+    if (soundtrackRef.current.active) {
+      // Dari lagu konten, tombol berikutnya pindah ke playlist.
+      takeOverFromSoundtrack();
+      await selectTrack(currentIndex + 1, true);
+      return;
+    }
     const target = pickNextIndex(true);
     if (target === null) return;
     await selectTrack(target, isPlaying);
-  }, [isPlaying, pickNextIndex, selectTrack]);
+  }, [currentIndex, isPlaying, pickNextIndex, selectTrack, takeOverFromSoundtrack]);
 
   const previous = useCallback(async () => {
+    if (soundtrackRef.current.active) {
+      takeOverFromSoundtrack();
+      await selectTrack(currentIndex, true);
+      return;
+    }
     const audio = audioRef.current;
     if (audio && audio.currentTime > 4) {
       audio.currentTime = 0;
       return;
     }
     await selectTrack(currentIndex - 1, isPlaying);
-  }, [currentIndex, isPlaying, selectTrack]);
+  }, [currentIndex, isPlaying, selectTrack, takeOverFromSoundtrack]);
 
   const seek = useCallback((seconds: number) => {
     const audio = audioRef.current;
@@ -530,6 +705,7 @@ export function MusicProvider({
       const savedEnabled = persisted.enabled;
       const savedId = persisted.trackId;
       const savedTime = persisted.time;
+      setMuted(persisted.muted);
       const available = compatibleAudioTracks(tracks);
       const removedIncompatible = available.length !== tracks.length;
       if (removedIncompatible) {
@@ -557,6 +733,50 @@ export function MusicProvider({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [loadTracks, tracks]);
+
+  useEffect(() => {
+    // Peramban ponsel yang ketat hanya mengizinkan elemen audio bersuara bila
+    // pernah diputar di dalam sentuhan. Panggilan putar tanpa sumber pada
+    // sentuhan pertama membuka izin itu tanpa bunyi, sehingga lagu konten bisa
+    // menyala otomatis setelah pengunjung mengetuk kartu.
+    function unlock() {
+      for (const type of ACTIVATION_EVENTS) document.removeEventListener(type, unlock, true);
+      const audio = audioRef.current;
+      if (!audio || audio.getAttribute("src")) return;
+      void audio.play().catch(() => undefined);
+      audio.pause();
+    }
+    for (const type of ACTIVATION_EVENTS) document.addEventListener(type, unlock, true);
+    return () => {
+      for (const type of ACTIVATION_EVENTS) document.removeEventListener(type, unlock, true);
+    };
+  }, []);
+
+  const soundtrackOn = soundtrack !== null;
+  useEffect(() => {
+    if (!soundtrackOn) return;
+    // Video yang diputar bersuara menang atas lagu konten.
+    function pauseForVideoSound(event: Event) {
+      const video = event.target;
+      if (!(video instanceof HTMLVideoElement)) return;
+      if (video.paused || video.muted || video.volume === 0) return;
+      audioRef.current?.pause();
+    }
+    document.addEventListener("play", pauseForVideoSound, true);
+    document.addEventListener("volumechange", pauseForVideoSound, true);
+    return () => {
+      document.removeEventListener("play", pauseForVideoSound, true);
+      document.removeEventListener("volumechange", pauseForVideoSound, true);
+    };
+  }, [soundtrackOn]);
+
+  useEffect(
+    () => () => {
+      if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+      releaseGestureWait.current?.();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!currentTrack) return;
@@ -613,9 +833,9 @@ export function MusicProvider({
     () => ({
       siteName,
       tracks,
-      playlist,
       currentTrack,
-      currentIndex,
+      // Lagu konten bukan bagian antrean playlist.
+      currentIndex: soundtrack ? -1 : currentIndex,
       enabled,
       expanded,
       queueOpen,
@@ -634,7 +854,9 @@ export function MusicProvider({
       cycleRepeat,
       playTrackAt,
       playTrackById,
-      playTrack,
+      soundtrack,
+      startSoundtrack,
+      stopSoundtrack,
       togglePlayback,
       next,
       previous,
@@ -643,7 +865,6 @@ export function MusicProvider({
     [
       siteName,
       tracks,
-      playlist,
       currentTrack,
       currentIndex,
       enabled,
@@ -664,7 +885,9 @@ export function MusicProvider({
       cycleRepeat,
       playTrackAt,
       playTrackById,
-      playTrack,
+      soundtrack,
+      startSoundtrack,
+      stopSoundtrack,
       togglePlayback,
       next,
       previous,
@@ -689,6 +912,12 @@ export function MusicProvider({
           onLoadedMetadata={(event) => {
             const audio = event.currentTarget;
             setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+            const content = soundtrackRef.current.active;
+            if (content) {
+              const start = clampMusicStart(content.startSeconds, audio.duration);
+              if (start > 0) audio.currentTime = start;
+              return;
+            }
             if (resumeTime.current > 0 && resumeTime.current < audio.duration) {
               audio.currentTime = resumeTime.current;
               resumeTime.current = 0;
@@ -702,7 +931,10 @@ export function MusicProvider({
             const value = event.currentTarget.currentTime;
             setCurrentTime(value);
             const second = Math.floor(value);
-            if (second !== persistedSecond.current && second % 5 === 0) {
+            // Posisi lagu konten tidak boleh menimpa posisi playlist tersimpan.
+            const playlistSecond =
+              playlistOwnsAudio(soundtrackRef.current) && second !== persistedSecond.current;
+            if (playlistSecond && second % 5 === 0) {
               persistedSecond.current = second;
               persistMusicTime(value);
             }
@@ -717,19 +949,38 @@ export function MusicProvider({
               });
             }
           }}
-          onPlay={() => {
+          onPlay={(event) => {
+            // Putar tanpa sumber hanya pembuka izin pada sentuhan pertama.
+            if (!event.currentTarget.getAttribute("src")) return;
+            setIsPlaying(true);
+            // Lagu konten cukup dikendalikan kapsulnya sendiri; pemutar tidak mengembang.
+            if (soundtrackRef.current.active) return;
+            if (currentTrack) failedTrackIds.current.delete(currentTrack.id);
+            if (quietResume.current) {
+              quietResume.current = false;
+              return;
+            }
             // Seperti presentation transient antarmuka modern: baru mengembang setelah audio
             // benar-benar berhasil diputar, bukan saat play masih diminta.
-            setIsPlaying(true);
-            if (currentTrack) failedTrackIds.current.delete(currentTrack.id);
             setExpandedPath(pathnameRef.current);
           }}
           onPause={(event) => {
+            if (!event.currentTarget.getAttribute("src")) return;
             setIsPlaying(false);
-            persistMusicTime(event.currentTarget.currentTime);
+            if (playlistOwnsAudio(soundtrackRef.current)) {
+              persistMusicTime(event.currentTarget.currentTime);
+            }
           }}
           muted={muted}
           onEnded={() => {
+            const content = soundtrackRef.current.active;
+            if (content && audioRef.current) {
+              // Lagu konten berulang dari titik mulainya selama kontennya tampil.
+              const audio = audioRef.current;
+              audio.currentTime = clampMusicStart(content.startSeconds, audio.duration);
+              void audio.play().catch(() => undefined);
+              return;
+            }
             const nextIdx = pickNextIndex(false);
             if (nextIdx === null) {
               setIsPlaying(false);
@@ -746,7 +997,15 @@ export function MusicProvider({
               setError(reason instanceof Error ? reason.message : "Lagu berikutnya gagal diputar.");
             });
           }}
-          onError={recoverFromPlaybackError}
+          onError={() => {
+            const content = soundtrackRef.current.active;
+            if (content) {
+              setError("Lagu ini tidak dapat diputar.");
+              stopSoundtrack(content.ownerId);
+              return;
+            }
+            recoverFromPlaybackError();
+          }}
         />
       </MusicContext>
     </SiteNameContext>

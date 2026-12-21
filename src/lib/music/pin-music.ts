@@ -16,24 +16,6 @@ export function clampMusicStart(seconds: number, durationSeconds: number | null)
   return Math.min(Math.floor(seconds), max);
 }
 
-/**
- * Lagu Pin yang tidak ada di playlist situs ikut antre di belakang playlist
- * selama diputar, tanpa duplikat, sehingga kontrol kapsul atas tetap sama.
- */
-export function mergeGuestTracks<Track extends { id: string }>(
-  playlist: readonly Track[],
-  guests: readonly Track[],
-): Track[] {
-  const seen = new Set(playlist.map((track) => track.id));
-  const merged = [...playlist];
-  for (const guest of guests) {
-    if (seen.has(guest.id)) continue;
-    seen.add(guest.id);
-    merged.push(guest);
-  }
-  return merged;
-}
-
 /** Kolom cari pustaka musik: judul atau artis. */
 export function filterMusicByQuery<Track extends { title: string; artist: string | null }>(
   tracks: readonly Track[],

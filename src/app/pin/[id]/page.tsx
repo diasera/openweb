@@ -180,6 +180,7 @@ export default async function PinPage({
             sizes="(max-width: 672px) 100vw, (max-width: 1023px) 512px, 560px"
             preloadFirst
             allowFullscreen
+            videoMuted={Boolean(pinMusic)}
             className="rounded-ios-lg lg:sticky-below-island lg:max-h-[calc(100dvh-8rem)]"
           />
         </SharedMorph>
@@ -213,7 +214,11 @@ export default async function PinPage({
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {pinMusic && (
-              <PinMusicButton track={pinMusic.track} startSeconds={pinMusic.startSeconds} />
+              <PinMusicButton
+                track={pinMusic.track}
+                startSeconds={pinMusic.startSeconds}
+                autoplay
+              />
             )}
             {album && (
               <MotionLink
