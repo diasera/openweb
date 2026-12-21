@@ -3,7 +3,6 @@ export { MotionPage } from "./motion-page";
 export { MotionProvider, useAppMotion } from "./motion-context";
 export { PageLoading, ShellLoading } from "./route-skeleton";
 export { SharedMorph } from "./shared-morph";
-export { useMotionPresence } from "./use-motion-presence";
 export { listReveal, staggerDelay } from "./stagger";
 export { KineticWords, blurDelay, wordsDelay } from "./kinetic-words";
 export {
@@ -38,13 +37,11 @@ export {
   type HapticKind,
 } from "./spatial-4d";
 export {
-  SPRING_BOUNCY,
   SPRING_LIQUID_JELLY,
   SPRING_LIQUID_LIFT,
   SPRING_LIQUID_PILL,
   SPRING_LIQUID_TRAVEL,
   SPRING_SHEET,
-  SPRING_SMOOTH,
   SPRING_SNAPPY,
   TWEEN_FAST,
   projectMomentum,

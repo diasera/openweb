@@ -5,13 +5,8 @@ import {
   getSiteOrigin,
   toAbsoluteSiteUrl,
 } from "@/lib/site-config";
-import type {
-  MediaRow,
-  SiteSettingsRow,
-  SocialLinks,
-} from "@/lib/types/database";
+import type { SiteSettingsRow, SocialLinks } from "@/lib/types/database";
 import { plainText } from "@/lib/utils/reading-time";
-import { formatSiteDate } from "@/lib/utils/time";
 
 export { plainText };
 
@@ -86,6 +81,8 @@ export const OG_CARD_HEIGHT = 630;
 export const OG_CARD_PATH = "/api/og";
 export const BLOG_OG_CARD_PATH = "/api/og/blog";
 export const MEMBER_OG_CARD_PATH = "/api/og/anggota";
+/** Kartu Pin: gambar sosial dan thumbnail video (video tidak punya poster). */
+export const PIN_OG_CARD_PATH = "/api/og/pin";
 
 /** Metadata judul admin terpusat agar suffix tidak tersebar di setiap page. */
 export function buildAdminPageMetadata(title: string): Metadata {
@@ -137,23 +134,6 @@ export function socialImageAlt(settings: SiteSettingsRow, title: string) {
     : `${name} — ${title}`;
 }
 
-/**
- * Judul tunggal sebuah pin untuk <title>, h1, breadcrumb, dan structured data.
- * Pin tanpa judul/caption dulu berjudul seragam "Media" sehingga puluhan
- * halaman bersaing sebagai duplikat; kini judulnya unik dari jenis, kategori,
- * dan tanggal unggah.
- */
-export function mediaTitle(
-  media: Pick<MediaRow, "title" | "caption" | "type" | "category" | "created_at">,
-  settings: Pick<SiteSettingsRow, "site_name">,
-) {
-  const explicit = media.title?.trim() || plainText(media.caption, 70);
-  if (explicit) return explicit;
-  const kind = media.type === "video" ? "Video" : "Foto";
-  const subject = media.category?.trim() || settings.site_name;
-  return `${kind} ${subject} · ${formatSiteDate(media.created_at)}`;
-}
-
 interface PageMetadataInput {
   title: string;
   description: string;
@@ -193,7 +173,8 @@ function socialImages(
   const known =
     image === OG_CARD_PATH ||
     image.startsWith(BLOG_OG_CARD_PATH) ||
-    image.startsWith(MEMBER_OG_CARD_PATH)
+    image.startsWith(MEMBER_OG_CARD_PATH) ||
+    image.startsWith(PIN_OG_CARD_PATH)
       ? { width: OG_CARD_WIDTH, height: OG_CARD_HEIGHT }
       : image === settings.hero_image_url &&
           settings.hero_image_width &&

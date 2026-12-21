@@ -17,6 +17,10 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Filter bentuk dan tampilan galeri sejajar jika ruang cukup. Penanda jumlah slide dan video memakai latar lebih gelap agar terbaca di atas foto terang.
 - Memperbarui `next` dan `eslint-config-next` ke 16.5.1 serta `motion` ke 15.0.2.
 - Beranda layar sentuh memakai latar CSS statis dan memusatkan efek kaca pada navigasi. Dekorasi 3D desktop menunggu keberhasilan gambar latar.
+- Batas unggah foto, video, dan audio kini 50 MB, sama dengan batas ukuran file penyimpanan paket gratis. File yang lebih besar ditolak sebelum diunggah dengan pesan yang jelas. Untuk batas lebih besar, naikkan `UPLOAD_LIMITS` di `src/lib/constants.ts` bersama `file_size_limit` bucket di `supabase/schema.sql`, `SHARE_MAX_FILE_BYTES` di `public/sw.js`, dan batas global penyimpanan.
+- Isian Unggah sebagai kini juga berlaku untuk admin. Admin yang mengosongkannya tercatat dengan namanya sendiri.
+- Pin tanpa judul atau caption mendapat judul dan deskripsi unik: urutan di album (misalnya Foto ke-3 · Nama Album), atau kategori, pengunggah, tanggal, dan jam. Halaman, kartu sosial, data terstruktur, dan sitemap memakai judul yang sama.
+- `robots.txt` mengizinkan `/api/og` agar kartu pratinjau tautan dapat diambil mesin pencari dan layanan pratinjau tautan.
 
 ### Diperbaiki
 
@@ -26,11 +30,19 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Galeri menyaring seluruh koleksi sebelum membagi hasil per halaman. Pencarian, kategori, jenis, dan bentuk media tetap selaras dengan URL saat kontrol diketuk berurutan atau pengunjung kembali ke halaman sebelumnya.
 - Pengunjung tetap dapat membuka pin, berpindah kartu, dan menampilkan kode QR ketika WebGL2 tidak tersedia.
 - Pil aktif navigasi mengikuti posisi dan lebar tab hingga pecahan piksel setelah digeser.
+- Unggahan di atas 6 MB tidak lagi gagal dengan pesan koneksi terputus. Unggahan bertahap memakai alamat unggah bertanda tangan (`/storage/v1/upload/resumable/sign`), dan pesan galat membedakan file terlalu besar, penolakan penyimpanan, dan koneksi yang benar-benar terputus.
+- Sitemap meng-escape URL dan teks, sehingga tanda `&` atau `<` tidak lagi merusak seluruh `/sitemap.xml`.
 
 ### Ditambahkan
 
 - Mode grafis ringan otomatis untuk penghemat data, keterbatasan grafis, dan gulir yang tersendat berulang. Pengunjung juga dapat menonaktifkan Tampilan Spasial di Profil.
 - Fungsi baca `gallery_media_page` di `supabase/schema.sql` menghitung hasil dan mengirim satu halaman kartu publik. Instalasi yang belum memiliki fungsi ini memakai pembacaan bertahap. Lihat [alur galeri](./docs/ARCHITECTURE.md#pencarian-dan-paginasi-galeri).
+- Kartu sosial Pin di `/api/og/pin/[id]`. Kartu ini menjadi gambar pratinjau Pin video serta thumbnail data terstruktur `VideoObject`.
+- Sitemap memuat entri video untuk Pin video. `<lastmod>` Pin memakai kolom baru `media.updated_at` yang hanya berubah saat isi Pin berubah, bukan saat Pin disematkan. Jalankan ulang `supabase/schema.sql` untuk menambahkan kolom ini; sebelum itu sitemap memakai tanggal unggah.
+
+### Dihapus
+
+- Kode yang tidak lagi dipakai: komponen `Emblem3D` beserta `LazyEmblem3D`, hook `useMotionPresence`, konstanta `SPRING_SMOOTH` dan `SPRING_BOUNCY`, fungsi `clearDeviceCookie`, `isTrustedDeviceFor`, dan `takeSharedFiles`, serta ekspor ulang `ADMIN_LEGACY_PATHS` dari `src/lib/constants.ts`.
 
 ## [1.5.0] - 2026-12-07
 

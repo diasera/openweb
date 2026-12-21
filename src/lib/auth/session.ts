@@ -113,13 +113,6 @@ export async function verifyDeviceToken(
   }
 }
 
-export async function deviceTrustsUsername(
-  token: string | undefined,
-  username: string,
-): Promise<boolean> {
-  return (await verifyDeviceToken(token, username)) !== null;
-}
-
 /**
  * Token identitas pengunjung bertanda tangan HMAC dengan audience terpisah,
  * sehingga klien tidak bisa memalsukan `visitor_id` milik pengunjung lain

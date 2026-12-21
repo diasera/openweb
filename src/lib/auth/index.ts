@@ -14,7 +14,6 @@ import type { AdminAccount } from "@/lib/types/database";
 import { canAccess } from "./permissions";
 import {
   DEVICE_MAX_AGE,
-  deviceTrustsUsername,
   signDeviceToken,
   signSession,
   verifyDeviceToken,
@@ -73,12 +72,6 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-/** Hapus penanda perangkat tepercaya hanya bila pengguna eksplisit melupakan perangkat. */
-export async function clearDeviceCookie(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(DEVICE_COOKIE);
-}
-
 /**
  * Akhiri sesi admin secara tuntas: naikkan `session_version` di server agar
  * salinan JWT lama langsung tidak berlaku, lalu bersihkan cookie sesi.
@@ -104,12 +97,6 @@ export async function endAdminSession(): Promise<void> {
     }
   }
   await clearSessionCookie();
-}
-
-/** Apakah perangkat ini pernah login sukses sebagai username tersebut? */
-export async function isTrustedDeviceFor(username: string): Promise<boolean> {
-  const cookieStore = await cookies();
-  return deviceTrustsUsername(cookieStore.get(DEVICE_COOKIE)?.value, username);
 }
 
 /** Kunci kuota terisolasi bagi perangkat tepercaya yang valid untuk username ini. */

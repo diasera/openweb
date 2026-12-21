@@ -10,3 +10,14 @@ export const MEDIA_METADATA_LIMITS = {
   caption: 300,
   uploaderName: 60,
 } as const;
+
+/**
+ * Nama pengunggah pin baru. Isian "Unggah sebagai" selalu menang, juga untuk
+ * admin; admin yang mengosongkannya tercatat dengan namanya sendiri.
+ */
+export function resolveUploaderName(
+  requested: string | null | undefined,
+  adminName: string | null | undefined,
+): string | null {
+  return requested?.trim() || adminName?.trim() || null;
+}

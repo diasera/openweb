@@ -17,7 +17,6 @@ export {
   ADMIN_AUTH_PATHS,
   ADMIN_FEATURE_META,
   ADMIN_FEATURES,
-  ADMIN_LEGACY_PATHS,
   ADMIN_MANAGED_PATHS,
   ASSIGNABLE_FEATURES,
   MEDIA_ADMIN_SECTIONS,
@@ -49,15 +48,17 @@ export const STORAGE_BUCKETS = {
 
 /**
  * Batas upload satu sumber untuk picker, policy signed upload, pesan error,
- * `file_size_limit` bucket di schema.sql, dan `bodySizeLimit` Server Action di
- * next.config.ts (keduanya dicek `npm run check:media-formats`).
- * Supabase Free membatasi SETIAP file maksimal 50 MB lewat Global file size
- * limit; angka di atas itu baru berlaku pada paket Pro/self-hosted.
+ * `file_size_limit` bucket di schema.sql, `bodySizeLimit` Server Action di
+ * next.config.ts (dicek `npm run check:media-formats`), dan batas Share Target
+ * di public/sw.js (dicek `npm run check:share-target`).
+ * Bawaannya 50 MB = Global file size limit Supabase Free, sehingga file yang
+ * lebih besar ditolak sebelum diunggah, bukan gagal di tengah jalan. Di paket
+ * Pro/self-hosted, naikkan angka ini bersama tiga tempat di atas.
  */
 export const UPLOAD_LIMITS = {
-  imageMaxBytes: 100 * 1024 * 1024, // 100 MB
-  videoMaxBytes: 500 * 1024 * 1024, // 500 MB
-  audioMaxBytes: 500 * 1024 * 1024, // 500 MB
+  imageMaxBytes: 50 * 1024 * 1024, // 50 MB
+  videoMaxBytes: 50 * 1024 * 1024, // 50 MB
+  audioMaxBytes: 50 * 1024 * 1024, // 50 MB
   /** Batas dimensi metadata foto/video, dipakai sama oleh browser dan API. */
   mediaMaxDimension: 20_000,
   /**

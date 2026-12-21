@@ -7,29 +7,20 @@ import {
   PUBLIC_UPLOAD_CACHE_CONTROL,
   validateUploadDescriptor,
 } from "./policy";
+import {
+  signedResumableUploadEndpoint,
+  storageRejectionMessage,
+  UPLOAD_INTERRUPTED,
+} from "./storage";
 import type {
   DirectUploadKind,
   DirectUploadProgress,
   SignedUpload,
 } from "./types";
 
+/** Supabase mewajibkan chunk TUS tepat 6 MB. */
 const TUS_CHUNK_BYTES = 6 * 1024 * 1024;
 const TUS_RETRY_DELAYS = [0, 3_000, 5_000, 10_000, 20_000];
-const UPLOAD_INTERRUPTED = "Unggahan terputus. Periksa koneksi lalu coba lagi.";
-const STORAGE_TOO_LARGE =
-  "Ukuran file melebihi batas penyimpanan situs ini. Coba file yang lebih kecil.";
-
-/**
- * Batas bucket/Global file size limit Supabase (paket Free: 50 MB) bisa lebih
- * kecil dari UPLOAD_LIMITS. Storage menjawab 413 (atau 400 dengan pesan yang
- * sama pada versi lama); tampilkan alasan yang jelas, bukan "koneksi terputus".
- */
-function isPayloadTooLarge(status: number, body: string | null | undefined) {
-  return (
-    status === 413 ||
-    /payload too large|exceeded the maximum allowed size/i.test(body ?? "")
-  );
-}
 
 export async function requestSignedUpload(
   kind: DirectUploadKind,
@@ -97,33 +88,11 @@ async function uploadSignedFile(
         return;
       }
       reject(
-        new Error(
-          isPayloadTooLarge(request.status, request.responseText)
-            ? STORAGE_TOO_LARGE
-            : "Gagal mengunggah file ke penyimpanan.",
-        ),
+        new Error(storageRejectionMessage(request.status, request.responseText)),
       );
     };
     request.send(body);
   });
-}
-
-function getResumableUploadEndpoint(supabaseUrl: string) {
-  const endpoint = new URL(supabaseUrl);
-  const isSupabasePlatformHost =
-    /\.supabase\.(?:co|in|red)$/i.test(endpoint.hostname) &&
-    !endpoint.hostname.includes(".storage.supabase.");
-
-  if (isSupabasePlatformHost) {
-    endpoint.hostname = endpoint.hostname.replace(
-      ".supabase.",
-      ".storage.supabase.",
-    );
-  }
-  endpoint.pathname = "/storage/v1/upload/resumable";
-  endpoint.search = "";
-  endpoint.hash = "";
-  return endpoint.toString();
 }
 
 async function uploadResumableFile(
@@ -137,14 +106,14 @@ async function uploadResumableFile(
 
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(file, {
-      endpoint: getResumableUploadEndpoint(supabaseUrl),
+      endpoint: signedResumableUploadEndpoint(supabaseUrl),
       chunkSize: TUS_CHUNK_BYTES,
       retryDelays: TUS_RETRY_DELAYS,
       uploadDataDuringCreation: true,
       removeFingerprintOnSuccess: true,
+      // Izin unggah ada di token `x-signature`; jalur `/sign` tidak membaca JWT.
       headers: {
         apikey: anonKey,
-        authorization: `Bearer ${anonKey}`,
         "x-signature": signed.uploadToken,
       },
       metadata: {
@@ -164,8 +133,8 @@ async function uploadResumableFile(
         });
         reject(
           new Error(
-            response && isPayloadTooLarge(response.getStatus(), response.getBody())
-              ? STORAGE_TOO_LARGE
+            response
+              ? storageRejectionMessage(response.getStatus(), response.getBody())
               : UPLOAD_INTERRUPTED,
           ),
         );

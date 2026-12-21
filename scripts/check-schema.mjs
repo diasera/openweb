@@ -452,5 +452,33 @@ assert.equal((await galleryPage("all", 0, "100% (UJI)", "video")).total, 1);
 assert.equal((await galleryPage("all", 0, "%", "photo")).total, 0);
 assert.deepEqual(await galleryPage("portrait", 24), { ...portrait, items: [] });
 
+// <lastmod> sitemap: pin mencatat kapan isinya berubah, bukan kapan disematkan.
+const OLD_UPDATED_AT = "2020-01-01T00:00:00.000Z";
+const [lastmodPin] = await rows(
+  "insert into public.media (type, title, url, status) values ('photo', 'Lastmod', 'https://x/media/lastmod.jpg', 'approved') returning id, updated_at",
+);
+assert.ok(lastmodPin.updated_at, "media.updated_at terisi saat pin dibuat");
+const pinUpdatedAt = async () =>
+  new Date((await rows("select updated_at from public.media where id = $1", [lastmodPin.id]))[0].updated_at).toISOString();
+await db.query("update public.media set updated_at = $2 where id = $1", [lastmodPin.id, OLD_UPDATED_AT]);
+await db.query("update public.media set is_pinned = true where id = $1", [lastmodPin.id]);
+assert.equal(await pinUpdatedAt(), OLD_UPDATED_AT, "menyematkan pin tidak mengubah tanggal pembaruan");
+await db.query("update public.media set caption = 'Caption baru' where id = $1", [lastmodPin.id]);
+assert.notEqual(await pinUpdatedAt(), OLD_UPDATED_AT, "mengubah caption memperbarui tanggal pembaruan");
+const [anonLastmod] = await asRole("anon", "select updated_at from public.media where id = $1", [lastmodPin.id]);
+assert.ok(anonLastmod?.updated_at, "anon dapat membaca media.updated_at untuk sitemap");
+
+// Instalasi lama: kolom baru diisi dari tanggal unggah/moderasi, bukan waktu migrasi.
+await db.exec(`
+  drop trigger trg_media_updated on public.media;
+  alter table public.media drop column updated_at;
+`);
+await db.query(
+  "update public.media set created_at = '2025-03-01T00:00:00Z', reviewed_at = '2025-03-02T00:00:00Z' where id = $1",
+  [lastmodPin.id],
+);
+await db.exec(schema);
+assert.equal(await pinUpdatedAt(), "2025-03-02T00:00:00.000Z", "updated_at lama diisi dari reviewed_at");
+
 await db.close();
 console.log("schema.sql idempoten dan lolos uji fungsi/RLS.");

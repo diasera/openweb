@@ -60,7 +60,7 @@ const ADMIN_CHILD_FEATURES = ADMIN_FEATURES.filter(
 );
 
 /** Alias lawas di bawah `/profil` yang dialihkan ke dasbor (lihat next.config.ts). */
-export const ADMIN_LEGACY_PATHS = ["/profil/ringkasan"] as const;
+const ADMIN_LEGACY_PATHS = ["/profil/ringkasan"] as const;
 
 /**
  * Seluruh path yang dimiliki area admin/auth di bawah `/profil`.

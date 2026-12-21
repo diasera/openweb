@@ -5,25 +5,11 @@ import type { Transition } from "motion/react";
  * Seluruh dialog, sheet, lightbox, Kapsul Atas, dan layout pill berbagi
  * konstanta fisika yang konsisten dengan karakter liquid-spatial yang tenang.
  */
-export const SPRING_SMOOTH: Transition = {
-  type: "spring",
-  stiffness: 320,
-  damping: 32,
-  mass: 0.9,
-};
-
 export const SPRING_SNAPPY: Transition = {
   type: "spring",
   stiffness: 460,
   damping: 34,
   mass: 0.8,
-};
-
-export const SPRING_BOUNCY: Transition = {
-  type: "spring",
-  stiffness: 360,
-  damping: 24,
-  mass: 0.85,
 };
 
 export const SPRING_SHEET: Transition = {

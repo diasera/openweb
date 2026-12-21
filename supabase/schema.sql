@@ -978,6 +978,27 @@ alter table public.media
 create index if not exists media_album_idx
   on public.media (album_id, created_at desc) where album_id is not null;
 
+-- Tanggal pembaruan isi pin untuk <lastmod> sitemap. Pin lama diisi dari
+-- tanggal moderasi/unggah, bukan waktu migrasi, agar tidak semuanya tampak
+-- baru berubah. Menyematkan pin (is_pinned) bukan perubahan isi halaman.
+alter table public.media add column if not exists updated_at timestamptz;
+update public.media
+set updated_at = greatest(created_at, coalesce(reviewed_at, created_at))
+where updated_at is null;
+alter table public.media alter column updated_at set default now();
+alter table public.media alter column updated_at set not null;
+drop trigger if exists trg_media_updated on public.media;
+create trigger trg_media_updated before update on public.media
+  for each row
+  when (
+    (old.title, old.caption, old.category, old.uploader_name, old.url, old.type,
+      old.width, old.height, old.album_id, old.status, old.allow_comments, old.created_at)
+    is distinct from
+    (new.title, new.caption, new.category, new.uploader_name, new.url, new.type,
+      new.width, new.height, new.album_id, new.status, new.allow_comments, new.created_at)
+  )
+  execute function public.set_updated_at();
+
 -- ---- banned_ips ------------------------------------------------------------
 create table if not exists public.banned_ips (
   id uuid primary key default gen_random_uuid(),
@@ -1907,7 +1928,8 @@ grant select on public.site_settings, public.members, public.member_mentions
 
 grant select (
   id, type, title, category, url, mime_type, caption, uploader_name,
-  status, is_pinned, allow_comments, source, width, height, created_at, album_id
+  status, is_pinned, allow_comments, source, width, height, created_at, album_id,
+  updated_at
 ) on public.media to anon, authenticated;
 grant select (
   id, media_id, position, type, url, mime_type, width, height,
@@ -2007,8 +2029,8 @@ alter table public.site_settings
 -- dipindah ke bucket publik `media` saat disetujui, jadi kiriman yang belum
 -- dimoderasi tidak pernah punya URL publik.
 -- file_size_limit = UPLOAD_LIMITS di src/lib/constants.ts (dicek
--- `npm run check:media-formats`): bucket media/music 500 MB, gambar 100 MB.
--- Global file size limit proyek tetap menang; paket Free maksimal 50 MB.
+-- `npm run check:media-formats`): 50 MB untuk semua bucket, sama dengan
+-- Global file size limit paket Free. Di paket Pro, naikkan keduanya bersama.
 -- ============================================================================
 insert into storage.buckets (id, name, public)
 values
@@ -2023,7 +2045,7 @@ on conflict (id) do nothing;
 update storage.buckets
 set
   public = true,
-  file_size_limit = 524288000,
+  file_size_limit = 52428800,
   allowed_mime_types = array[
     'audio/mpeg', 'audio/mp3', 'audio/x-mpeg',
     'audio/mp4', 'audio/x-m4a', 'audio/mp4a-latm',
@@ -2037,7 +2059,7 @@ where id = 'music';
 update storage.buckets
 set
   public = (id = 'media'),
-  file_size_limit = 524288000,
+  file_size_limit = 52428800,
   allowed_mime_types = array[
     'image/jpeg', 'image/pjpeg', 'image/png', 'image/apng',
     'image/webp', 'image/gif', 'image/avif', 'image/avif-sequence',
@@ -2049,7 +2071,7 @@ where id in ('media', 'media-inbox');
 update storage.buckets
 set
   public = true,
-  file_size_limit = 104857600,
+  file_size_limit = 52428800,
   allowed_mime_types = array[
     'image/jpeg', 'image/pjpeg', 'image/png', 'image/apng',
     'image/webp', 'image/gif', 'image/avif', 'image/avif-sequence'

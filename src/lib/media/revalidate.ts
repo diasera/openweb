@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { pinSocialCardPath } from "@/lib/seo/media";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 
 /** Antrean dan daftar moderasi admin; cukup untuk kiriman yang masih pending. */
@@ -24,7 +25,11 @@ export function revalidateMediaPages(mediaId?: string) {
   revalidatePath("/album/[slug]", "page");
   // Riwayat aktivitas anggota memuat media yang menyebut namanya.
   revalidatePath("/profil/[slug]", "page");
-  if (mediaId) revalidatePath(`/pin/${mediaId}`);
+  if (mediaId) {
+    revalidatePath(`/pin/${mediaId}`);
+    // Kartu sosial pin memuat judulnya dan menjadi thumbnail video.
+    revalidatePath(pinSocialCardPath(mediaId));
+  }
   // Pin terbit/ditarik menambah/menghapus URL /pin/… di sitemap.
   revalidateSeoIndexes();
 }

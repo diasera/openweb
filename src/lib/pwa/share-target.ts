@@ -113,9 +113,3 @@ export async function takeSharedPayload(): Promise<SharedTargetPayload> {
     ]);
   }
 }
-
-/** Ambil (sekali pakai) seluruh file yang dititipkan service worker, berurutan. */
-export async function takeSharedFiles(): Promise<File[]> {
-  const payload = await takeSharedPayload();
-  return payload.files;
-}

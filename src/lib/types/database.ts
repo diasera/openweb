@@ -144,6 +144,8 @@ export type MediaRow = {
   reviewed_at: string | null;
   album_id: string | null;
   created_at: string;
+  /** Perubahan isi terakhir (lastmod sitemap); belum ada sebelum schema.sql terbaru. */
+  updated_at?: string;
 }
 
 /**

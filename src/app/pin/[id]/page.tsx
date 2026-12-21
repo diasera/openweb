@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import {
-  getAlbumById,
-  getAlbumPeerLinks,
   getApprovedMedia,
   getComments,
   getContentReactions,
   getMediaById,
   getMediaSlides,
+  getPinAlbum,
   getSettings,
 } from "@/lib/data";
 import { PageShell } from "@/components/public/page-shell";
@@ -32,7 +31,8 @@ import {
   mediaDisplayAspectRatio,
 } from "@/lib/media/display";
 import { JsonLd } from "@/components/seo/json-ld";
-import { buildPageMetadata, mediaTitle, plainText } from "@/lib/seo";
+import { buildPageMetadata } from "@/lib/seo";
+import { mediaDescription, mediaTitle, pinSocialCardPath } from "@/lib/seo/media";
 import {
   breadcrumbStructuredData,
   mediaStructuredData,
@@ -54,17 +54,21 @@ export async function generateMetadata({
     getMediaById(id),
     getSettings(),
   ]);
-  const title = media ? mediaTitle(media, settings) : "Pin tidak ditemukan";
+  if (!media) {
+    return buildPageMetadata(settings, {
+      title: "Pin tidak ditemukan",
+      description: `Dokumentasi foto dan video ${settings.site_name}.`,
+      path: `/pin/${id}`,
+      noIndex: true,
+    });
+  }
+  const { seo } = await getPinAlbum(media.album_id, media.id);
   return buildPageMetadata(settings, {
-    title,
-    description:
-      plainText(media?.caption, 170) ||
-      (media
-        ? `${title} — dokumentasi ${media.type === "video" ? "video" : "foto"} ${settings.site_name}.`
-        : `Dokumentasi foto dan video ${settings.site_name}.`),
+    title: mediaTitle(media, seo),
+    description: mediaDescription(media, settings, seo),
     path: `/pin/${id}`,
-    image: media?.type === "photo" ? media.url : null,
-    noIndex: !media,
+    // Video belum punya poster, jadi kartu Pin menjadi gambar pratinjaunya.
+    image: media.type === "photo" ? media.url : pinSocialCardPath(media.id),
   });
 }
 
@@ -94,16 +98,14 @@ export default async function PinPage({
   const [
     { comments, total: commentTotal },
     recentMedia,
-    album,
-    albumPeers,
+    { album, peers: albumPeers, positions, seo },
     slides,
     mentionedMembers,
     reactions,
   ] = await Promise.all([
     getComments(media.id),
     getApprovedMedia({ limit: 12 }),
-    media.album_id ? getAlbumById(media.album_id) : Promise.resolve(null),
-    media.album_id ? getAlbumPeerLinks(media.album_id) : Promise.resolve([]),
+    getPinAlbum(media.album_id, media.id),
     getMediaSlides(media),
     getMentionedMembersForMedia(media),
     getContentReactions("media", media.id),
@@ -114,10 +116,13 @@ export default async function PinPage({
     albumIndex >= 0 && albumIndex < albumPeers.length - 1
       ? albumPeers[albumIndex + 1] ?? null
       : null;
+  // Nama album sudah tampil di chip Album, jadi label tetangga cukup nomornya.
+  const peerTitle = (peer: (typeof albumPeers)[number]) =>
+    mediaTitle(peer, { albumPosition: positions.get(peer.id) });
 
-  const mediaSchema = mediaStructuredData(settings, media);
+  const mediaSchema = mediaStructuredData(settings, media, seo);
   const related = pickRelatedMedia(recentMedia, media.id, media.category);
-  const title = mediaTitle(media, settings);
+  const title = mediaTitle(media, seo);
   const absoluteDate = formatSiteDate(media.created_at);
 
   const ratio = mediaDisplayAspectRatio(
@@ -238,7 +243,8 @@ export default async function PinPage({
           </div>
 
           {/* Setiap pin punya h1: judul admin bila ada, selain itu judul
-              turunan (jenis · kategori · tanggal) khusus pembaca layar/mesin pencari. */}
+              turunan (urutan di album, atau jenis · kategori · pengunggah ·
+              tanggal) khusus pembaca layar/mesin pencari. */}
           <h1
             className={
               media.title
@@ -287,7 +293,7 @@ export default async function PinPage({
                       Sebelumnya
                     </span>
                     <span className="block truncate text-xs font-semibold">
-                      {mediaTitle(prevPin, settings)}
+                      {peerTitle(prevPin)}
                     </span>
                   </span>
                 </MotionLink>
@@ -307,7 +313,7 @@ export default async function PinPage({
                       Berikutnya
                     </span>
                     <span className="block truncate text-xs font-semibold">
-                      {mediaTitle(nextPin, settings)}
+                      {peerTitle(nextPin)}
                     </span>
                   </span>
                   <ChevronRight

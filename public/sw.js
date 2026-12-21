@@ -11,7 +11,7 @@ const SHARE_CACHE = "shared-media-v1";
 const SHARE_ENTRY = "/buat/berbagi";
 const SHARE_PARAM = "berbagi";
 const SHARE_MAX_FILES = 10;
-const SHARE_MAX_FILE_BYTES = 524288000;
+const SHARE_MAX_FILE_BYTES = 52428800;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

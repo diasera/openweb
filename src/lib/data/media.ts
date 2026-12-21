@@ -419,22 +419,24 @@ export async function getApprovedMediaPage({
 /** Baris ringkas pin dalam satu album untuk navigasi Sebelumnya/Berikutnya di /pin/[id]. */
 export type AlbumPeerLink = Pick<
   MediaRow,
-  "id" | "title" | "caption" | "type" | "category" | "created_at"
+  "id" | "title" | "caption" | "type" | "category" | "uploader_name" | "created_at"
 >;
 
-export async function getAlbumPeerLinks(
-  albumId: string,
-  limit = 120,
-): Promise<AlbumPeerLink[]> {
+/** Batas baca tetangga album; album yang lebih besar tidak diberi nomor urut. */
+export const ALBUM_PEER_LIMIT = 120;
+
+/** Di-cache per request: metadata, halaman, dan kartu sosial pin berbagi satu query. */
+export const getAlbumPeerLinks = cache(async (albumId: string): Promise<AlbumPeerLink[]> => {
   if (!isSupabaseConfigured()) {
     return DEMO_MEDIA.filter((item) => item.album_id === albumId)
-      .slice(0, limit)
-      .map(({ id, title, caption, type, category, created_at }) => ({
+      .slice(0, ALBUM_PEER_LIMIT)
+      .map(({ id, title, caption, type, category, uploader_name, created_at }) => ({
         id,
         title,
         caption,
         type,
         category,
+        uploader_name,
         created_at,
       }));
   }
@@ -443,13 +445,38 @@ export async function getAlbumPeerLinks(
     "album-peer-links",
     await createPublicSupabase()
       .from("media")
-      .select("id, title, caption, type, category, created_at")
+      .select("id, title, caption, type, category, uploader_name, created_at")
       .eq("status", "approved")
       .eq("album_id", albumId)
       .order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false })
+      .limit(ALBUM_PEER_LIMIT),
+    [],
+  );
+});
+
+/**
+ * Tanggal pembaruan isi pin approved untuk <lastmod> sitemap, urutannya sama
+ * dengan getApprovedMedia. Dibaca terpisah agar database yang belum menjalankan
+ * schema.sql terbaru tetap memakai created_at tanpa menggagalkan bacaan utama.
+ */
+export async function getApprovedMediaUpdatedAt(
+  limit: number,
+): Promise<Map<string, string>> {
+  if (!isSupabaseConfigured()) return new Map();
+  const rows = unwrapFeature(
+    "media-updated-at",
+    await createPublicSupabase()
+      .from("media")
+      .select("id, updated_at")
+      .eq("status", "approved")
+      .order("is_pinned", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(limit),
     [],
+  );
+  return new Map(
+    rows.flatMap((row) => (row.updated_at ? [[row.id, row.updated_at] as const] : [])),
   );
 }
 

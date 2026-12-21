@@ -240,6 +240,12 @@ export function formatSiteDate(
   return formatZonedPartsDate(zonedParts(new Date(iso)), style);
 }
 
+/** Tanggal dan jam di zona situs, mis. "16 Des 2026, 14.05". */
+export function formatSiteDateTime(iso: string): string {
+  const parts = zonedParts(new Date(iso));
+  return `${formatZonedPartsDate(parts, "medium")}, ${formatZonedClock(parts)}`;
+}
+
 /** Kunci tanggal kalender "YYYY-MM-DD" dari komponen tahun/bulan/hari. */
 export function calendarKey(year: number, month: number, day: number): string {
   return `${year}-${pad2(month)}-${pad2(day)}`;

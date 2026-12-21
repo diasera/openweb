@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSettings } from "@/lib/data";
-import { absoluteUrl, getSiteUrl } from "@/lib/seo";
+import { absoluteUrl, getSiteUrl, OG_CARD_PATH } from "@/lib/seo";
 import { ADMIN_MANAGED_PATHS } from "@/lib/constants";
 
 export const revalidate = 3600;
@@ -17,7 +17,9 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   ];
   return {
     rules: settings.seo_indexing_enabled
-      ? { userAgent: "*", allow: "/", disallow: adminRoutes }
+      ? // /api/og lebih spesifik dari /api/ sehingga kartu sosial dan thumbnail
+        // video tetap bisa diambil crawler mesin pencari dan pratinjau tautan.
+        { userAgent: "*", allow: ["/", OG_CARD_PATH], disallow: adminRoutes }
       : { userAgent: "*", disallow: "/" },
     sitemap: settings.seo_indexing_enabled
       ? absoluteUrl("/sitemap.xml", settings)

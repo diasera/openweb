@@ -43,15 +43,6 @@ export function LazyMemberPass3D(props: ComponentProps<typeof MemberPass>) {
   return useGraphics().enabled ? <MemberPass {...props} /> : props.fallback;
 }
 
-const Emblem = dynamic(
-  () => import("./emblem-3d").then((mod) => mod.Emblem3D),
-  { ssr: false },
-);
-
-export function LazyEmblem3D(props: ComponentProps<typeof Emblem>) {
-  return useGraphics().enabled ? <Emblem {...props} /> : props.fallback;
-}
-
 const WrappedCrystal = dynamic(
   () => import("./wrapped-crystal-3d").then((mod) => mod.WrappedCrystal3D),
   { ssr: false },

@@ -13,10 +13,15 @@ import {
   getSiteAlternateName,
   getSiteUrl,
   getSocialImageUrl,
-  mediaTitle,
   OG_CARD_PATH,
   plainText,
 } from "./index";
+import {
+  mediaDescription,
+  mediaTitle,
+  pinSocialCardPath,
+  type MediaSeoContext,
+} from "./media";
 
 type Schema = Record<string, unknown>;
 
@@ -164,14 +169,28 @@ export function profileStructuredData(
 export function mediaStructuredData(
   settings: SiteSettingsRow,
   media: MediaRow,
+  context: MediaSeoContext = {},
 ): Schema | null {
-  // Google mewajibkan thumbnailUrl terpisah untuk VideoObject, sehingga JSON-LD
-  // hanya dipancarkan untuk foto yang memiliki URL langsung.
-  if (!media.url || media.type === "video") return null;
-  const name = mediaTitle(media, settings);
+  if (!media.url) return null;
+  const name = mediaTitle(media, context);
   const author = media.uploader_name
     ? { "@type": "Person", name: media.uploader_name }
     : organizationNode(settings);
+  if (media.type === "video") {
+    // Google mewajibkan thumbnailUrl untuk VideoObject; video belum punya
+    // poster, jadi kartu Pin (/api/og/pin) menjadi thumbnail-nya.
+    return {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      contentUrl: absoluteUrl(media.url, settings),
+      thumbnailUrl: absoluteUrl(pinSocialCardPath(media.id), settings),
+      encodingFormat: media.mime_type || undefined,
+      name,
+      description: mediaDescription(media, settings, context),
+      uploadDate: media.created_at,
+      author,
+    };
+  }
   return {
     "@context": "https://schema.org",
     "@type": "ImageObject",

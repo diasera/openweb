@@ -14,6 +14,7 @@ import {
   revalidateMediaPages,
 } from "@/lib/media/revalidate";
 import { saveMediaRecord } from "@/lib/media/upload";
+import { resolveUploaderName } from "@/lib/media/metadata";
 import { mediaMetadataFields } from "@/lib/media/metadata-schema";
 
 const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
@@ -76,9 +77,10 @@ export async function POST(request: Request) {
     title: parsed.data.title || null,
     category: parsed.data.category || null,
     caption: parsed.data.caption || null,
-    uploaderName: approved
-      ? finalized.admin?.name ?? null
-      : parsed.data.uploader_name || null,
+    uploaderName: resolveUploaderName(
+      parsed.data.uploader_name,
+      approved ? finalized.admin?.name : null,
+    ),
     allowComments: parsed.data.allow_comments,
     status: approved ? "approved" : "pending",
     source: approved ? "admin" : "public",

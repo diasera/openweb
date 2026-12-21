@@ -102,7 +102,7 @@ src/
 │  ├─ qr/                        # encoder QR Code Byte-mode offline murni TypeScript (SVG & Canvas, quiet zone 4 modul)
 │  ├─ reactions/                 # definisi kunci reaksi emoji cepat & skema validasi Zod
 │  ├─ security/                  # moderasi IP, rate-limit Postgres atomik, jadwal pembersihan retensi data
-│  ├─ seo/                       # metadata halaman, JSON-LD, feed RSS/JSON (author + cover), dan revalidasi sitemap
+│  ├─ seo/                       # metadata halaman, judul Pin, JSON-LD, feed RSS/JSON (author + cover), escape XML, dan revalidasi sitemap
 │  ├─ site-config/               # skema, normalisasi, defaults, dan resolver hero konfigurasi situs
 │  ├─ story-card/                # generator kanvas Kartu Story 9:16 (PNG untuk pesan, anggota, pin, acara, artikel & kilas balik) + ekspor Video Recap 9:16 MIT (Canvas 2D + MediaRecorder)
 │  ├─ supabase/                  # client publik (RLS), browser, service-role admin, dan operasi Storage
@@ -174,13 +174,14 @@ Pembuatan pin publik (`/buat`) dan pengeditan postingan admin memakai komposer c
 
 ### Sinkronisasi batas ukuran & direct signed upload
 
-Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gambar terkelola** (logo, favicon, hero, avatar anggota, cover artikel, cover album, dan gambar isi blog) — menggunakan **direct signed upload** langsung dari browser ke Supabase Storage dengan tiket terverifikasi (`src/lib/assets/managed-image-specs.ts`, `src/lib/uploads/form-images.ts`, `/api/uploads/sign`, `/api/blog-image`). Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`: foto **100 MB**, video & audio **500 MB**):
+Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gambar terkelola** (logo, favicon, hero, avatar anggota, cover artikel, cover album, dan gambar isi blog) — menggunakan **direct signed upload** langsung dari browser ke Supabase Storage dengan tiket terverifikasi (`src/lib/assets/managed-image-specs.ts`, `src/lib/uploads/form-images.ts`, `/api/uploads/sign`, `/api/blog-image`). Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`: **50 MB** untuk foto, video, dan audio, sama dengan batas paket Supabase Free):
 
-- `file_size_limit` bucket di `supabase/schema.sql` mengikuti angka yang sama.
+- `file_size_limit` bucket di `supabase/schema.sql` dan batas Web Share Target di `public/sw.js` mengikuti angka yang sama (dicek `npm run check:share-target`).
+- File di atas 6 MB dikirim lewat TUS ke endpoint bertanda tangan `/storage/v1/upload/resumable/sign` (header `x-signature`), sehingga bisa dilanjutkan per potongan 6 MB saat koneksi goyah (`src/lib/uploads/storage.ts`).
 - `serverActions.bodySizeLimit` di `next.config.ts` diperketat menjadi **`2mb`** karena Server Actions hanya menerima metadata dan tiket unggah (bukan payload biner besar), sehingga aman dari penyalahgunaan memori dan sepenuhnya kompatibel dengan batas 4,5 MB Vercel Functions.
 - Skrip `npm run check:media-formats` memverifikasi bahwa kode TypeScript, `next.config.ts`, `src/proxy.ts`, dan `supabase/schema.sql` tidak pernah drift.
 
-> **Catatan batas platform:** Paket Supabase Free membatasi ukuran global 50 MB per file (dapat dinaikkan di paket Pro). Karena file biner diunggah langsung ke Storage, batas 4,5 MB Vercel Functions tidak lagi menghalangi foto resolusi tinggi maupun GIF animasi besar.
+> **Catatan batas platform:** Paket Supabase Free membatasi ukuran global 50 MB per file. Di paket Pro, naikkan *Global file size limit* di dasbor Supabase, `UPLOAD_LIMITS`, `file_size_limit` di `schema.sql`, dan `SHARE_MAX_FILE_BYTES` di `public/sw.js` bersama-sama. Karena file biner diunggah langsung ke Storage, batas 4,5 MB Vercel Functions tidak menghalangi foto resolusi tinggi maupun GIF animasi besar.
 
 ---
 
@@ -200,8 +201,10 @@ Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gamb
 ## 7. SEO, Feed, dan Open Graph
 
 - **Pusat metadata (`src/lib/seo/index.ts`)** — `buildPageMetadata` menyusun judul, deskripsi, canonical URL, robots, Open Graph, dan Twitter Card secara seragam untuk seluruh halaman.
-- **Kartu sosial otomatis (`src/lib/og/card.tsx` + `/api/og/*`)** — Beranda (`/api/og`), artikel (`/api/og/blog/[slug]`), profil anggota (`/api/og/anggota/[slug]`), album (`/api/og/album/[slug]`), dan Kilas Balik (`/api/og/kilas-balik`) dirender otomatis berukuran `1200×630` menggunakan warna tema serta logo situs.
-- **Structured data (`src/lib/seo/structured-data.ts`)** — Menghasilkan JSON-LD `WebSite`, `Organization`, `Article`, `ProfilePage`, `Event`, dan `BreadcrumbList`.
+- **Kartu sosial otomatis (`src/lib/og/card.tsx` + `/api/og/*`)** — Beranda (`/api/og`), artikel (`/api/og/blog/[slug]`), profil anggota (`/api/og/anggota/[slug]`), album (`/api/og/album/[slug]`), Pin (`/api/og/pin/[id]`, sekaligus thumbnail video), dan Kilas Balik (`/api/og/kilas-balik`) dirender otomatis berukuran `1200×630` menggunakan warna tema serta logo situs. `robots.txt` mengizinkan `/api/og` walau `/api/` diblokir, agar crawler dan pratinjau tautan bisa mengambil kartu ini.
+- **Judul & deskripsi Pin (`src/lib/seo/media.ts`)** — Pin tanpa judul/caption mendapat judul unik: urutan stabil di album (`Foto ke-3 · Nama Album`, dihitung dari yang paling awal diunggah), atau jenis, kategori, pengunggah, tanggal, dan jam. Halaman, metadata, kartu sosial, dan sitemap memakai fungsi yang sama lewat `getPinAlbum` (`src/lib/data/albums.ts`).
+- **Structured data (`src/lib/seo/structured-data.ts`)** — Menghasilkan JSON-LD `WebSite`, `Organization`, `Article`, `ProfilePage`, `Event`, `ImageObject`/`VideoObject` (Pin), dan `BreadcrumbList`.
+- **Sitemap Pin** — Pin video punya entri `<video:video>`; `<lastmod>` memakai kolom `media.updated_at` (hanya berubah saat isi pin berubah, bukan saat disematkan). Generator sitemap Next tidak meng-escape nilai, jadi URL dan teks di-escape lewat `src/lib/seo/xml.ts` (dipakai juga oleh `/feed.xml`).
 - **Endpoint otomatis, PWA, & revalidasi** — `/sitemap.xml`, `/robots.txt`, `/feed.xml` (RSS 2.0 lengkap dengan author & cover enclosure), `/feed.json` (JSON Feed 1.1), `/manifest.webmanifest`, dan `/ads.txt` dibuat dinamis dari konfigurasi situs, lalu disegarkan lewat `src/lib/seo/revalidate.ts` setiap konten publik berubah. Service Worker tunggal (`public/sw.js`) melakukan precache `/offline` dan menangani Web Share Target lengkap (`files`, `title`, `text`) langsung ke `/buat`.
 
 ---
