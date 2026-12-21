@@ -11,7 +11,9 @@ import {
   MediaComposer,
   useAddMediaFiles,
 } from "@/components/public/media-composer";
+import { MemberTagPicker } from "@/components/public/member-tag-picker";
 import { buttonClass } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { isRetryableApiError, postJson } from "@/lib/api/client";
 import type { AdminEditableMedia } from "@/lib/admin/media";
@@ -24,6 +26,7 @@ import { useMediaDrafts } from "@/lib/hooks/use-media-drafts";
 import { useSaveShortcut } from "@/lib/hooks/use-save-shortcut";
 import { MEDIA_METADATA_LIMITS } from "@/lib/media/metadata";
 import type { MediaDetailsInput } from "@/lib/media/metadata-schema";
+import type { MemberTagOptions } from "@/lib/members/tag-options";
 import { cn } from "@/lib/utils/cn";
 import { timeZoneLabel, toZonedInputValue } from "@/lib/utils/time";
 import { CategoryField, FormSection, SelectField, SwitchField, TextAreaField, TextField } from "../form-controls";
@@ -31,6 +34,10 @@ import { IslandSaveButton } from "../island-save";
 import { MEDIA_STATUS } from "./media-status";
 
 type SaveState = "idle" | "uploading" | "saving";
+
+function sameIds(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
 
 /** Detail form → bentuk JSON yang divalidasi mediaDetailsSchema di server. */
 function detailsFromForm(form: HTMLFormElement, occurredInitial: string): MediaDetailsInput {
@@ -52,18 +59,21 @@ function detailsFromForm(form: HTMLFormElement, occurredInitial: string): MediaD
 /**
  * "Edit postingan": SATU tempat untuk seluruh isi pin. Kiri: komposer carousel
  * yang sama dengan Buat Pin (pilih item ke-n untuk edit foto, tambah, hapus,
- * urutkan, jadikan sampul). Kanan: teks, kategori, pengunggah, tanggal momen,
- * komentar, album, dan sorotan. Tombol Simpan muncul di Kapsul Atas hanya
- * selama ada perubahan; satu simpan menulis semuanya dalam satu transaksi,
- * lalu kembali ke daftar Media.
+ * urutkan, jadikan sampul). Kanan: teks, anggota yang ditandai, kategori,
+ * pengunggah, tanggal momen, komentar, album, dan sorotan. Tombol Simpan
+ * muncul di Kapsul Atas hanya selama ada perubahan; satu simpan menulis
+ * semuanya, lalu kembali ke daftar Media.
  */
 export function MediaPostEditor({
   media,
   albums,
+  memberTags,
 }: {
   media: AdminEditableMedia;
   albums: AlbumOption[];
+  memberTags: MemberTagOptions;
 }) {
+  const { members, noun: memberNoun } = memberTags;
   const router = useRouter();
   const { goBack } = useAppMotion();
   const { toast } = useToast();
@@ -76,6 +86,9 @@ export function MediaPostEditor({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>("idle");
   const [savedCompleted, setSavedCompleted] = useState(false);
+  const [memberIds, setMemberIds] = useState<string[]>(media.member_ids);
+  const [savedMemberIds, setSavedMemberIds] = useState<string[]>(media.member_ids);
+  const [tagText, setTagText] = useState({ title: media.title ?? "", caption: media.caption ?? "" });
   const busy = state !== "idle";
   const addFiles = useAddMediaFiles(drafts, setActiveIndex);
   const getEditButton = useCallback(() => editButtonRef.current, []);
@@ -88,9 +101,10 @@ export function MediaPostEditor({
       drafts.items.some(
         (draft, index) => !draft.stored || draft.isEdited || draft.stored.url !== expected[index],
       ));
-  const dirty = mediaChanged || detailsDirty;
-  // Perubahan teks dijaga useFormDirty; perubahan media dijaga di sini.
-  useUnsavedChangesGuard(mediaChanged);
+  const tagsChanged = !sameIds(memberIds, savedMemberIds);
+  const dirty = mediaChanged || detailsDirty || tagsChanged;
+  // Perubahan teks dijaga useFormDirty; perubahan media dan tag dijaga di sini.
+  useUnsavedChangesGuard(mediaChanged || tagsChanged);
 
   async function openEditor(id: string) {
     const problem = await drafts.prepareEdit(id);
@@ -152,11 +166,14 @@ export function MediaPostEditor({
               })
             : null,
           details,
+          // Hanya dikirim bila berubah: tag yang gagal dimuat tidak ikut terhapus.
+          member_ids: tagsChanged ? memberIds : undefined,
         },
         "Postingan gagal disimpan.",
       );
       uploads.forget();
       setSavedCompleted(true);
+      setSavedMemberIds(memberIds);
       setDirty(false);
       toast.dismiss(notice);
       toast.success("Postingan diperbarui");
@@ -259,6 +276,7 @@ export function MediaPostEditor({
             id="post-title"
             name="title"
             defaultValue={media.title ?? ""}
+            onChange={(event) => setTagText((text) => ({ ...text, title: event.currentTarget.value }))}
             maxLength={MEDIA_METADATA_LIMITS.title}
             placeholder="Beri judul yang menarik…"
             hint="Tampil di kartu, halaman pin, dan hasil pencarian Google."
@@ -269,14 +287,32 @@ export function MediaPostEditor({
             name="caption"
             rows={4}
             defaultValue={media.caption ?? ""}
+            onChange={(event) => setTagText((text) => ({ ...text, caption: event.currentTarget.value }))}
             maxLength={MEDIA_METADATA_LIMITS.caption}
             placeholder="Ceritakan konteks momen ini…"
-            hint={
-              media.source === "admin"
-                ? `Maksimal ${MEDIA_METADATA_LIMITS.caption} karakter. Nama anggota yang disebut otomatis masuk riwayat profilnya.`
-                : `Maksimal ${MEDIA_METADATA_LIMITS.caption} karakter.`
-            }
+            hint={`Maksimal ${MEDIA_METADATA_LIMITS.caption} karakter.`}
           />
+          {members.length > 0 && (
+            <Field
+              label={`Tandai ${memberNoun}`}
+              htmlFor="post-member-tags"
+              hint={
+                media.status === "approved"
+                  ? "Tampil di halaman pin dan riwayat profil yang ditandai."
+                  : "Tampil di halaman pin dan riwayat profil setelah pin disetujui."
+              }
+            >
+              <MemberTagPicker
+                id="post-member-tags"
+                members={members}
+                value={memberIds}
+                onChange={setMemberIds}
+                textValues={[tagText.title, tagText.caption]}
+                noun={memberNoun}
+                disabled={busy}
+              />
+            </Field>
+          )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
             <CategoryField
               label="Kategori"

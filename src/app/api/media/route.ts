@@ -15,7 +15,11 @@ import {
 } from "@/lib/media/revalidate";
 import { saveMediaRecord } from "@/lib/media/upload";
 import { resolveUploaderName } from "@/lib/media/metadata";
-import { mediaMetadataFields } from "@/lib/media/metadata-schema";
+import {
+  MEMBER_TAG_IDS_MAX_BYTES,
+  mediaMetadataFields,
+  memberTagIdsSchema,
+} from "@/lib/media/metadata-schema";
 
 const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
 
@@ -30,10 +34,13 @@ const schema = z.object({
   caption: mediaMetadataFields.caption.nullable().optional(),
   uploader_name: mediaMetadataFields.uploader_name.nullable().optional(),
   allow_comments: z.boolean(),
+  /** Tab lama yang belum dimuat ulang tidak mengirim tag. */
+  member_ids: memberTagIdsSchema.optional(),
 });
 
-/** Metadata kecil + satu tiket (≤4 KB) per item carousel. */
-const MAX_BODY_BYTES = 4 * 1024 + UPLOAD_LIMITS.mediaPerPost * 4608;
+/** Metadata kecil + daftar tag + satu tiket (≤4 KB) per item carousel. */
+const MAX_BODY_BYTES =
+  4 * 1024 + MEMBER_TAG_IDS_MAX_BYTES + UPLOAD_LIMITS.mediaPerPost * 4608;
 
 /** Tab lama yang belum dimuat ulang masih mengirim bentuk satu tiket. */
 function withLegacySingleItem(input: unknown): unknown {
@@ -82,6 +89,7 @@ export async function POST(request: Request) {
       approved ? finalized.admin?.name : null,
     ),
     allowComments: parsed.data.allow_comments,
+    memberIds: parsed.data.member_ids ?? [],
     status: approved ? "approved" : "pending",
     source: approved ? "admin" : "public",
     ip: finalized.publicIp,

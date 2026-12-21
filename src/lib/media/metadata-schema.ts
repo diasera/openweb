@@ -1,6 +1,15 @@
 import { z } from "zod";
+import { MAX_MEMBER_TAGS } from "@/lib/members/tags";
 import { zonedInputToDate } from "@/lib/utils/time";
 import { MEDIA_METADATA_LIMITS } from "./metadata";
+
+/** Tag anggota pilihan pengguna untuk Buat Pin dan Edit postingan. */
+export const memberTagIdsSchema = z
+  .array(z.uuid("Anggota yang ditandai tidak valid."))
+  .max(MAX_MEMBER_TAGS, `Tandai maksimal ${MAX_MEMBER_TAGS} anggota.`);
+
+/** Perkiraan byte JSON daftar tag terpanjang (UUID + kutip + koma). */
+export const MEMBER_TAG_IDS_MAX_BYTES = MAX_MEMBER_TAGS * 40;
 
 /**
  * Field teks detail pin bersama untuk API unggah (create) dan "Edit

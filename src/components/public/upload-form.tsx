@@ -23,9 +23,11 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import { useDraftUploads } from "@/lib/hooks/use-draft-uploads";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-form-dirty";
 import { useMediaDrafts } from "@/lib/hooks/use-media-drafts";
+import type { MemberTagOptions } from "@/lib/members/tag-options";
 import { SHARE_TARGET, takeSharedPayload } from "@/lib/pwa/share-target";
 import { cn } from "@/lib/utils/cn";
 import { DraftPhotoEditor, MediaComposer, useAddMediaFiles } from "./media-composer";
+import { MemberTagPicker } from "./member-tag-picker";
 import styles from "./media-composer.module.css";
 
 const CAPTION_MAX = MEDIA_METADATA_LIMITS.caption;
@@ -35,9 +37,11 @@ type SubmitState = "idle" | "uploading" | "saving" | "sent" | "error";
 /**
  * Buat Pin: pilih hingga 10 foto/video (carousel), edit per item secara
  * lokal, lalu unggah langsung ke Storage sebagai satu pin (pending untuk
- * publik, langsung tampil untuk admin).
+ * publik, langsung tampil untuk admin). Anggota bisa ditandai; tag kiriman
+ * pengunjung ikut ditinjau admin bersama pinnya.
  */
-export function UploadForm() {
+export function UploadForm({ memberTags }: { memberTags: MemberTagOptions }) {
+  const { members, noun: memberNoun } = memberTags;
   const router = useRouter();
   const { toast } = useToast();
   const drafts = useMediaDrafts(UPLOAD_LIMITS.mediaPerPost);
@@ -47,13 +51,16 @@ export function UploadForm() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [category, setCategory] = useState<string>(MEDIA_CATEGORIES[0]);
   const [allowComments, setAllowComments] = useState(true);
-  const [captionLength, setCaptionLength] = useState(0);
+  const [title, setTitle] = useState("");
+  const [caption, setCaption] = useState("");
+  const [memberIds, setMemberIds] = useState<string[]>([]);
+  const captionLength = caption.length;
   const [state, setState] = useState<SubmitState>("idle");
   const [note, setNote] = useState("");
   const uploads = useDraftUploads();
   const busy = state === "uploading" || state === "saving";
   const hasUnsavedDraft =
-    state !== "sent" && (drafts.items.length > 0 || captionLength > 0);
+    state !== "sent" && (drafts.items.length > 0 || captionLength > 0 || memberIds.length > 0);
   useUnsavedChangesGuard(hasUnsavedDraft);
   const getEditButton = useCallback(() => editButtonRef.current, []);
   const addFiles = useAddMediaFiles(drafts, setActiveIndex);
@@ -76,6 +83,7 @@ export function UploadForm() {
           const titleEl = form.querySelector<HTMLInputElement>("[name=title]");
           if (titleEl && !titleEl.value) {
             titleEl.value = title.slice(0, MEDIA_METADATA_LIMITS.title);
+            setTitle(titleEl.value);
           }
         }
         if (form && text) {
@@ -83,7 +91,7 @@ export function UploadForm() {
           if (captionEl && !captionEl.value) {
             const clipped = text.slice(0, CAPTION_MAX);
             captionEl.value = clipped;
-            setCaptionLength(clipped.length);
+            setCaption(clipped);
           }
         }
         if (files.length > 0) return addFiles(files);
@@ -142,6 +150,7 @@ export function UploadForm() {
           caption: form.get("caption")?.toString().trim() || null,
           uploader_name: form.get("uploader_name")?.toString().trim() || null,
           allow_comments: allowComments,
+          member_ids: memberIds,
         },
         "Gagal mengunggah",
       );
@@ -203,6 +212,7 @@ export function UploadForm() {
                 name="title"
                 maxLength={MEDIA_METADATA_LIMITS.title}
                 disabled={busy}
+                onChange={(event) => setTitle(event.currentTarget.value)}
                 placeholder="Beri judul yang menarik…"
                 className={groupedInputClass}
               />
@@ -227,11 +237,24 @@ export function UploadForm() {
                 rows={3}
                 maxLength={CAPTION_MAX}
                 disabled={busy}
-                onChange={(event) => setCaptionLength(event.currentTarget.value.length)}
+                onChange={(event) => setCaption(event.currentTarget.value)}
                 placeholder="Ceritakan konteks media ini…"
                 className={cn(groupedInputClass, "resize-none leading-relaxed")}
               />
             </GroupedField>
+            {members.length > 0 && (
+              <GroupedField label={`Tandai ${memberNoun}`} htmlFor="member-tags">
+                <MemberTagPicker
+                  id="member-tags"
+                  members={members}
+                  value={memberIds}
+                  onChange={setMemberIds}
+                  textValues={[title, caption]}
+                  noun={memberNoun}
+                  disabled={busy || state === "sent"}
+                />
+              </GroupedField>
+            )}
             <GroupedField label="Unggah sebagai (opsional)" htmlFor="uploader_name">
               <input
                 id="uploader_name"

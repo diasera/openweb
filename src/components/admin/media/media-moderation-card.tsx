@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Pencil, Star, StarOff, X } from "lucide-react";
+import { Check, Pencil, Star, StarOff, UserRound, X } from "lucide-react";
 import { MediaCarousel } from "@/components/ui/media-carousel";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { cardClass } from "@/components/ui/card";
@@ -92,6 +92,19 @@ export function MediaModerationCard({
             <RelativeTime iso={media.created_at} />
             {media.slides.length > 1 && ` · ${media.slides.length} item`}
           </p>
+          {media.tagged_members.length > 0 && (
+            // Tag ikut ditinjau: hapus lewat Edit sebelum menyetujui kiriman.
+            <p
+              className="text-muted mt-1 flex min-w-0 items-center gap-1 text-caption2"
+              title={media.tagged_members.map((member) => member.name).join(", ")}
+            >
+              <UserRound className="size-3 shrink-0" aria-hidden="true" />
+              <span className="sr-only">Menandai </span>
+              <span className="truncate">
+                {media.tagged_members.map((member) => member.name).join(", ")}
+              </span>
+            </p>
+          )}
         </div>
 
         <MediaAlbumSelect mediaId={media.id} albumId={media.album_id} albums={albums} />

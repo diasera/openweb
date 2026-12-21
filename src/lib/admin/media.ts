@@ -8,13 +8,53 @@ import {
   type MediaSlide,
   type StoredMediaSource,
 } from "@/lib/media/slides";
-import type { MediaRow, MediaSlideRow, MediaStatus } from "@/lib/types/database";
+import type { MediaRow, MediaSlideRow, MediaStatus, MemberRow } from "@/lib/types/database";
 import { isUuid } from "@/lib/utils/id";
 import { pageBounds, toPaged, type Paged } from "./paging";
 
 export type MediaFilter = "pending" | "approved" | "rejected" | "all";
 
 const ADMIN_MEDIA_PAGE_SIZE = 48;
+
+export type AdminTaggedMember = Pick<MemberRow, "id" | "name">;
+
+/**
+ * Tag anggota per pin untuk moderasi dan Edit postingan, termasuk pin yang
+ * belum disetujui. Gagal baca tidak menjatuhkan halaman: moderasi tetap jalan
+ * dan kesalahannya tercatat di log server.
+ */
+async function getAdminMemberTags(
+  mediaIds: readonly string[],
+): Promise<Map<string, AdminTaggedMember[]>> {
+  const byMedia = new Map<string, AdminTaggedMember[]>();
+  if (mediaIds.length === 0) return byMedia;
+  const sb = createAdminSupabase();
+  const { data: tags, error } = await sb
+    .from("member_mentions")
+    .select("media_id, member_id")
+    .in("media_id", [...mediaIds]);
+  if (error || !tags || tags.length === 0) {
+    if (error) console.error("[admin:media-tags] gagal membaca tag", error.message);
+    return byMedia;
+  }
+  const { data: members, error: memberError } = await sb
+    .from("members")
+    .select("id, name")
+    .in("id", [...new Set(tags.map((tag) => tag.member_id))])
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (memberError) {
+    console.error("[admin:media-tags] gagal membaca anggota", memberError.message);
+    return byMedia;
+  }
+  for (const member of members ?? []) {
+    for (const tag of tags) {
+      if (tag.member_id !== member.id || !tag.media_id) continue;
+      byMedia.set(tag.media_id, [...(byMedia.get(tag.media_id) ?? []), member]);
+    }
+  }
+  return byMedia;
+}
 
 /**
  * Bentuk kartu moderasi untuk klien: IP mentah tidak ikut terserialisasi dan
@@ -24,6 +64,8 @@ const ADMIN_MEDIA_PAGE_SIZE = 48;
 export type AdminMediaItem = Omit<MediaRow, "ip_address"> & {
   slides: MediaSlide[];
   has_ip: boolean;
+  /** Anggota yang ditandai, agar moderator meninjau tag sebelum menyetujui. */
+  tagged_members: AdminTaggedMember[];
 };
 
 /** Slide per pin untuk satu halaman moderasi. Gagal baca = halaman gagal (fail-closed). */
@@ -68,6 +110,8 @@ export type AdminEditableMedia = Pick<
   | "created_at"
 > & {
   items: StoredMediaSource[];
+  /** ID anggota yang sedang ditandai, untuk pemilih tag di editor. */
+  member_ids: string[];
 };
 
 /** Media untuk moderasi profil admin, berhalaman (semua kolom, service role). */
@@ -85,7 +129,11 @@ export async function getAdminMedia(
   if (filter !== "all") q = q.eq("status", filter);
   const { data, count } = await q;
   const rows = data ?? [];
-  const slidesByMedia = await getAdminSlides(rows.map((row) => row.id));
+  const ids = rows.map((row) => row.id);
+  const [slidesByMedia, tagsByMedia] = await Promise.all([
+    getAdminSlides(ids),
+    getAdminMemberTags(ids),
+  ]);
   const withSlides = rows.map((row) => ({
     row,
     slides: composeMediaSlides(row, slidesByMedia.get(row.id) ?? []),
@@ -103,6 +151,7 @@ export async function getAdminMedia(
         url: readable.get(slide.url) ?? slide.url,
       })),
       has_ip: Boolean(ip_address),
+      tagged_members: tagsByMedia.get(row.id) ?? [],
     })),
     count,
     page,
@@ -154,7 +203,11 @@ export async function getAdminEditableMedia(
     return null;
   }
   if (!data) return null;
-  const slides = composeMediaSlides(data, (await getAdminSlides([id])).get(id) ?? []);
+  const [slideRows, tagsByMedia] = await Promise.all([
+    getAdminSlides([id]),
+    getAdminMemberTags([id]),
+  ]);
+  const slides = composeMediaSlides(data, slideRows.get(id) ?? []);
   const readable = await readableMediaUrls(
     slides.map((slide) => ({ url: slide.url, status: data.status })),
   );
@@ -170,6 +223,7 @@ export async function getAdminEditableMedia(
     status: data.status,
     source: data.source,
     created_at: data.created_at,
+    member_ids: (tagsByMedia.get(id) ?? []).map((member) => member.id),
     items: slides.map((slide) => ({
       url: slide.url,
       readUrl: readable.get(slide.url) ?? slide.url,

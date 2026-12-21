@@ -2,12 +2,12 @@ import "server-only";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { textMentionsMember } from "./name-match";
 import { isMissingRelationError, isSchemaOutdatedError } from "@/lib/database/errors";
-import type { MediaRow, MemberMentionRow } from "@/lib/types/database";
-import { blogMentionValues, mediaMentionValues } from "./mention-values";
+import type { MemberMentionRow } from "@/lib/types/database";
+import { blogMentionValues } from "./mention-values";
+import { normalizeMemberTagIds } from "./tags";
 
-type MentionTarget =
-  | { mediaId: string; blogPostId?: never }
-  | { blogPostId: string; mediaId?: never };
+/** Pencocokan nama otomatis kini khusus artikel; tag pin dipilih pengguna. */
+type MentionTarget = { blogPostId: string };
 
 type MentionWriteRow = Pick<
   MemberMentionRow,
@@ -16,15 +16,14 @@ type MentionWriteRow = Pick<
 type MentionScope = {
   column: "member_id" | "media_id" | "blog_post_id";
   id: string;
+  /** Batasi penggantian pada baris artikel; tag pin pilihan pengguna tidak disentuh. */
+  only?: "blog";
 };
 type MentionSyncContext = "sync" | "rebuild";
 type MentionDatabaseError = Parameters<typeof isMissingRelationError>[0];
 
 function targetColumn(target: MentionTarget): MentionScope {
-  if ("mediaId" in target && target.mediaId) {
-    return { column: "media_id" as const, id: target.mediaId };
-  }
-  if ("blogPostId" in target && target.blogPostId) {
+  if (target.blogPostId) {
     return { column: "blog_post_id" as const, id: target.blogPostId };
   }
   throw new Error("Target mention tidak valid.");
@@ -58,10 +57,14 @@ async function replaceMemberMentions(
   desiredRows: MentionWriteRow[],
   context: MentionSyncContext,
 ): Promise<void> {
-  const { data: existingRows, error: readError } = await sb
+  let existingQuery = sb
     .from("member_mentions")
     .select("id, member_id, media_id, blog_post_id")
     .eq(scope.column, scope.id);
+  if (scope.only === "blog") {
+    existingQuery = existingQuery.not("blog_post_id", "is", null);
+  }
+  const { data: existingRows, error: readError } = await existingQuery;
   if (readError) {
     logMentionDatabaseError(context, "read-existing", readError);
     return;
@@ -110,7 +113,7 @@ async function replaceMemberMentions(
   }
 }
 
-/** Sinkronisasi pusat setiap kali admin menyimpan media atau blog. */
+/** Sinkronisasi sebutan anggota setiap kali admin menyimpan artikel. */
 export async function syncMemberMentions(
   target: MentionTarget,
   searchableValues: unknown[],
@@ -133,57 +136,58 @@ export async function syncMemberMentions(
     destination,
     matched.map((member) => ({
       member_id: member.id,
-      media_id: destination.column === "media_id" ? destination.id : null,
-      blog_post_id:
-        destination.column === "blog_post_id" ? destination.id : null,
+      media_id: null,
+      blog_post_id: destination.id,
     })),
     "sync",
   );
 }
 
 /**
- * Tag anggota sebuah pin dari teks detailnya — saat pin dibuat dan saat
- * "Edit postingan" disimpan. Hanya pin admin yang menandai anggota (sama
- * dengan rebuild & pemindaian cadangan di activity.ts): teks kiriman publik
- * tidak boleh memasukkan konten ke riwayat profil seseorang.
+ * Simpan tag anggota sebuah pin persis seperti pilihan di Buat Pin atau Edit
+ * postingan; nama di teks hanya menjadi saran di form. ID yang bukan anggota
+ * situs dibuang. Tag kiriman pengunjung baru terbaca publik setelah pinnya
+ * disetujui (RLS `member_mentions` hanya membuka pin approved).
  */
-export async function syncMediaMentions(
+export async function setMediaMemberTags(
   mediaId: string,
-  media: Pick<MediaRow, "source" | "title" | "category" | "caption" | "uploader_name">,
+  memberIds: readonly string[],
 ): Promise<void> {
-  if (media.source !== "admin") return;
-  await syncMemberMentions({ mediaId }, mediaMentionValues(media));
+  const sb = createAdminSupabase();
+  const requested = normalizeMemberTagIds(memberIds);
+  let known = new Set<string>();
+  if (requested.length > 0) {
+    const { data, error } = await sb.from("members").select("id").in("id", requested);
+    if (error) {
+      console.error("[member-mentions:tag-members]", error.message);
+      return;
+    }
+    known = new Set((data ?? []).map((member) => member.id));
+  }
+  await replaceMemberMentions(
+    sb,
+    { column: "media_id", id: mediaId },
+    normalizeMemberTagIds(requested, known).map((memberId) => ({
+      member_id: memberId,
+      media_id: mediaId,
+      blog_post_id: null,
+    })),
+    "sync",
+  );
 }
 
 const REBUILD_BATCH_SIZE = 500;
 
-/** Nama anggota baru/diubah perlu dicocokkan kembali dengan konten lama secara berhalaman. */
+/**
+ * Nama anggota baru/diubah dicocokkan kembali dengan artikel lama secara
+ * berhalaman. Tag pin adalah pilihan pengguna, jadi tidak ikut dihitung ulang.
+ */
 export async function rebuildMentionsForMember(
   memberId: string,
   memberName: string,
 ): Promise<void> {
   const sb = createAdminSupabase();
   const rows: MentionWriteRow[] = [];
-
-  for (let offset = 0; ; offset += REBUILD_BATCH_SIZE) {
-    const { data, error } = await sb
-      .from("media")
-      .select("id, title, category, caption, uploader_name")
-      .eq("source", "admin")
-      .order("id", { ascending: true })
-      .range(offset, offset + REBUILD_BATCH_SIZE - 1);
-    if (error) {
-      console.error("[member-mentions:rebuild-media]", error.message);
-      return;
-    }
-    const batch = data ?? [];
-    for (const media of batch) {
-      if (textMentionsMember(memberName, mediaMentionValues(media))) {
-        rows.push({ member_id: memberId, media_id: media.id, blog_post_id: null });
-      }
-    }
-    if (batch.length < REBUILD_BATCH_SIZE) break;
-  }
 
   let useContentText = true;
   for (let offset = 0; ; offset += REBUILD_BATCH_SIZE) {
@@ -226,7 +230,7 @@ export async function rebuildMentionsForMember(
 
   await replaceMemberMentions(
     sb,
-    { column: "member_id", id: memberId },
+    { column: "member_id", id: memberId, only: "blog" },
     rows,
     "rebuild",
   );

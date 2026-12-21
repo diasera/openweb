@@ -169,17 +169,14 @@ export async function getMemberActivity(
   ]);
 }
 
-type MentionLookupSource =
-  | {
-      column: "media_id";
-      id: string;
-      values: unknown[];
-    }
-  | {
-      column: "blog_post_id";
-      id: string;
-      values: unknown[];
-    };
+type MentionLookupSource = {
+  column: "media_id" | "blog_post_id";
+  id: string;
+  /** Teks pencocok nama untuk demo dan instalasi tanpa indeks; null = tanpa cadangan. */
+  values: unknown[] | null;
+  /** Artikel tanpa teks pasti tanpa sebutan; tag pin tidak bergantung pada teks. */
+  skipWithoutText: boolean;
+};
 
 function matchMembersByText(
   members: readonly MemberRow[],
@@ -193,14 +190,15 @@ function matchMembersByText(
 async function resolveMentionedMembers(
   source: MentionLookupSource,
 ): Promise<MemberRow[]> {
-  const hasText = source.values.some((value) =>
+  const values = source.values ?? [];
+  const hasText = values.some((value) =>
     Array.isArray(value)
       ? value.length > 0
       : typeof value === "string" && value.trim().length > 0,
   );
-  if (!hasText) return [];
+  if (source.skipWithoutText && !hasText) return [];
   if (!isSupabaseConfigured()) {
-    return matchMembersByText(DEMO_MEMBERS, source.values);
+    return matchMembersByText(DEMO_MEMBERS, values);
   }
 
   const sb = createPublicSupabase();
@@ -211,7 +209,7 @@ async function resolveMentionedMembers(
     .limit(60);
 
   if (error) {
-    if (!isMissingRelationError(error)) return [];
+    if (!isMissingRelationError(error) || !source.values) return [];
     const { data: allMembers } = await sb
       .from("members")
       .select("*")
@@ -233,18 +231,42 @@ async function resolveMentionedMembers(
   return ensureMemberSlugs(members ?? []);
 }
 
-/** Anggota yang disebut pada pin admin; kiriman pengunjung tidak menandai profil. */
+/**
+ * Pasangan tag anggota↔pin yang sudah tayang untuk rangkuman Kilas Balik.
+ * `null` = indeks tidak terbaca (demo/instalasi lama); pemanggil memakai
+ * pencocokan nama sebagai cadangan.
+ */
+export async function getMediaMemberTagPairs(): Promise<
+  Array<{ member_id: string; media_id: string }> | null
+> {
+  if (!isSupabaseConfigured()) return null;
+  const { data, error } = await createPublicSupabase()
+    .from("member_mentions")
+    .select("member_id, media_id")
+    .not("media_id", "is", null)
+    .limit(5000);
+  if (error) return null;
+  return (data ?? []).flatMap((row) =>
+    row.media_id ? [{ member_id: row.member_id, media_id: row.media_id }] : [],
+  );
+}
+
+/**
+ * Anggota yang ditandai pada pin. Tag kiriman pengunjung baru terbaca setelah
+ * pin disetujui; cadangan pencocokan nama (demo/instalasi tanpa indeks) tetap
+ * terbatas pada pin admin seperti sebelumnya.
+ */
 export async function getMentionedMembersForMedia(
   media: Pick<
     MediaRow,
     "id" | "source" | "title" | "category" | "caption" | "uploader_name"
   >,
 ): Promise<MemberRow[]> {
-  if (media.source !== "admin") return [];
   return resolveMentionedMembers({
     column: "media_id",
     id: media.id,
-    values: mediaMentionValues(media),
+    values: media.source === "admin" ? mediaMentionValues(media) : null,
+    skipWithoutText: false,
   });
 }
 
@@ -265,5 +287,6 @@ export async function getMentionedMembersForPost(
     column: "blog_post_id",
     id: post.id,
     values: blogMentionValues(post),
+    skipWithoutText: true,
   });
 }

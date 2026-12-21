@@ -11,6 +11,7 @@ import {
 } from "@/lib/data";
 import { getPublicMusicTracks } from "@/lib/data/music";
 import { optionalRead } from "@/lib/data/read";
+import { getMediaMemberTagPairs } from "@/lib/members/activity";
 import { mediaMentionValues } from "@/lib/members/mention-values";
 import { textMentionsMember } from "@/lib/members/name-match";
 import { parseSongfessContent } from "@/lib/messages/songfess";
@@ -117,7 +118,7 @@ function monthOf(iso: string | null | undefined): number | null {
 async function computeCommunityWrapped(
   requestedYear?: number | null,
 ): Promise<CommunityWrappedData> {
-  const [media, posts, members, upcoming, past, albums, messages, tracks] =
+  const [media, posts, members, upcoming, past, albums, messages, tracks, tagPairs] =
     await Promise.all([
       optionalRead(
         "wrapped-media",
@@ -131,6 +132,7 @@ async function computeCommunityWrapped(
       optionalRead("wrapped-albums", () => getAlbumSummaries(), []),
       optionalRead("wrapped-messages", () => getPublicMessages({ limit: 250 }), []),
       optionalRead("wrapped-music", () => getPublicMusicTracks(), []),
+      optionalRead("wrapped-member-tags", () => getMediaMemberTagPairs(), null),
     ]);
 
   const events = [...upcoming, ...past];
@@ -240,14 +242,24 @@ async function computeCommunityWrapped(
       }
     : null;
 
-  // Anggota yang paling sering muncul di cerita & dokumentasi periode ini.
+  // Anggota yang paling sering muncul di cerita & dokumentasi periode ini:
+  // tag pin pilihan pengguna, atau pencocokan nama bila indeks tidak terbaca.
   const adminMedia = periodMedia.filter((m) => m.source === "admin");
+  const periodMediaIds = new Set(periodMedia.map((m) => m.id));
+  const tagCounts = new Map<string, number>();
+  for (const pair of tagPairs ?? []) {
+    if (periodMediaIds.has(pair.media_id)) {
+      tagCounts.set(pair.member_id, (tagCounts.get(pair.member_id) ?? 0) + 1);
+    }
+  }
   const spotlightMembers: WrappedSpotlightMember[] = members
     .map((member) => {
-      let mentions = 0;
-      for (const item of adminMedia) {
-        if (textMentionsMember(member.name, mediaMentionValues(item))) {
-          mentions += 1;
+      let mentions = tagCounts.get(member.id) ?? 0;
+      if (!tagPairs) {
+        for (const item of adminMedia) {
+          if (textMentionsMember(member.name, mediaMentionValues(item))) {
+            mentions += 1;
+          }
         }
       }
       for (const post of periodPosts) {

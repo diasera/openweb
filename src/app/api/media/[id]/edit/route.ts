@@ -12,7 +12,11 @@ import {
   getMediaUploadAdmin,
   mediaFinalizeErrorResponse,
 } from "@/lib/media/finalize";
-import { mediaDetailsSchema } from "@/lib/media/metadata-schema";
+import {
+  MEMBER_TAG_IDS_MAX_BYTES,
+  mediaDetailsSchema,
+  memberTagIdsSchema,
+} from "@/lib/media/metadata-schema";
 import { revalidateMediaPages } from "@/lib/media/revalidate";
 import { updateMediaPost, type MediaItemPlan } from "@/lib/media/upload";
 
@@ -34,10 +38,13 @@ const schema = z.object({
     .max(UPLOAD_LIMITS.mediaPerPost)
     .nullable(),
   details: mediaDetailsSchema,
+  /** Tag anggota; tab lama yang belum dimuat ulang tidak mengirimnya (tag tetap). */
+  member_ids: memberTagIdsSchema.optional(),
 });
 
-/** Dua daftar URL + satu tiket (≤4 KB) per item baru + detail teks. */
-const MAX_BODY_BYTES = 12 * 1024 + UPLOAD_LIMITS.mediaPerPost * (4608 + 2 * 2048);
+/** Dua daftar URL + satu tiket (≤4 KB) per item baru + detail teks + tag. */
+const MAX_BODY_BYTES =
+  12 * 1024 + MEMBER_TAG_IDS_MAX_BYTES + UPLOAD_LIMITS.mediaPerPost * (4608 + 2 * 2048);
 
 /**
  * Simpan "Edit postingan" sebuah pin: susunan media (urutan, sampul, item
@@ -108,6 +115,7 @@ export async function POST(
     expected: parsed.data.expected,
     items,
     details: parsed.data.details,
+    memberIds: parsed.data.member_ids ?? null,
   });
   if (saved.error) {
     return NextResponse.json(

@@ -9,7 +9,7 @@ const IGNORED_NAME_PARTS = new Set([
 ]);
 
 /** Bentuk pencarian yang stabil untuk tanda baca, kapital, dan diakritik. */
-function normalizeMentionText(value: string) {
+export function normalizeMentionText(value: string) {
   return value
     .replace(/&nbsp;|&#160;|&#x0*a0;/gi, " ")
     .replace(/<[^>]*>/g, " ")
