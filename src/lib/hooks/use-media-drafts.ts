@@ -3,7 +3,11 @@ import {
   canEditPhoto,
   canEditPhotoMime,
   createBoundedImagePreview,
+  DEFAULT_PHOTO_RECIPE,
   EDITOR_PREVIEW_MAX_DIMENSION,
+  exportPhotoForProfile,
+  getPhotoEditorProfile,
+  photoExceedsProfile,
   readPhotoDimensions,
   type ExportedPhoto,
   type MediaEditorDimensions,
@@ -25,6 +29,9 @@ export type MediaDims = MediaEditorDimensions;
 /** Persiapan HEIC/preview berat di ponsel; dua sekaligus tetap responsif. */
 const PREPARE_CONCURRENCY = 2;
 
+/** Kontrak output Pin yang sama dengan editor foto. */
+const MEDIA_PROFILE = getPhotoEditorProfile("media");
+
 export interface MediaDraft {
   id: string;
   status: "preparing" | "ready" | "error";
@@ -33,7 +40,7 @@ export interface MediaDraft {
   /** File hasil normalisasi sebelum diedit; sumber editor dan "Pulihkan". */
   originalFile: File | null;
   originalDims: MediaDims | null;
-  /** File aktif yang akan diunggah (bisa hasil editor). */
+  /** File aktif yang akan diunggah; foto besar sudah diperkecil, atau hasil editor. */
   file: File | null;
   dims: MediaDims | null;
   preview: string;
@@ -47,6 +54,10 @@ export interface MediaDraft {
 }
 
 interface PreparedFile {
+  /** Hasil normalisasi beresolusi penuh; sumber editor dan "Pulihkan". */
+  originalFile: File;
+  originalDims: MediaDims;
+  /** Berkas yang diunggah; foto di atas batas profil media sudah diperkecil. */
   file: File;
   dims: MediaDims;
   preview: string;
@@ -80,8 +91,9 @@ async function elementMetadata(
 }
 
 /**
- * Normalisasi satu file (HEIC → JPEG, cek animasi), baca dimensi, buat
- * preview ringan, lalu validasi kebijakan upload yang sama dengan server.
+ * Normalisasi satu file (HEIC → JPEG, cek animasi), baca dimensi, perkecil
+ * foto di atas batas profil media, buat preview ringan, lalu validasi
+ * kebijakan upload yang sama dengan server.
  */
 async function prepareFile(
   source: File,
@@ -89,12 +101,29 @@ async function prepareFile(
   knownDims?: MediaDims | null,
 ): Promise<PreparedFile> {
   const prepared = await preparePublicMediaFile(source, signal);
-  const file = prepared.file;
+  const originalFile = prepared.file;
+  let file = originalFile;
   let preview = "";
   try {
+    let originalDims: MediaDims;
     let dims: MediaDims;
-    if (canEditPhoto(file) && !prepared.animated) {
-      dims = knownDims ?? (await readPhotoDimensions(file, signal));
+    if (canEditPhoto(originalFile) && !prepared.animated) {
+      originalDims = knownDims ?? (await readPhotoDimensions(originalFile, signal));
+      dims = originalDims;
+      // Foto kamera beberapa MB lambat diunggah dan diambil ulang pengoptimal
+      // gambar. Seperti field gambar tunggal, perkecil lewat jalur export
+      // editor tanpa mengubah rasio; foto yang sudah dalam batas tidak disentuh.
+      if (photoExceedsProfile(originalDims, MEDIA_PROFILE)) {
+        const fitted = await exportPhotoForProfile(
+          originalFile,
+          DEFAULT_PHOTO_RECIPE,
+          originalDims,
+          MEDIA_PROFILE,
+          signal,
+        );
+        file = fitted.file;
+        dims = { width: fitted.width, height: fitted.height };
+      }
       const bounded = await createBoundedImagePreview(file, {
         maxDimension: EDITOR_PREVIEW_MAX_DIMENSION,
         sourceDimensions: dims,
@@ -102,12 +131,21 @@ async function prepareFile(
       });
       preview = URL.createObjectURL(bounded.blob);
     } else {
-      preview = URL.createObjectURL(file);
-      dims = knownDims ?? (await elementMetadata(file, preview, signal));
+      preview = URL.createObjectURL(originalFile);
+      dims = knownDims ?? (await elementMetadata(originalFile, preview, signal));
+      originalDims = dims;
     }
     const policy = validateUploadDescriptor(descriptorFromFile("media", file));
     if (!policy.ok) throw new Error(policy.error);
-    return { file, dims, preview, notice: prepared.notice, animated: prepared.animated };
+    return {
+      originalFile,
+      originalDims,
+      file,
+      dims,
+      preview,
+      notice: prepared.notice,
+      animated: prepared.animated,
+    };
   } catch (error) {
     if (preview) URL.revokeObjectURL(preview);
     throw error;
@@ -251,7 +289,10 @@ export function useMediaDrafts(max: number, initial: readonly StoredMediaSource[
       const prepared = mapWithConcurrency(drafts, PREPARE_CONCURRENCY, async (draft, index) => {
         const result = await prepareDraft(draft.id, accepted[index]);
         if (result) {
-          patch(draft.id, { originalFile: result.file, originalDims: result.dims });
+          patch(draft.id, {
+            originalFile: result.originalFile,
+            originalDims: result.originalDims,
+          });
         }
       }).then(() => undefined);
       return {

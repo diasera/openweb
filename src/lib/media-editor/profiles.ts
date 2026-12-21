@@ -132,6 +132,16 @@ export function getPhotoEditorProfile(
   return typeof profile === "string" ? PHOTO_EDITOR_PROFILES[profile] : profile;
 }
 
+/** Sisi terpanjang di atas batas output profil berarti foto wajib diperkecil. */
+export function photoExceedsProfile(
+  dimensions: MediaEditorDimensions,
+  profile: PhotoEditorProfile,
+): boolean {
+  return (
+    Math.max(dimensions.width, dimensions.height) > profile.maxOutputDimension
+  );
+}
+
 export function findAspect(
   profile: PhotoEditorProfile,
   id: PhotoAspectId,

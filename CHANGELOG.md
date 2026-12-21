@@ -26,6 +26,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Panel cepat menampilkan delapan tujuan di luar bilah tab dalam susunan 4 × 2 tanpa duplikat, ditambah tombol Musik dan Tema. Tinggi panel pas dengan isinya dan memanjang saat pengunjung mengetik pencarian. Di layar sempit, label panjang turun ke baris kedua.
 - Menu kalender agenda memakai item menu bersama `LiquidMenuItem`: fokus langsung ke pilihan pertama, panah atas/bawah, Home/End, dan Tab untuk menutup.
 - Kode dan dokumentasi memakai istilah umum "pencarian cepat" dan "aktivitas langsung". Pemicu pencarian cepat di halaman 404 kini bernama `QuickSearchButton`.
+- Foto Pin yang sisi terpanjangnya lebih dari 2048 px kini diperkecil di perangkat sebelum diunggah, lewat jalur ekspor editor foto (WebP, rasio dan orientasi tetap). Unggahan jadi jauh lebih ringan, dan pengoptimal gambar tidak lagi kehabisan waktu saat mengambil berkas kamera berukuran beberapa MB. Foto yang sudah dalam batas, video, dan gambar animasi tidak disentuh. Editor tetap memakai berkas beresolusi penuh agar hasil crop tetap tajam. Pin yang sudah ada tidak berubah.
 
 ### Diperbaiki
 
@@ -39,6 +40,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Sitemap meng-escape URL dan teks, sehingga tanda `&` atau `<` tidak lagi merusak seluruh `/sitemap.xml`.
 - Pengaturan situs dinormalkan setiap kali dibaca dari cache. Cache yang masih berisi data versi sebelumnya tidak lagi membuat halaman gagal dimuat setelah pembaruan.
 - Setelah memilih item di menu kalender, fokus keyboard kembali ke tombol pemicu alih-alih hilang ke awal halaman.
+- Peramban yang belum punya encoder WebP untuk canvas tidak lagi menyimpan hasil edit atau normalisasi foto sebagai PNG lossless berukuran besar. Sumber JPEG kini disimpan sebagai JPEG, sedangkan sumber yang bisa transparan tetap PNG.
 
 ### Ditambahkan
 

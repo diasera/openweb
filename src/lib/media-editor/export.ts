@@ -12,6 +12,7 @@ import { createCanvas } from "./canvas";
 import { clampCropRect, coverScaleForStraighten } from "./crop-geometry";
 import { resolvedPhotoAdjustments } from "./filters";
 import { clampNumber } from "./math";
+import { photoExceedsProfile } from "./profiles";
 import {
   DEFAULT_PHOTO_RECIPE,
   type ExportedPhoto,
@@ -19,6 +20,7 @@ import {
   type MediaEditorDimensions,
   type PhotoEditRecipe,
   type PhotoEditorProfile,
+  type PhotoOutputMime,
 } from "./types";
 
 function normalizedQuarterRotation(rotation: number): number {
@@ -51,8 +53,7 @@ export function exportPhotoForProfile(
   throwIfAborted(signal);
   const canReuseSource =
     recipeIsIdentity(recipe) &&
-    Math.max(sourceDimensions.width, sourceDimensions.height) <=
-      profile.maxOutputDimension &&
+    !photoExceedsProfile(sourceDimensions, profile) &&
     (!profile.outputMime || profile.outputMime === sourceFile.type);
   if (canReuseSource) {
     return Promise.resolve({
@@ -70,6 +71,23 @@ export function exportPhotoForProfile(
     matte: profile.matte,
     signal,
   });
+}
+
+/**
+ * Browser tanpa encoder WebP untuk canvas diam-diam mengembalikan PNG lossless
+ * yang berkali-kali lebih besar. Sumber JPEG pasti tanpa alpha, jadi aman
+ * dikodekan ulang sebagai JPEG; sumber lain tetap PNG demi transparansi.
+ */
+export function lossyFallbackMime(
+  requestedMime: PhotoOutputMime,
+  producedMime: string,
+  sourceMime: string,
+): PhotoOutputMime | null {
+  return requestedMime === "image/webp" &&
+    producedMime !== requestedMime &&
+    sourceMime === "image/jpeg"
+    ? "image/jpeg"
+    : null;
 }
 
 /**
@@ -243,12 +261,18 @@ async function exportEditedPhoto(
     await applyPhotoAdjustments(output, recipe, signal);
     throwIfAborted(signal);
 
-    const blob = await canvasToBlob(
-      output,
-      outputMime,
-      options.quality ?? 0.92,
-    );
+    const quality = options.quality ?? 0.92;
+    let blob = await canvasToBlob(output, outputMime, quality);
     throwIfAborted(signal);
+    const fallbackMime = lossyFallbackMime(
+      outputMime,
+      blob.type,
+      sourceFile.type,
+    );
+    if (fallbackMime) {
+      blob = await canvasToBlob(output, fallbackMime, quality);
+      throwIfAborted(signal);
+    }
     const mime =
       blob.type === "image/png"
         ? "image/png"
