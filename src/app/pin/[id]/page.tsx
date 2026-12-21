@@ -15,6 +15,8 @@ import { PageActions } from "@/components/public/page-actions";
 import { PinComments } from "@/components/public/pin-comments";
 import { MediaGrid } from "@/components/public/media-grid";
 import { MentionedMembers } from "@/components/public/mentioned-members";
+import { PinMusicButton } from "@/components/public/music/pin-music-button";
+import { getPinMusic } from "@/lib/data/music";
 import { ReactionBar } from "@/components/public/reaction-bar";
 import { getMentionedMembersForMedia } from "@/lib/members/activity";
 import { slidePreviewUrl } from "@/lib/media/slides";
@@ -101,6 +103,7 @@ export default async function PinPage({
     slides,
     mentionedMembers,
     reactions,
+    pinMusic,
   ] = await Promise.all([
     getComments(media.id),
     getApprovedMedia({ limit: 12 }),
@@ -108,6 +111,7 @@ export default async function PinPage({
     getMediaSlides(media),
     getMentionedMembersForMedia(media),
     getContentReactions("media", media.id),
+    getPinMusic(media.id),
   ]);
   const albumIndex = albumPeers.findIndex((item) => item.id === media.id);
   const prevPin = albumIndex > 0 ? albumPeers[albumIndex - 1] ?? null : null;
@@ -208,6 +212,9 @@ export default async function PinPage({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {pinMusic && (
+              <PinMusicButton track={pinMusic.track} startSeconds={pinMusic.startSeconds} />
+            )}
             {album && (
               <MotionLink
                 href={`/album/${album.slug}`}

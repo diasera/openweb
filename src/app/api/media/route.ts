@@ -17,8 +17,10 @@ import { saveMediaRecord } from "@/lib/media/upload";
 import { resolveUploaderName } from "@/lib/media/metadata";
 import {
   MEMBER_TAG_IDS_MAX_BYTES,
+  PIN_MUSIC_MAX_BYTES,
   mediaMetadataFields,
   memberTagIdsSchema,
+  pinMusicSchema,
 } from "@/lib/media/metadata-schema";
 
 const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
@@ -36,11 +38,12 @@ const schema = z.object({
   allow_comments: z.boolean(),
   /** Tab lama yang belum dimuat ulang tidak mengirim tag. */
   member_ids: memberTagIdsSchema.optional(),
+  music: pinMusicSchema.optional(),
 });
 
-/** Metadata kecil + daftar tag + satu tiket (≤4 KB) per item carousel. */
+/** Metadata kecil + tag + musik + satu tiket (≤4 KB) per item carousel. */
 const MAX_BODY_BYTES =
-  4 * 1024 + MEMBER_TAG_IDS_MAX_BYTES + UPLOAD_LIMITS.mediaPerPost * 4608;
+  4 * 1024 + MEMBER_TAG_IDS_MAX_BYTES + PIN_MUSIC_MAX_BYTES + UPLOAD_LIMITS.mediaPerPost * 4608;
 
 /** Tab lama yang belum dimuat ulang masih mengirim bentuk satu tiket. */
 function withLegacySingleItem(input: unknown): unknown {
@@ -90,6 +93,9 @@ export async function POST(request: Request) {
     ),
     allowComments: parsed.data.allow_comments,
     memberIds: parsed.data.member_ids ?? [],
+    music: parsed.data.music?.track_id
+      ? { trackId: parsed.data.music.track_id, startSeconds: parsed.data.music.start_seconds }
+      : null,
     status: approved ? "approved" : "pending",
     source: approved ? "admin" : "public",
     ip: finalized.publicIp,

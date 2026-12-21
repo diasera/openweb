@@ -94,7 +94,7 @@ src/
 │  ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
 │  ├─ members/                   # pembuatan slug unik anggota & agregasi aktivitas/mention dua arah
 │  ├─ messages/                  # encoder & parser Songfess untuk pesan anonim
-│  ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession
+│  ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession, kueri playlist vs pustaka, aturan musik Pin (titik mulai, lagu tamu)
 │  ├─ navigation/                # registry rute aplikasi & pemetaan layout skeleton
 │  ├─ og/                        # komponen kartu Open Graph 1200×630 (Satori/ImageResponse) + logo situs
 │  ├─ push/                      # langganan (anti-SSRF) & pengiriman Web Push (VAPID)

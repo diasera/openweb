@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageShell } from "@/components/public/page-shell";
 import { UploadForm } from "@/components/public/upload-form";
 import { getSettings } from "@/lib/data";
-import { getMemberTagOptions } from "@/lib/members/tag-options";
+import { getPinFormOptions } from "@/lib/media/pin-form-options";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BuatPage() {
-  const memberTags = await getMemberTagOptions();
+  const options = await getPinFormOptions();
 
   return (
     <PageShell
@@ -31,7 +31,7 @@ export default async function BuatPage() {
       <div className="mx-auto max-w-lg">
         {/* Judul visual tampil di bilah atas; h1 tetap ada untuk pembaca layar. */}
         <h1 className="sr-only">Buat Pin</h1>
-        <UploadForm memberTags={memberTags} />
+        <UploadForm options={options} />
       </div>
     </PageShell>
   );

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_MEMBER_TAGS } from "@/lib/members/tags";
+import { PIN_MUSIC_MAX_START_SECONDS } from "@/lib/music/pin-music";
 import { zonedInputToDate } from "@/lib/utils/time";
 import { MEDIA_METADATA_LIMITS } from "./metadata";
 
@@ -10,6 +11,17 @@ export const memberTagIdsSchema = z
 
 /** Perkiraan byte JSON daftar tag terpanjang (UUID + kutip + koma). */
 export const MEMBER_TAG_IDS_MAX_BYTES = MAX_MEMBER_TAGS * 40;
+
+/** Musik Pin dari pustaka; `track_id: null` = lepas musik. */
+export const pinMusicSchema = z.object({
+  track_id: z.uuid("Lagu yang dipilih tidak valid.").nullable(),
+  start_seconds: z.int().min(0).max(PIN_MUSIC_MAX_START_SECONDS).default(0),
+});
+
+export type PinMusicInput = z.input<typeof pinMusicSchema>;
+
+/** Byte JSON pilihan musik terpanjang. */
+export const PIN_MUSIC_MAX_BYTES = 128;
 
 /**
  * Field teks detail pin bersama untuk API unggah (create) dan "Edit

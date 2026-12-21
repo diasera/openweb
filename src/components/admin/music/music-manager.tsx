@@ -8,6 +8,8 @@ import {
   AudioLines,
   Eye,
   EyeOff,
+  ListMusic,
+  ListX,
   Music2,
   Upload,
 } from "lucide-react";
@@ -200,9 +202,13 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
       </section>
 
       <section aria-labelledby="music-playlist">
-        <h2 id="music-playlist" className="font-display mb-3 text-lg font-bold">
-          Playlist · {tracks.length} lagu
+        <h2 id="music-playlist" className="font-display text-lg font-bold">
+          Pustaka musik · {tracks.length} lagu
         </h2>
+        <p className="text-muted mt-0.5 mb-3 text-sm">
+          Semua lagu bisa dipilih untuk Pin. Lagu bertanda “Khusus Pin” tidak ikut playlist latar
+          situs.
+        </p>
         {tracks.length === 0 ? (
           <EmptyState
             icon={<Music2 className="size-8" />}
@@ -221,7 +227,14 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
                   </span>
                 }
                 title={track.title}
-                badges={!track.is_active ? <StatusBadge tone="outline">Disembunyikan</StatusBadge> : undefined}
+                badges={
+                  !track.is_active || track.in_playlist === false ? (
+                    <>
+                      {!track.is_active && <StatusBadge tone="outline">Disembunyikan</StatusBadge>}
+                      {track.in_playlist === false && <StatusBadge tone="outline">Khusus Pin</StatusBadge>}
+                    </>
+                  ) : undefined
+                }
                 meta={`${track.artist || "Tanpa nama artis"} · ${
                   track.duration_seconds === null ? "Durasi otomatis" : formatClock(track.duration_seconds)
                 }`}
@@ -240,6 +253,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
                       action={() => moveMusicTrack(track.id, 1)}
                     />
                     <TrackDialog track={track} />
+                    <PlaylistToggle track={track} />
                     <IconAction
                       label={track.is_active ? "Sembunyikan dari pengunjung" : "Tampilkan ke pengunjung"}
                       icon={track.is_active ? <Eye /> : <EyeOff />}
@@ -251,7 +265,10 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
                       action={deleteMusicTrack}
                       id={track.id}
                       title={`Hapus “${track.title}”?`}
-                      message="Berkas audio ikut dihapus dari penyimpanan."
+                      message={
+                        "Berkas audio ikut dihapus dari penyimpanan. " +
+                        "Pin yang memakai lagu ini kehilangan musiknya."
+                      }
                       successMessage="Lagu dihapus"
                     />
                   </>
@@ -262,5 +279,19 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
         )}
       </section>
     </div>
+  );
+}
+
+/** Sakelar "masuk playlist situs": lagu khusus Pin tetap ada di pustaka. */
+function PlaylistToggle({ track }: { track: MusicTrackRow }) {
+  const pinOnly = track.in_playlist === false;
+  return (
+    <IconAction
+      label={pinOnly ? "Masukkan ke playlist situs" : "Keluarkan dari playlist situs"}
+      icon={pinOnly ? <ListMusic /> : <ListX />}
+      tone={pinOnly ? "primary" : "neutral"}
+      action={() => toggleMusicTrack(track.id, "in_playlist")}
+      successMessage={pinOnly ? "Lagu masuk playlist situs" : "Lagu kini khusus Pin"}
+    />
   );
 }

@@ -26,6 +26,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Panel cepat menampilkan delapan tujuan di luar bilah tab dalam susunan 4 × 2 tanpa duplikat, ditambah tombol Musik dan Tema. Tinggi panel pas dengan isinya dan memanjang saat pengunjung mengetik pencarian. Di layar sempit, label panjang turun ke baris kedua.
 - Menu kalender agenda memakai item menu bersama `LiquidMenuItem`: fokus langsung ke pilihan pertama, panah atas/bawah, Home/End, dan Tab untuk menutup.
 - Kode dan dokumentasi memakai istilah umum "pencarian cepat" dan "aktivitas langsung". Pemicu pencarian cepat di halaman 404 kini bernama `QuickSearchButton`.
+- Pilihan lagu Songfess hanya menampilkan lagu playlist situs, tidak termasuk lagu khusus Pin. Pencarian anggota dan lagu berbagi satu aturan pencocokan teks (tanpa beda huruf besar dan aksen).
 - Pin tidak lagi menandai anggota secara otomatis dari nama di teksnya; nama yang cocok kini hanya menjadi saran di form. Tag lama tetap tersimpan, tidak ikut terhapus saat nama anggota diubah, dan dapat dirapikan admin lewat Edit postingan. Artikel tetap mencocokkan nama anggota secara otomatis.
 - Foto Pin yang sisi terpanjangnya lebih dari 2048 px kini diperkecil di perangkat sebelum diunggah, lewat jalur ekspor editor foto (WebP, rasio dan orientasi tetap). Unggahan jadi jauh lebih ringan, dan pengoptimal gambar tidak lagi kehabisan waktu saat mengambil berkas kamera berukuran beberapa MB. Foto yang sudah dalam batas, video, dan gambar animasi tidak disentuh. Editor tetap memakai berkas beresolusi penuh agar hasil crop tetap tajam. Pin yang sudah ada tidak berubah.
 
@@ -54,6 +55,8 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Sakelar Mode gelap di Preferensi Profil, melengkapi tombol tema di panel cepat.
 - Ubin Notifikasi di panel cepat dengan titik penanda saat ada pengumuman baru.
 - Tandai anggota saat membuat Pin. Baris "Tandai anggota" di bawah Caption menampilkan anggota terpilih sebagai chip dan membuka sheet kaca berisi pencarian serta grid avatar (maksimal 20 anggota). Nama yang disebut di judul atau caption muncul sebagai saran sekali ketuk. Tag tampil di bagian "Anggota terkait" halaman Pin, riwayat profil anggota, dan Kilas Balik. Tag kiriman pengunjung baru tampil setelah Pin disetujui; admin melihatnya di kartu moderasi dan dapat mengubahnya di Edit postingan. Tidak perlu menjalankan ulang `supabase/schema.sql`.
+- Musik Pin. Baris "Musik" di bawah Tandai anggota membuka sheet kaca untuk mencari lagu di pustaka, mendengarkan pratinjau, memilih satu lagu, dan menggeser titik mulainya. Halaman Pin menampilkan kapsul "♪ Judul — Artis" yang diputar lewat pemutar situs tanpa putar otomatis; playlist latar berhenti dan kontrolnya muncul di kapsul atas. Admin dapat mendengar lagu di kartu moderasi serta mengganti atau melepasnya di Edit postingan. Perlu menjalankan ulang `supabase/schema.sql`; sebelum itu baris Musik tidak tampil dan playlist berjalan seperti biasa.
+- Pustaka musik. Lagu yang diunggah admin di menu Musik bisa dipakai ulang oleh Pin mana pun. Sakelar baru "Keluarkan dari playlist situs" menjadikan lagu "Khusus Pin": tetap bisa dipilih untuk Pin tanpa ikut diputar sebagai musik latar. Lagu lama tetap di playlist. Menghapus lagu hanya melepas musik dari Pin yang memakainya.
 
 ### Dihapus
 

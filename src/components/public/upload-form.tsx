@@ -23,11 +23,13 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import { useDraftUploads } from "@/lib/hooks/use-draft-uploads";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-form-dirty";
 import { useMediaDrafts } from "@/lib/hooks/use-media-drafts";
-import type { MemberTagOptions } from "@/lib/members/tag-options";
+import type { PinFormOptions } from "@/lib/media/pin-form-options";
+import type { PinMusic } from "@/lib/music/types";
 import { SHARE_TARGET, takeSharedPayload } from "@/lib/pwa/share-target";
 import { cn } from "@/lib/utils/cn";
 import { DraftPhotoEditor, MediaComposer, useAddMediaFiles } from "./media-composer";
 import { MemberTagPicker } from "./member-tag-picker";
+import { PinMusicPicker } from "./pin-music-picker";
 import styles from "./media-composer.module.css";
 
 const CAPTION_MAX = MEDIA_METADATA_LIMITS.caption;
@@ -37,11 +39,11 @@ type SubmitState = "idle" | "uploading" | "saving" | "sent" | "error";
 /**
  * Buat Pin: pilih hingga 10 foto/video (carousel), edit per item secara
  * lokal, lalu unggah langsung ke Storage sebagai satu pin (pending untuk
- * publik, langsung tampil untuk admin). Anggota bisa ditandai; tag kiriman
- * pengunjung ikut ditinjau admin bersama pinnya.
+ * publik, langsung tampil untuk admin). Anggota bisa ditandai dan musik dari
+ * pustaka bisa dipasang; keduanya ikut ditinjau admin bersama pin pengunjung.
  */
-export function UploadForm({ memberTags }: { memberTags: MemberTagOptions }) {
-  const { members, noun: memberNoun } = memberTags;
+export function UploadForm({ options }: { options: PinFormOptions }) {
+  const { members, memberNoun, musicLibrary } = options;
   const router = useRouter();
   const { toast } = useToast();
   const drafts = useMediaDrafts(UPLOAD_LIMITS.mediaPerPost);
@@ -54,13 +56,15 @@ export function UploadForm({ memberTags }: { memberTags: MemberTagOptions }) {
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
   const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [music, setMusic] = useState<PinMusic | null>(null);
   const captionLength = caption.length;
   const [state, setState] = useState<SubmitState>("idle");
   const [note, setNote] = useState("");
   const uploads = useDraftUploads();
   const busy = state === "uploading" || state === "saving";
   const hasUnsavedDraft =
-    state !== "sent" && (drafts.items.length > 0 || captionLength > 0 || memberIds.length > 0);
+    state !== "sent" &&
+    (drafts.items.length > 0 || captionLength > 0 || memberIds.length > 0 || music !== null);
   useUnsavedChangesGuard(hasUnsavedDraft);
   const getEditButton = useCallback(() => editButtonRef.current, []);
   const addFiles = useAddMediaFiles(drafts, setActiveIndex);
@@ -151,6 +155,7 @@ export function UploadForm({ memberTags }: { memberTags: MemberTagOptions }) {
           uploader_name: form.get("uploader_name")?.toString().trim() || null,
           allow_comments: allowComments,
           member_ids: memberIds,
+          music: music ? { track_id: music.track.id, start_seconds: music.startSeconds } : undefined,
         },
         "Gagal mengunggah",
       );
@@ -251,6 +256,17 @@ export function UploadForm({ memberTags }: { memberTags: MemberTagOptions }) {
                   onChange={setMemberIds}
                   textValues={[title, caption]}
                   noun={memberNoun}
+                  disabled={busy || state === "sent"}
+                />
+              </GroupedField>
+            )}
+            {musicLibrary.length > 0 && (
+              <GroupedField label="Musik (opsional)" htmlFor="pin-music">
+                <PinMusicPicker
+                  id="pin-music"
+                  library={musicLibrary}
+                  value={music}
+                  onChange={setMusic}
                   disabled={busy || state === "sent"}
                 />
               </GroupedField>

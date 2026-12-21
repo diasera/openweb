@@ -1,5 +1,6 @@
 import type { MemberRow } from "@/lib/types/database";
-import { normalizeMentionText, textMentionsMember } from "./name-match";
+import { matchesSearchText } from "@/lib/utils/search-text";
+import { textMentionsMember } from "./name-match";
 
 /** Batas tag per Pin: cukup untuk foto satu kelas, tetap ringan dirender. */
 export const MAX_MEMBER_TAGS = 20;
@@ -49,9 +50,5 @@ export function filterMembersByQuery<Member extends { name: string; position?: s
   members: readonly Member[],
   query: string,
 ): Member[] {
-  const needle = normalizeMentionText(query);
-  if (!needle) return [...members];
-  return members.filter((member) =>
-    normalizeMentionText(`${member.name} ${member.position ?? ""}`).includes(needle),
-  );
+  return members.filter((member) => matchesSearchText([member.name, member.position], query));
 }

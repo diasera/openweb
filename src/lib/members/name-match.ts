@@ -1,3 +1,5 @@
+import { normalizeSearchText } from "@/lib/utils/search-text";
+
 const IGNORED_NAME_PARTS = new Set([
   "muh",
   "muhammad",
@@ -8,21 +10,8 @@ const IGNORED_NAME_PARTS = new Set([
   "anggota",
 ]);
 
-/** Bentuk pencarian yang stabil untuk tanda baca, kapital, dan diakritik. */
-export function normalizeMentionText(value: string) {
-  return value
-    .replace(/&nbsp;|&#160;|&#x0*a0;/gi, " ")
-    .replace(/<[^>]*>/g, " ")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("id-ID")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .replace(/\s+/g, " ");
-}
-
 function memberNameTerms(name: string) {
-  const all = normalizeMentionText(name).split(" ").filter(Boolean);
+  const all = normalizeSearchText(name).split(" ").filter(Boolean);
   let parts = all.filter(
     (part) => part.length >= 3 && !IGNORED_NAME_PARTS.has(part),
   );
@@ -34,7 +23,7 @@ function memberNameTerms(name: string) {
 export function textMentionsMember(name: string, values: unknown[]) {
   const terms = memberNameTerms(name);
   if (terms.length === 0) return false;
-  const haystack = ` ${normalizeMentionText(
+  const haystack = ` ${normalizeSearchText(
     values
       .flatMap((value) => (Array.isArray(value) ? value : [value]))
       .filter((value): value is string => typeof value === "string")

@@ -14,3 +14,9 @@ export type PublicMusicTrack = Pick<
   | "duration_seconds"
   | "sort_order"
 >;
+
+/** Lagu yang dipasang pada Pin beserta titik mulainya. */
+export type PinMusic = {
+  track: PublicMusicTrack;
+  startSeconds: number;
+};

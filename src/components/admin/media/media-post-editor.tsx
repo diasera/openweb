@@ -12,6 +12,7 @@ import {
   useAddMediaFiles,
 } from "@/components/public/media-composer";
 import { MemberTagPicker } from "@/components/public/member-tag-picker";
+import { PinMusicPicker } from "@/components/public/pin-music-picker";
 import { buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
@@ -26,7 +27,8 @@ import { useMediaDrafts } from "@/lib/hooks/use-media-drafts";
 import { useSaveShortcut } from "@/lib/hooks/use-save-shortcut";
 import { MEDIA_METADATA_LIMITS } from "@/lib/media/metadata";
 import type { MediaDetailsInput } from "@/lib/media/metadata-schema";
-import type { MemberTagOptions } from "@/lib/members/tag-options";
+import type { PinFormOptions } from "@/lib/media/pin-form-options";
+import type { PinMusic } from "@/lib/music/types";
 import { cn } from "@/lib/utils/cn";
 import { timeZoneLabel, toZonedInputValue } from "@/lib/utils/time";
 import { CategoryField, FormSection, SelectField, SwitchField, TextAreaField, TextField } from "../form-controls";
@@ -37,6 +39,10 @@ type SaveState = "idle" | "uploading" | "saving";
 
 function sameIds(a: readonly string[], b: readonly string[]) {
   return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+function sameMusic(a: PinMusic | null, b: PinMusic | null) {
+  return a?.track.id === b?.track.id && (a?.startSeconds ?? 0) === (b?.startSeconds ?? 0);
 }
 
 /** Detail form → bentuk JSON yang divalidasi mediaDetailsSchema di server. */
@@ -59,7 +65,7 @@ function detailsFromForm(form: HTMLFormElement, occurredInitial: string): MediaD
 /**
  * "Edit postingan": SATU tempat untuk seluruh isi pin. Kiri: komposer carousel
  * yang sama dengan Buat Pin (pilih item ke-n untuk edit foto, tambah, hapus,
- * urutkan, jadikan sampul). Kanan: teks, anggota yang ditandai, kategori,
+ * urutkan, jadikan sampul). Kanan: teks, anggota yang ditandai, musik, kategori,
  * pengunggah, tanggal momen, komentar, album, dan sorotan. Tombol Simpan
  * muncul di Kapsul Atas hanya selama ada perubahan; satu simpan menulis
  * semuanya, lalu kembali ke daftar Media.
@@ -67,13 +73,13 @@ function detailsFromForm(form: HTMLFormElement, occurredInitial: string): MediaD
 export function MediaPostEditor({
   media,
   albums,
-  memberTags,
+  options,
 }: {
   media: AdminEditableMedia;
   albums: AlbumOption[];
-  memberTags: MemberTagOptions;
+  options: PinFormOptions;
 }) {
-  const { members, noun: memberNoun } = memberTags;
+  const { members, memberNoun, musicLibrary } = options;
   const router = useRouter();
   const { goBack } = useAppMotion();
   const { toast } = useToast();
@@ -88,6 +94,8 @@ export function MediaPostEditor({
   const [savedCompleted, setSavedCompleted] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>(media.member_ids);
   const [savedMemberIds, setSavedMemberIds] = useState<string[]>(media.member_ids);
+  const [music, setMusic] = useState<PinMusic | null>(media.music);
+  const [savedMusic, setSavedMusic] = useState<PinMusic | null>(media.music);
   const [tagText, setTagText] = useState({ title: media.title ?? "", caption: media.caption ?? "" });
   const busy = state !== "idle";
   const addFiles = useAddMediaFiles(drafts, setActiveIndex);
@@ -102,9 +110,10 @@ export function MediaPostEditor({
         (draft, index) => !draft.stored || draft.isEdited || draft.stored.url !== expected[index],
       ));
   const tagsChanged = !sameIds(memberIds, savedMemberIds);
-  const dirty = mediaChanged || detailsDirty || tagsChanged;
-  // Perubahan teks dijaga useFormDirty; perubahan media dan tag dijaga di sini.
-  useUnsavedChangesGuard(mediaChanged || tagsChanged);
+  const musicChanged = !sameMusic(music, savedMusic);
+  const dirty = mediaChanged || detailsDirty || tagsChanged || musicChanged;
+  // Perubahan teks dijaga useFormDirty; perubahan media, tag, dan musik dijaga di sini.
+  useUnsavedChangesGuard(mediaChanged || tagsChanged || musicChanged);
 
   async function openEditor(id: string) {
     const problem = await drafts.prepareEdit(id);
@@ -168,12 +177,16 @@ export function MediaPostEditor({
           details,
           // Hanya dikirim bila berubah: tag yang gagal dimuat tidak ikut terhapus.
           member_ids: tagsChanged ? memberIds : undefined,
+          music: musicChanged
+            ? { track_id: music?.track.id ?? null, start_seconds: music?.startSeconds ?? 0 }
+            : undefined,
         },
         "Postingan gagal disimpan.",
       );
       uploads.forget();
       setSavedCompleted(true);
       setSavedMemberIds(memberIds);
+      setSavedMusic(music);
       setDirty(false);
       toast.dismiss(notice);
       toast.success("Postingan diperbarui");
@@ -309,6 +322,21 @@ export function MediaPostEditor({
                 onChange={setMemberIds}
                 textValues={[tagText.title, tagText.caption]}
                 noun={memberNoun}
+                disabled={busy}
+              />
+            </Field>
+          )}
+          {(musicLibrary.length > 0 || media.music) && (
+            <Field
+              label="Musik"
+              htmlFor="post-music"
+              hint="Diputar dari pustaka Musik saat pengunjung mengetuk kapsul lagu di halaman pin."
+            >
+              <PinMusicPicker
+                id="post-music"
+                library={musicLibrary}
+                value={music}
+                onChange={setMusic}
                 disabled={busy}
               />
             </Field>

@@ -1,5 +1,5 @@
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { publicMusicTracksQuery } from "./query";
+import { readPublicPlaylist } from "./query";
 import type { PublicMusicTrack } from "./types";
 
 /**
@@ -7,9 +7,7 @@ import type { PublicMusicTrack } from "./types";
  * ketika playlist perlu dimuat ulang, bukan pada initial bundle publik.
  */
 export async function fetchPublicMusicTracks(): Promise<PublicMusicTrack[]> {
-  const { data, error } = await publicMusicTracksQuery(
-    createBrowserSupabase(),
-  );
+  const { data, error } = await readPublicPlaylist(createBrowserSupabase());
 
   if (error) {
     throw new Error(

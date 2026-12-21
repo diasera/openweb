@@ -8,6 +8,7 @@ import {
   type MediaSlide,
   type StoredMediaSource,
 } from "@/lib/media/slides";
+import type { PinMusic } from "@/lib/music/types";
 import type { MediaRow, MediaSlideRow, MediaStatus, MemberRow } from "@/lib/types/database";
 import { isUuid } from "@/lib/utils/id";
 import { pageBounds, toPaged, type Paged } from "./paging";
@@ -57,6 +58,43 @@ async function getAdminMemberTags(
 }
 
 /**
+ * Musik per pin untuk moderasi dan Edit postingan, termasuk pin pending dan
+ * lagu yang disembunyikan. Skema lama (kolom belum ada) = tanpa musik.
+ */
+async function getAdminPinMusic(
+  mediaIds: readonly string[],
+): Promise<Map<string, PinMusic>> {
+  const byMedia = new Map<string, PinMusic>();
+  if (mediaIds.length === 0) return byMedia;
+  const sb = createAdminSupabase();
+  const { data: rows, error } = await sb
+    .from("media")
+    .select("id, music_track_id, music_start_seconds")
+    .in("id", [...mediaIds])
+    .not("music_track_id", "is", null);
+  if (error || !rows || rows.length === 0) {
+    if (error && !isSchemaOutdatedError(error)) {
+      console.error("[admin:media-music] gagal membaca musik pin", error.message);
+    }
+    return byMedia;
+  }
+  const { data: tracks, error: trackError } = await sb
+    .from("music_tracks")
+    .select("id, title, artist, audio_url, mime_type, duration_seconds, sort_order")
+    .in("id", [...new Set(rows.flatMap((row) => (row.music_track_id ? [row.music_track_id] : [])))]);
+  if (trackError) {
+    console.error("[admin:media-music] gagal membaca lagu", trackError.message);
+    return byMedia;
+  }
+  const trackById = new Map((tracks ?? []).map((track) => [track.id, track]));
+  for (const row of rows) {
+    const track = row.music_track_id ? trackById.get(row.music_track_id) : undefined;
+    if (track) byMedia.set(row.id, { track, startSeconds: row.music_start_seconds ?? 0 });
+  }
+  return byMedia;
+}
+
+/**
  * Bentuk kartu moderasi untuk klien: IP mentah tidak ikut terserialisasi dan
  * seluruh item carousel (sampul + slide) memakai URL yang bisa dibuka — signed
  * URL inbox privat bila pin belum disetujui — agar moderator melihat semuanya.
@@ -66,6 +104,8 @@ export type AdminMediaItem = Omit<MediaRow, "ip_address"> & {
   has_ip: boolean;
   /** Anggota yang ditandai, agar moderator meninjau tag sebelum menyetujui. */
   tagged_members: AdminTaggedMember[];
+  /** Lagu yang dipasang, agar moderator bisa mendengarnya sebelum menyetujui. */
+  music: PinMusic | null;
 };
 
 /** Slide per pin untuk satu halaman moderasi. Gagal baca = halaman gagal (fail-closed). */
@@ -112,6 +152,8 @@ export type AdminEditableMedia = Pick<
   items: StoredMediaSource[];
   /** ID anggota yang sedang ditandai, untuk pemilih tag di editor. */
   member_ids: string[];
+  /** Musik yang sedang dipasang, untuk pemilih musik di editor. */
+  music: PinMusic | null;
 };
 
 /** Media untuk moderasi profil admin, berhalaman (semua kolom, service role). */
@@ -130,9 +172,10 @@ export async function getAdminMedia(
   const { data, count } = await q;
   const rows = data ?? [];
   const ids = rows.map((row) => row.id);
-  const [slidesByMedia, tagsByMedia] = await Promise.all([
+  const [slidesByMedia, tagsByMedia, musicByMedia] = await Promise.all([
     getAdminSlides(ids),
     getAdminMemberTags(ids),
+    getAdminPinMusic(ids),
   ]);
   const withSlides = rows.map((row) => ({
     row,
@@ -152,6 +195,7 @@ export async function getAdminMedia(
       })),
       has_ip: Boolean(ip_address),
       tagged_members: tagsByMedia.get(row.id) ?? [],
+      music: musicByMedia.get(row.id) ?? null,
     })),
     count,
     page,
@@ -203,9 +247,10 @@ export async function getAdminEditableMedia(
     return null;
   }
   if (!data) return null;
-  const [slideRows, tagsByMedia] = await Promise.all([
+  const [slideRows, tagsByMedia, musicByMedia] = await Promise.all([
     getAdminSlides([id]),
     getAdminMemberTags([id]),
+    getAdminPinMusic([id]),
   ]);
   const slides = composeMediaSlides(data, slideRows.get(id) ?? []);
   const readable = await readableMediaUrls(
@@ -224,6 +269,7 @@ export async function getAdminEditableMedia(
     source: data.source,
     created_at: data.created_at,
     member_ids: (tagsByMedia.get(id) ?? []).map((member) => member.id),
+    music: musicByMedia.get(id) ?? null,
     items: slides.map((slide) => ({
       url: slide.url,
       readUrl: readable.get(slide.url) ?? slide.url,

@@ -20,6 +20,7 @@ import type {
 } from "@/lib/types/database";
 import type { ActionResult } from "@/lib/action-result";
 import { setMediaMemberTags } from "@/lib/members/mentions";
+import { setMediaMusic, type PinMusicSelection } from "./music";
 
 /**
  * Invarian moderasi: byte media berada di bucket publik `media` HANYA saat
@@ -105,6 +106,8 @@ export async function saveMediaRecord(params: {
   allowComments: boolean;
   /** Anggota yang ditandai; kiriman pengunjung terbaca publik setelah disetujui. */
   memberIds: readonly string[];
+  /** Musik dari pustaka; null = tanpa musik (kolom tidak disentuh). */
+  music: PinMusicSelection | null;
   status: MediaStatus;
   source: MediaSource;
   ip: string | null;
@@ -187,7 +190,10 @@ export async function saveMediaRecord(params: {
       return { error: inserted.error };
     }
   }
-  await setMediaMemberTags(saved.data.id, params.memberIds);
+  await Promise.all([
+    setMediaMemberTags(saved.data.id, params.memberIds),
+    params.music ? setMediaMusic(saved.data.id, params.music) : null,
+  ]);
   return {};
 }
 
@@ -336,6 +342,8 @@ export async function updateMediaPost(params: {
   details: MediaDetails;
   /** `null` = tag anggota tidak berubah. */
   memberIds: readonly string[] | null;
+  /** `null` = musik tidak berubah; `trackId: null` = lepas musik. */
+  music: PinMusicSelection | null;
 }): Promise<ActionResult & { status?: number }> {
   const plan = params.items ?? [];
   const uploads = plan.flatMap((item) => ("upload" in item ? [item.upload] : []));
@@ -435,7 +443,10 @@ export async function updateMediaPost(params: {
       currentUrls.filter((url) => !keptSet.has(url)).map(removeMediaObjectIfUnused),
     );
   }
-  if (params.memberIds) await setMediaMemberTags(params.id, params.memberIds);
+  await Promise.all([
+    params.memberIds ? setMediaMemberTags(params.id, params.memberIds) : null,
+    params.music ? setMediaMusic(params.id, params.music) : null,
+  ]);
   return {};
 }
 

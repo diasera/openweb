@@ -504,5 +504,36 @@ await db.query(
 await db.exec(schema);
 assert.equal(await pinUpdatedAt(), "2025-03-02T00:00:00.000Z", "updated_at lama diisi dari reviewed_at");
 
+// Musik Pin: lagu pustaka bisa di luar playlist, titik mulai dibatasi, dan
+// menghapus lagu hanya melepas musik pin. Batas harus sama dengan konstanta app.
+const pinMusicSource = await readFile("src/lib/music/pin-music.ts", "utf8");
+const pinMusicMax = Number(/PIN_MUSIC_MAX_START_SECONDS = (\d+)/.exec(pinMusicSource)?.[1]);
+assert.ok(
+  schema.includes(`check (music_start_seconds between 0 and ${pinMusicMax})`),
+  "batas titik mulai musik Pin di schema.sql sama dengan PIN_MUSIC_MAX_START_SECONDS",
+);
+const [pinTrack] = await rows(
+  "insert into public.music_tracks (title, audio_url, storage_path, in_playlist) values ('Lagu Pin', 'https://x/music/pin.mp3', 'pin.mp3', false) returning id",
+);
+await db.query(
+  "update public.media set music_track_id = $2, music_start_seconds = 45 where id = $1",
+  [lastmodPin.id, pinTrack.id],
+);
+const [anonPinMusic] = await asRole(
+  "anon",
+  "select music_track_id, music_start_seconds from public.media where id = $1",
+  [lastmodPin.id],
+);
+assert.deepEqual(anonPinMusic, { music_track_id: pinTrack.id, music_start_seconds: 45 });
+const anonPinTrack = await asRole("anon", "select title, in_playlist from public.music_tracks where id = $1", [pinTrack.id]);
+assert.deepEqual(anonPinTrack, [{ title: "Lagu Pin", in_playlist: false }], "lagu Pin aktif terbaca anon");
+await assert.rejects(
+  db.query("update public.media set music_start_seconds = $2 where id = $1", [lastmodPin.id, pinMusicMax + 1]),
+  /media_music_start_range/,
+);
+await db.query("delete from public.music_tracks where id = $1", [pinTrack.id]);
+const [releasedPin] = await rows("select music_track_id from public.media where id = $1", [lastmodPin.id]);
+assert.equal(releasedPin.music_track_id, null, "menghapus lagu melepas musik pin tanpa menghapus pin");
+
 await db.close();
 console.log("schema.sql idempoten dan lolos uji fungsi/RLS.");

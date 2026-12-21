@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Pencil, Star, StarOff, UserRound, X } from "lucide-react";
+import { PinMusicButton } from "@/components/public/music/pin-music-button";
 import { MediaCarousel } from "@/components/ui/media-carousel";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { cardClass } from "@/components/ui/card";
@@ -104,6 +105,14 @@ export function MediaModerationCard({
                 {media.tagged_members.map((member) => member.name).join(", ")}
               </span>
             </p>
+          )}
+          {media.music && (
+            <PinMusicButton
+              track={media.music.track}
+              startSeconds={media.music.startSeconds}
+              compact
+              className="mt-1.5"
+            />
           )}
         </div>
 

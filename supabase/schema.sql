@@ -847,6 +847,11 @@ create trigger trg_music_tracks_updated before update on public.music_tracks
   for each row execute function public.set_updated_at();
 create index if not exists music_tracks_active_sort_idx
   on public.music_tracks (is_active, sort_order, created_at);
+-- Pustaka musik dipakai bersama playlist situs dan musik Pin. Lagu yang
+-- `in_playlist = false` tetap bisa dipakai Pin tanpa ikut diputar sebagai
+-- musik latar. Lagu lama tetap di playlist (bawaan true).
+alter table public.music_tracks
+  add column if not exists in_playlist boolean not null default true;
 
 -- Geser urutan lagu secara atomik dalam satu transaksi (bebas race condition).
 create or replace function public.reorder_music_track(
@@ -979,6 +984,19 @@ alter table public.media
 create index if not exists media_album_idx
   on public.media (album_id, created_at desc) where album_id is not null;
 
+-- Musik Pin: satu lagu dari pustaka + titik mulai (detik). Batas 3600 sama
+-- dengan PIN_MUSIC_MAX_START_SECONDS (src/lib/music/pin-music.ts). Menghapus
+-- lagu dari pustaka hanya melepas musiknya, bukan menghapus pin.
+alter table public.media
+  add column if not exists music_track_id uuid references public.music_tracks(id) on delete set null;
+alter table public.media
+  add column if not exists music_start_seconds integer not null default 0;
+alter table public.media drop constraint if exists media_music_start_range;
+alter table public.media add constraint media_music_start_range
+  check (music_start_seconds between 0 and 3600);
+create index if not exists media_music_track_idx
+  on public.media (music_track_id) where music_track_id is not null;
+
 -- Tanggal pembaruan isi pin untuk <lastmod> sitemap. Pin lama diisi dari
 -- tanggal moderasi/unggah, bukan waktu migrasi, agar tidak semuanya tampak
 -- baru berubah. Menyematkan pin (is_pinned) bukan perubahan isi halaman.
@@ -993,10 +1011,12 @@ create trigger trg_media_updated before update on public.media
   for each row
   when (
     (old.title, old.caption, old.category, old.uploader_name, old.url, old.type,
-      old.width, old.height, old.album_id, old.status, old.allow_comments, old.created_at)
+      old.width, old.height, old.album_id, old.status, old.allow_comments, old.created_at,
+      old.music_track_id, old.music_start_seconds)
     is distinct from
     (new.title, new.caption, new.category, new.uploader_name, new.url, new.type,
-      new.width, new.height, new.album_id, new.status, new.allow_comments, new.created_at)
+      new.width, new.height, new.album_id, new.status, new.allow_comments, new.created_at,
+      new.music_track_id, new.music_start_seconds)
   )
   execute function public.set_updated_at();
 
@@ -1930,7 +1950,7 @@ grant select on public.site_settings, public.members, public.member_mentions
 grant select (
   id, type, title, category, url, mime_type, caption, uploader_name,
   status, is_pinned, allow_comments, source, width, height, created_at, album_id,
-  updated_at
+  updated_at, music_track_id, music_start_seconds
 ) on public.media to anon, authenticated;
 grant select (
   id, media_id, position, type, url, mime_type, width, height,
@@ -1949,7 +1969,7 @@ grant select (
 ) on public.notifications to anon, authenticated;
 grant select (
   id, title, artist, audio_url, mime_type, duration_seconds, sort_order, is_active,
-  created_at, updated_at
+  in_playlist, created_at, updated_at
 ) on public.music_tracks to anon, authenticated;
 grant select (
   id, title, description, location, url, starts_at, ends_at, is_published,

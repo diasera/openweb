@@ -149,6 +149,10 @@ export type MediaRow = {
   created_at: string;
   /** Perubahan isi terakhir (lastmod sitemap); belum ada sebelum schema.sql terbaru. */
   updated_at?: string;
+  /** Lagu Pin dari pustaka musik; belum ada sebelum schema.sql terbaru. */
+  music_track_id?: string | null;
+  /** Titik mulai lagu Pin (detik). */
+  music_start_seconds?: number;
 }
 
 /**
@@ -275,6 +279,8 @@ export type MusicTrackRow = {
   duration_seconds: number | null;
   sort_order: number;
   is_active: boolean;
+  /** Ikut playlist latar situs; false = hanya dipakai Pin. Belum ada sebelum schema.sql terbaru. */
+  in_playlist?: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;

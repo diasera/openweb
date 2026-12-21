@@ -26,6 +26,7 @@ import {
   readMusicTrackId,
 } from "@/lib/music/persistence";
 import type { AudioReactorController } from "@/lib/audio/audio-reactor";
+import { mergeGuestTracks } from "@/lib/music/pin-music";
 import type { PublicMusicTrack } from "@/lib/music/types";
 
 type LibraryStatus = "idle" | "loading" | "ready" | "empty" | "error";
@@ -33,7 +34,10 @@ export type MusicRepeatMode = "off" | "all" | "one";
 
 interface MusicContextValue {
   siteName: string;
+  /** Antrean pemutar: playlist situs + lagu Pin yang sedang/pernah diputar. */
   tracks: PublicMusicTrack[];
+  /** Playlist latar situs saja (tanpa lagu tamu dari Pin). */
+  playlist: PublicMusicTrack[];
   currentTrack: PublicMusicTrack | null;
   currentIndex: number;
   enabled: boolean;
@@ -54,6 +58,8 @@ interface MusicContextValue {
   cycleRepeat: () => void;
   playTrackAt: (index: number) => Promise<void>;
   playTrackById: (trackId: string) => Promise<void>;
+  /** Putar lagu mana pun dari pustaka (mis. musik Pin) mulai detik tertentu. */
+  playTrack: (track: PublicMusicTrack, startSeconds?: number) => Promise<void>;
   togglePlayback: () => Promise<void>;
   next: () => Promise<void>;
   previous: () => Promise<void>;
@@ -112,6 +118,8 @@ export function MusicProvider({
   const resumeTime = useRef(0);
   const persistedSecond = useRef(-1);
   const failedTrackIds = useRef(new Set<string>());
+  const guestTracksRef = useRef<PublicMusicTrack[]>([]);
+  const [guestIds, setGuestIds] = useState<ReadonlySet<string>>(() => new Set());
   const [tracks, setTracks] = useState<PublicMusicTrack[]>(initialTracks);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -129,6 +137,10 @@ export function MusicProvider({
   const [error, setError] = useState<string | null>(null);
 
   const currentTrack = tracks[currentIndex] ?? null;
+  const playlist = useMemo(
+    () => (guestIds.size === 0 ? tracks : tracks.filter((track) => !guestIds.has(track.id))),
+    [guestIds, tracks],
+  );
   const expanded = expandedPath === pathname;
   const queueOpen = expanded && queueExpandedPath === pathname;
 
@@ -180,8 +192,10 @@ export function MusicProvider({
       const { fetchPublicMusicTracks } = await import(
         "@/lib/music/browser-library"
       );
-      const nextTracks = compatibleAudioTracks(
-        await fetchPublicMusicTracks(),
+      // Lagu Pin yang sedang antre tetap ikut walau playlist dimuat ulang.
+      const nextTracks = mergeGuestTracks(
+        compatibleAudioTracks(await fetchPublicMusicTracks()),
+        guestTracksRef.current,
       );
       setTracks(nextTracks);
       setStatus(nextTracks.length > 0 ? "ready" : "empty");
@@ -220,7 +234,12 @@ export function MusicProvider({
   }, []);
 
   const selectTrack = useCallback(
-    async (index: number, playAfter: boolean, sourceTracks?: PublicMusicTrack[]) => {
+    async (
+      index: number,
+      playAfter: boolean,
+      sourceTracks?: PublicMusicTrack[],
+      startAt?: number,
+    ) => {
       const available = sourceTracks ?? tracks;
       if (available.length === 0) throw new Error("Playlist masih kosong.");
       const nextIndex = clampIndex(index, available.length);
@@ -228,16 +247,19 @@ export function MusicProvider({
       const audio = audioRef.current;
       if (!track || !audio) return;
       const firstSource = !audio.getAttribute("src");
-      if (firstSource) {
-        resumeTime.current = readMusicTime();
+      if (startAt !== undefined) {
+        resumeTime.current = startAt;
+      } else if (firstSource) {
+        // Posisi tersimpan hanya milik lagu yang tersimpan (bisa lagu Pin).
+        resumeTime.current = readMusicTrackId() === track.id ? readMusicTime() : 0;
       } else {
         resumeTime.current = 0;
       }
       setCurrentIndex(nextIndex);
-      setCurrentTime(0);
+      setCurrentTime(startAt ?? 0);
       setDuration(track.duration_seconds ?? 0);
       persistMusicTrackId(track.id);
-      persistMusicTime(0);
+      persistMusicTime(startAt ?? 0);
       if (audio.src !== track.audio_url) {
         const { isCorsSafeAudioUrl } = await import("@/lib/audio/audio-reactor");
         if (isCorsSafeAudioUrl(track.audio_url, window.location.origin)) {
@@ -247,6 +269,10 @@ export function MusicProvider({
         }
         audio.src = track.audio_url;
         audio.load();
+      } else if (startAt !== undefined) {
+        // Lagu yang sama sudah termuat: langsung lompat ke titik mulai.
+        audio.currentTime = startAt;
+        resumeTime.current = 0;
       }
       if (playAfter) await playAudio(audio);
     },
@@ -417,6 +443,28 @@ export function MusicProvider({
     [currentTrack?.id, enabled, loadTracks, selectTrack, togglePlayback, tracks],
   );
 
+  const playTrack = useCallback(
+    async (track: PublicMusicTrack, startSeconds = 0) => {
+      if (compatibleAudioTracks([track]).length === 0) {
+        throw new Error("Format lagu ini belum didukung peramban ini.");
+      }
+      let available = tracks;
+      if (!available.some((item) => item.id === track.id)) {
+        guestTracksRef.current = mergeGuestTracks(guestTracksRef.current, [track]);
+        setGuestIds(new Set(guestTracksRef.current.map((guest) => guest.id)));
+        available = [...available, track];
+        setTracks(available);
+        setStatus("ready");
+      }
+      const index = available.findIndex((item) => item.id === track.id);
+      setEnabledState(true);
+      persistMusicEnabled(true);
+      setExpandedPath(pathnameRef.current);
+      await selectTrack(index, true, available, startSeconds);
+    },
+    [selectTrack, tracks],
+  );
+
   const toggleMute = useCallback(() => {
     setMuted((prev) => {
       const nextMuted = !prev;
@@ -565,6 +613,7 @@ export function MusicProvider({
     () => ({
       siteName,
       tracks,
+      playlist,
       currentTrack,
       currentIndex,
       enabled,
@@ -585,6 +634,7 @@ export function MusicProvider({
       cycleRepeat,
       playTrackAt,
       playTrackById,
+      playTrack,
       togglePlayback,
       next,
       previous,
@@ -593,6 +643,7 @@ export function MusicProvider({
     [
       siteName,
       tracks,
+      playlist,
       currentTrack,
       currentIndex,
       enabled,
@@ -613,6 +664,7 @@ export function MusicProvider({
       cycleRepeat,
       playTrackAt,
       playTrackById,
+      playTrack,
       togglePlayback,
       next,
       previous,

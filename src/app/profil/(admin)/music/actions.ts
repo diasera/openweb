@@ -138,25 +138,34 @@ export async function updateMusicTrack(formData: FormData): Promise<ActionResult
   return {};
 }
 
-export async function toggleMusicTrack(id: string): Promise<ActionResult> {
+const TOGGLE_FIELDS = ["is_active", "in_playlist"] as const;
+type MusicToggleField = (typeof TOGGLE_FIELDS)[number];
+
+/**
+ * Sakelar lagu: `is_active` = terlihat pengunjung (playlist dan Pin),
+ * `in_playlist` = ikut playlist latar situs atau hanya dipakai Pin.
+ */
+export async function toggleMusicTrack(
+  id: string,
+  field: MusicToggleField = "is_active",
+): Promise<ActionResult> {
   await requireFeature("music");
-  if (!isValidId(id)) return INVALID_INPUT;
+  if (!isValidId(id) || !TOGGLE_FIELDS.includes(field)) return INVALID_INPUT;
   const sb = createAdminSupabase();
   const current = await checkedMutation(
     "music.load-toggle",
     "Gagal membaca lagu.",
-    sb.from("music_tracks").select("id, is_active").eq("id", id).maybeSingle(),
+    sb.from("music_tracks").select("*").eq("id", id).maybeSingle(),
   );
   if (!current.ok) return { error: current.error };
+  const patch =
+    field === "in_playlist"
+      ? { in_playlist: current.data.in_playlist === false }
+      : { is_active: !current.data.is_active };
   const saved = await checkedMutation(
     "music.toggle",
     "Gagal mengubah status lagu.",
-    sb
-      .from("music_tracks")
-      .update({ is_active: !current.data.is_active })
-      .eq("id", id)
-      .select("id")
-      .maybeSingle(),
+    sb.from("music_tracks").update(patch).eq("id", id).select("id").maybeSingle(),
   );
   if (!saved.ok) return { error: saved.error };
   refreshMusic();
