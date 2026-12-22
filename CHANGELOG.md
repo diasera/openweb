@@ -16,6 +16,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Galeri, album, sorotan, koleksi tersimpan, dan pin terkait berbagi pemilihan ukuran gambar sesuai lebar kolom. Pratinjau video tanpa poster menunda pemuatan di peramban yang mendukungnya.
 - Filter bentuk dan tampilan galeri sejajar jika ruang cukup. Penanda jumlah slide dan video memakai latar lebih gelap agar terbaca di atas foto terang.
 - Memperbarui `next` dan `eslint-config-next` ke 16.5.1 serta `motion` ke 15.0.2.
+- Memperbarui `domutils` ke 4.1.2 dan `dom-serializer` ke 3.2.0, paket pendukung pembersih HTML artikel, untuk menutup celah beban CPU pada HTML yang bersarang sangat dalam. Situs tidak memakai fungsi yang terdampak.
 - Beranda layar sentuh memakai latar CSS statis dan memusatkan efek kaca pada navigasi. Dekorasi 3D desktop menunggu keberhasilan gambar latar.
 - Batas unggah foto, video, dan audio kini 50 MB, sama dengan batas ukuran file penyimpanan paket gratis. File yang lebih besar ditolak sebelum diunggah dengan pesan yang jelas. Untuk batas lebih besar, naikkan `UPLOAD_LIMITS` di `src/lib/constants.ts` bersama `file_size_limit` bucket di `supabase/schema.sql`, `SHARE_MAX_FILE_BYTES` di `public/sw.js`, dan batas global penyimpanan.
 - Isian Unggah sebagai kini juga berlaku untuk admin. Admin yang mengosongkannya tercatat dengan namanya sendiri.
