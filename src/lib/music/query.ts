@@ -1,7 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isSchemaOutdatedError } from "@/lib/database/errors";
 import type { Database } from "@/lib/types/database";
-import { PUBLIC_MUSIC_TRACK_LIMIT, type PublicMusicTrack } from "./types";
+import {
+  PUBLIC_MUSIC_TRACK_LIMIT,
+  type MusicLibraryTrack,
+  type PublicMusicTrack,
+} from "./types";
 
 const PUBLIC_MUSIC_TRACK_COLUMNS =
   "id, title, artist, audio_url, mime_type, duration_seconds, sort_order" as const;
@@ -36,29 +40,57 @@ export async function readPublicPlaylist(
   return playlist;
 }
 
-/**
- * Pustaka musik untuk pemilih lagu Pin: semua lagu aktif, termasuk yang tidak
- * masuk playlist. Kosong sebelum schema.sql terbaru, sehingga pemilih tidak
- * tampil selagi kolom musik di `media` belum ada.
- */
-export async function readPublicMusicLibrary(
+export type MusicLibrary = {
+  tracks: MusicLibraryTrack[];
+  /** Skema siap menerima lagu baru yang diunggah saat membuat Pin. */
+  acceptsUploads: boolean;
+};
+
+const EMPTY_LIBRARY: MusicLibrary = { tracks: [], acceptsUploads: false };
+
+function libraryTracks<Columns extends string>(
   client: SupabaseClient<Database>,
-): Promise<PublicMusicTrack[]> {
-  const { data, error } = await client
+  columns: Columns,
+) {
+  return client
     .from("music_tracks")
-    .select(`${PUBLIC_MUSIC_TRACK_COLUMNS}, in_playlist`)
+    .select(columns)
     .eq("is_active", true)
     .order("title", { ascending: true })
     .limit(PUBLIC_MUSIC_TRACK_LIMIT);
-  if (error) return [];
+}
+
+/**
+ * Pustaka musik untuk pemilih lagu Pin: semua lagu aktif, termasuk yang tidak
+ * masuk playlist. Bertahap mengikuti schema.sql yang sudah dijalankan: tanpa
+ * `content_hash` pustaka tetap bisa dipilih tetapi belum menerima lagu baru,
+ * dan tanpa `in_playlist` pemilih tidak tampil sama sekali.
+ */
+export async function readPublicMusicLibrary(
+  client: SupabaseClient<Database>,
+): Promise<MusicLibrary> {
+  const latest = await libraryTracks(client, `${PUBLIC_MUSIC_TRACK_COLUMNS}, content_hash`);
+  if (!latest.error) {
+    return {
+      tracks: latest.data.map((track) => ({ ...track, content_hash: track.content_hash ?? null })),
+      acceptsUploads: true,
+    };
+  }
+  if (!isSchemaOutdatedError(latest.error)) return EMPTY_LIBRARY;
   // `in_playlist` hanya penanda kesiapan skema; tidak ikut dikirim ke peramban.
-  return (data ?? []).map((track) => ({
-    id: track.id,
-    title: track.title,
-    artist: track.artist,
-    audio_url: track.audio_url,
-    mime_type: track.mime_type,
-    duration_seconds: track.duration_seconds,
-    sort_order: track.sort_order,
-  }));
+  const older = await libraryTracks(client, `${PUBLIC_MUSIC_TRACK_COLUMNS}, in_playlist`);
+  if (older.error) return EMPTY_LIBRARY;
+  return {
+    tracks: older.data.map((track) => ({
+      id: track.id,
+      title: track.title,
+      artist: track.artist,
+      audio_url: track.audio_url,
+      mime_type: track.mime_type,
+      duration_seconds: track.duration_seconds,
+      sort_order: track.sort_order,
+      content_hash: null,
+    })),
+    acceptsUploads: false,
+  };
 }

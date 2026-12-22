@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
-  AudioLines,
   Eye,
   EyeOff,
   ListMusic,
@@ -19,40 +18,26 @@ import {
   moveMusicTrack,
   toggleMusicTrack,
 } from "@/app/profil/(admin)/music/actions";
+import { AudioFileField } from "@/components/ui/audio-file-field";
 import { Button } from "@/components/ui/button";
 import { cardClass } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconPlate } from "@/components/ui/icon-plate";
-import { fieldClass } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { getActionError } from "@/lib/action-result";
-import { AUDIO_UPLOAD_ACCEPT, AUDIO_UPLOAD_HELP } from "@/lib/constants";
-import { prepareAudioFile, probePlayableMedia } from "@/lib/media-formats";
+import { AUDIO_UPLOAD_HELP } from "@/lib/constants";
+import { MUSIC_TEXT_MAX, musicTitleFromFileName } from "@/lib/music/pin-music";
+import { type PreparedMusicFile, prepareMusicFile } from "@/lib/music/prepare-upload";
 import { uploadFile } from "@/lib/uploads/client";
 import type { MusicTrackRow } from "@/lib/types/database";
 import { formatClock } from "@/lib/utils/time";
-import { cn } from "@/lib/utils/cn";
 import { AdminList, AdminRow, StatusBadge } from "../admin-list";
 import { DeleteAction, IconAction } from "../admin-actions";
 import { TextField } from "../form-controls";
 import { TrackDialog } from "./track-dialog";
 
-/** Judul awal dari nama berkas: "01 - lagu_kita.mp3" -> "01 - lagu kita". */
-function titleFromFile(file: File) {
-  return file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim().slice(0, 120);
-}
-
 /** Lagu yang sedang dikirim; `ticket` terisi setelah terunggah, jadi menyimpan ulang tidak mengunggah ulang. */
-interface PendingSong {
-  file: File;
-  durationSeconds: number | null;
+interface PendingSong extends PreparedMusicFile {
   ticket?: string;
-}
-
-async function prepareSong(source: File): Promise<PendingSong> {
-  const { file } = await prepareAudioFile(source);
-  const { duration } = await probePlayableMedia(file, "audio");
-  return { file, durationSeconds: duration === null ? null : Math.round(duration) };
 }
 
 /**
@@ -90,7 +75,8 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
     setUploading(true);
     setProgress(pendingUploadRef.current?.ticket ? 100 : 0);
     try {
-      const pending = pendingUploadRef.current ?? (await prepareSong(file));
+      const pending: PendingSong =
+        pendingUploadRef.current ?? (await prepareMusicFile("music", file));
       pendingUploadRef.current = pending;
       pending.ticket ??= (
         await uploadFile("music", pending.file, ({ percentage }) => setProgress(percentage))
@@ -102,12 +88,13 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
           title,
           artist: form.get("artist")?.toString().trim() ?? "",
           durationSeconds: pending.durationSeconds,
+          contentHash: pending.contentHash,
           sortOrder: nextSortOrder,
         }),
       );
       if (error) {
         // Jika tiket ditolak permanen, bersihkan cache agar percobaan berikutnya menandatangani ulang.
-        if (/tidak valid|kedaluwarsa|sudah digunakan|format/i.test(error)) {
+        if (/tidak valid|kedaluwarsa|sudah digunakan|sudah ada|format/i.test(error)) {
           pendingUploadRef.current = null;
         }
         throw new Error(error);
@@ -132,43 +119,35 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
         </h2>
         <p className="text-muted mt-0.5 text-sm">{AUDIO_UPLOAD_HELP}</p>
         <form ref={formRef} onSubmit={onSubmit} className="mt-4 space-y-4">
-          <label
-            className={fieldClass(
-              "within",
-              cn(
-                "flex cursor-pointer items-center gap-3 rounded-2xl border-dashed p-3",
-                uploading && "pointer-events-none opacity-60",
-              ),
-            )}
-          >
-            <IconPlate icon={AudioLines} size="md" className="bg-tone-red text-white" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">
-                {fileName ?? "Pilih file audio"}
-              </span>
-              <span className="text-muted block text-caption1">
-                Diunggah langsung ke penyimpanan, tanpa melewati server.
-              </span>
-            </span>
-            <input
-              name="audio"
-              type="file"
-              accept={AUDIO_UPLOAD_ACCEPT}
-              disabled={uploading}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                pendingUploadRef.current = null;
-                setFileName(file?.name ?? null);
-                if (file && titleRef.current && !titleRef.current.value.trim()) {
-                  titleRef.current.value = titleFromFile(file);
-                }
-              }}
-            />
-          </label>
+          <AudioFileField
+            name="audio"
+            title={fileName ?? "Pilih file audio"}
+            hint="Diunggah langsung ke penyimpanan, tanpa melewati server."
+            disabled={uploading}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              pendingUploadRef.current = null;
+              setFileName(file?.name ?? null);
+              if (file && titleRef.current && !titleRef.current.value.trim()) {
+                titleRef.current.value = musicTitleFromFileName(file.name);
+              }
+            }}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField ref={titleRef} label="Judul lagu" id="music-title" name="title" maxLength={120} required />
-            <TextField label="Artis / pencipta" id="music-artist" name="artist" maxLength={120} />
+            <TextField
+              ref={titleRef}
+              label="Judul lagu"
+              id="music-title"
+              name="title"
+              maxLength={MUSIC_TEXT_MAX}
+              required
+            />
+            <TextField
+              label="Artis / pencipta"
+              id="music-artist"
+              name="artist"
+              maxLength={MUSIC_TEXT_MAX}
+            />
           </div>
           {uploading && (
             <div
@@ -199,7 +178,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
         </h2>
         <p className="text-muted mt-0.5 mb-3 text-sm">
           Semua lagu bisa dipilih untuk Pin. Lagu bertanda “Khusus Pin” tidak ikut playlist latar
-          situs.
+          situs. Lagu kiriman pengunjung muncul di sini setelah pinnya disetujui di Media.
         </p>
         {tracks.length === 0 ? (
           <EmptyState

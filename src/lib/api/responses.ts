@@ -24,12 +24,15 @@ export function invalidJsonResponse(result: {
   );
 }
 
-export function rateLimitResponse(result: RateLimitResult) {
+export function rateLimitResponse(
+  result: RateLimitResult,
+  message = "Terlalu banyak permintaan. Coba lagi sebentar.",
+) {
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 503 });
   }
   return NextResponse.json(
-    { error: "Terlalu banyak permintaan. Coba lagi sebentar." },
+    { error: message },
     {
       status: 429,
       headers: { "Retry-After": String(result.retryAfterSeconds) },

@@ -42,6 +42,8 @@ export const RATE_LIMITS = {
     limit: UPLOAD_LIMITS.mediaPerPost * 3,
     windowSeconds: 60 * 60,
   },
+  // Per pengunjung, di atas kuota uploadSign per jaringan.
+  pinMusicSign: { scope: "public:pin-music-sign", limit: 5, windowSeconds: 60 * 60 },
   uploadFinalize: {
     scope: "public:upload-finalize",
     limit: 20,

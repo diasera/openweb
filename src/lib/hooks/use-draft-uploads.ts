@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { uploadFile } from "@/lib/uploads/client";
-import type { SignedUpload } from "@/lib/uploads/types";
+import type { DirectUploadKind, SignedUpload } from "@/lib/uploads/types";
 import { mapWithConcurrency } from "@/lib/utils/concurrency";
 
 /** Unggahan paralel per pin: cepat tanpa membuat koneksi seluler tersendat. */
@@ -10,10 +10,12 @@ export interface DraftUploadItem {
   /** Id draft: kunci progres per thumbnail. */
   id: string;
   file: File;
+  /** Bawaan "media"; lagu yang ikut dikirim memakai "pin-music". */
+  kind?: DirectUploadKind;
 }
 
 /**
- * Unggah langsung beberapa file media ke Storage (Buat Pin & Edit postingan):
+ * Unggah langsung beberapa file pin ke Storage (Buat Pin & Edit postingan):
  * progres per item + total, dan file yang sudah terkirim diingat (tiket
  * berlaku 2 jam) sehingga kirim ulang hanya mengunggah sisanya, dan berkas
  * besar yang terputus dilanjutkan, sebelum finalisasi diulang. Panggil
@@ -42,7 +44,7 @@ export function useDraftUploads() {
         report(item.id, item.file.size, 100);
         return cached;
       }
-      const upload = await uploadFile("media", item.file, ({ sent: bytes, percentage }) =>
+      const upload = await uploadFile(item.kind ?? "media", item.file, ({ sent: bytes, percentage }) =>
         report(item.id, bytes, percentage),
       );
       uploadedRef.current.set(item.file, upload);

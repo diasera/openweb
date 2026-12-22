@@ -281,6 +281,10 @@ export type MusicTrackRow = {
   is_active: boolean;
   /** Ikut playlist latar situs; false = hanya dipakai Pin. Belum ada sebelum schema.sql terbaru. */
   in_playlist?: boolean;
+  /** Pin pemilik lagu kiriman yang belum disetujui; null = lagu pustaka. */
+  pending_media_id?: string | null;
+  /** SHA-256 berkas untuk mencegah unggahan ganda. */
+  content_hash?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

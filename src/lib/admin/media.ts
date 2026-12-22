@@ -1,5 +1,7 @@
 import "server-only";
+import { STORAGE_BUCKETS } from "@/lib/constants";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { getSignedReadUrls } from "@/lib/supabase/storage";
 import { readableMediaUrls } from "@/lib/media/upload";
 import { isSchemaOutdatedError } from "@/lib/database/errors";
 import {
@@ -57,14 +59,18 @@ async function getAdminMemberTags(
   return byMedia;
 }
 
+/** `awaitingReview` = lagu kiriman baru yang masuk pustaka bila pinnya disetujui. */
+export type AdminPinMusic = PinMusic & { awaitingReview: boolean };
+
 /**
- * Musik per pin untuk moderasi dan Edit postingan, termasuk pin pending dan
- * lagu yang disembunyikan. Skema lama (kolom belum ada) = tanpa musik.
+ * Musik per pin untuk moderasi dan Edit postingan, termasuk pin pending, lagu
+ * yang disembunyikan, dan lagu kiriman (lewat signed URL inbox privat). Skema
+ * lama (kolom belum ada) = tanpa musik.
  */
 async function getAdminPinMusic(
   mediaIds: readonly string[],
-): Promise<Map<string, PinMusic>> {
-  const byMedia = new Map<string, PinMusic>();
+): Promise<Map<string, AdminPinMusic>> {
+  const byMedia = new Map<string, AdminPinMusic>();
   if (mediaIds.length === 0) return byMedia;
   const sb = createAdminSupabase();
   const { data: rows, error } = await sb
@@ -80,16 +86,33 @@ async function getAdminPinMusic(
   }
   const { data: tracks, error: trackError } = await sb
     .from("music_tracks")
-    .select("id, title, artist, audio_url, mime_type, duration_seconds, sort_order")
+    .select("*")
     .in("id", [...new Set(rows.flatMap((row) => (row.music_track_id ? [row.music_track_id] : [])))]);
   if (trackError) {
     console.error("[admin:media-music] gagal membaca lagu", trackError.message);
     return byMedia;
   }
   const trackById = new Map((tracks ?? []).map((track) => [track.id, track]));
+  const signed = await getSignedReadUrls(
+    STORAGE_BUCKETS.musicInbox,
+    (tracks ?? []).flatMap((track) => (track.pending_media_id ? [track.storage_path] : [])),
+  );
   for (const row of rows) {
     const track = row.music_track_id ? trackById.get(row.music_track_id) : undefined;
-    if (track) byMedia.set(row.id, { track, startSeconds: row.music_start_seconds ?? 0 });
+    if (!track) continue;
+    byMedia.set(row.id, {
+      track: {
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        audio_url: signed.get(track.storage_path) ?? track.audio_url,
+        mime_type: track.mime_type,
+        duration_seconds: track.duration_seconds,
+        sort_order: track.sort_order,
+      },
+      startSeconds: row.music_start_seconds ?? 0,
+      awaitingReview: Boolean(track.pending_media_id),
+    });
   }
   return byMedia;
 }
@@ -105,7 +128,7 @@ export type AdminMediaItem = Omit<MediaRow, "ip_address"> & {
   /** Anggota yang ditandai, agar moderator meninjau tag sebelum menyetujui. */
   tagged_members: AdminTaggedMember[];
   /** Lagu yang dipasang, agar moderator bisa mendengarnya sebelum menyetujui. */
-  music: PinMusic | null;
+  music: AdminPinMusic | null;
 };
 
 /** Slide per pin untuk satu halaman moderasi. Gagal baca = halaman gagal (fail-closed). */
@@ -153,7 +176,7 @@ export type AdminEditableMedia = Pick<
   /** ID anggota yang sedang ditandai, untuk pemilih tag di editor. */
   member_ids: string[];
   /** Musik yang sedang dipasang, untuk pemilih musik di editor. */
-  music: PinMusic | null;
+  music: AdminPinMusic | null;
 };
 
 /** Media untuk moderasi profil admin, berhalaman (semua kolom, service role). */

@@ -15,13 +15,15 @@ import {
   validationErrorMessage,
   type ActionResult,
 } from "@/lib/action-result";
-import { removeMusicObjectIfUnused } from "@/lib/admin/music";
+import { findLibraryTrackByHash, removeMusicObjectIfUnused } from "@/lib/music/library";
+import { musicUploadFields } from "@/lib/music/metadata-schema";
 
 const createSchema = z.object({
-  ticket: z.string().min(1).max(4096),
-  title: z.string().trim().min(1, "Judul lagu wajib diisi.").max(120),
-  artist: z.string().trim().max(120),
-  durationSeconds: z.number().int().min(0).max(86400).nullable(),
+  ticket: musicUploadFields.ticket,
+  title: musicUploadFields.title,
+  artist: musicUploadFields.artist,
+  durationSeconds: musicUploadFields.duration,
+  contentHash: musicUploadFields.contentHash,
   sortOrder: z.number().int().min(-100000).max(100000),
 });
 
@@ -85,6 +87,13 @@ export async function finalizeMusicUpload(
     };
   }
 
+  const { contentHash } = parsed.data;
+  const { track: twin, supported } = await findLibraryTrackByHash(contentHash);
+  if (twin) {
+    await removeMusicObjectIfUnused(finalized.ticket.path);
+    return { error: `Berkas ini sudah ada di pustaka sebagai “${twin.title}”.` };
+  }
+
   const saved = await checkedMutation(
     "music.create",
     "Gagal menyimpan lagu.",
@@ -97,6 +106,8 @@ export async function finalizeMusicUpload(
         mime_type: finalized.mimeType,
         storage_path: finalized.ticket.path,
         duration_seconds: parsed.data.durationSeconds,
+        // Kolomnya belum ada sebelum schema.sql terbaru dijalankan.
+        ...(supported && contentHash ? { content_hash: contentHash } : {}),
         sort_order: parsed.data.sortOrder,
         is_active: true,
         created_by: admin.id,

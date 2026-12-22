@@ -20,7 +20,13 @@ import type {
 } from "@/lib/types/database";
 import type { ActionResult } from "@/lib/action-result";
 import { setMediaMemberTags } from "@/lib/members/mentions";
-import { setMediaMusic, type PinMusicSelection } from "./music";
+import { removeMusicObjectIfUnused } from "@/lib/music/library";
+import {
+  attachUploadedMusic,
+  setMediaMusic,
+  type PinMusicSelection,
+  type UploadedPinMusic,
+} from "./music";
 
 /**
  * Invarian moderasi: byte media berada di bucket publik `media` HANYA saat
@@ -108,6 +114,8 @@ export async function saveMediaRecord(params: {
   memberIds: readonly string[];
   /** Musik dari pustaka; null = tanpa musik (kolom tidak disentuh). */
   music: PinMusicSelection | null;
+  /** Lagu baru yang diunggah bersama pin; mengalahkan `music`. */
+  musicUpload: UploadedPinMusic | null;
   status: MediaStatus;
   source: MediaSource;
   ip: string | null;
@@ -119,7 +127,13 @@ export async function saveMediaRecord(params: {
   const urls = params.items.map((item) =>
     getStoragePublicUrl(STORAGE_BUCKETS.media, item.path),
   );
-  const cleanup = () => Promise.all(urls.map(removeMediaObjectIfUnused));
+  const cleanup = () =>
+    Promise.all([
+      ...urls.map(removeMediaObjectIfUnused),
+      params.musicUpload
+        ? removeMusicObjectIfUnused(params.musicUpload.path, STORAGE_BUCKETS.musicInbox)
+        : null,
+    ]);
   // Media admin langsung tampil, jadi objeknya dipublikasikan sebelum barisnya ada.
   if (params.status === "approved" && !(await setMediaObjectsPublic(urls, true))) {
     await cleanup();
@@ -158,6 +172,19 @@ export async function saveMediaRecord(params: {
     await cleanup();
     return { error: saved.error };
   }
+  // Pin tanpa slide atau lagu yang lengkap tidak boleh tersisa: batalkan baris
+  // induk dulu agar objeknya menjadi tak terpakai dan aman dibersihkan.
+  const rollback = async (step: string) => {
+    const { error } = await sb.from("media").delete().eq("id", saved.data.id);
+    if (error) {
+      console.error(`[media-upload:${step}] rollback pin gagal`, {
+        id: saved.data.id,
+        code: error.code,
+        message: error.message,
+      });
+    }
+    await cleanup();
+  };
   if (slides.length > 0) {
     const inserted = await checkedDatabaseCall(
       "media-upload.create-slides",
@@ -176,23 +203,23 @@ export async function saveMediaRecord(params: {
       { duplicateMessage: "Tiket unggahan ini sudah digunakan." },
     );
     if (!inserted.ok) {
-      // Pin tanpa slide lengkap tidak boleh tersisa: batalkan baris induk dulu
-      // agar objeknya menjadi tak terpakai dan aman dibersihkan.
-      const { error } = await sb.from("media").delete().eq("id", saved.data.id);
-      if (error) {
-        console.error("[media-upload:create-slides] rollback pin gagal", {
-          id: saved.data.id,
-          code: error.code,
-          message: error.message,
-        });
-      }
-      await cleanup();
+      await rollback("create-slides");
       return { error: inserted.error };
+    }
+  }
+  if (params.musicUpload) {
+    const attached = await attachUploadedMusic(saved.data.id, params.musicUpload, {
+      publish: params.status === "approved",
+      createdBy: params.reviewedBy,
+    });
+    if (attached.error) {
+      await rollback("create-music");
+      return attached;
     }
   }
   await Promise.all([
     setMediaMemberTags(saved.data.id, params.memberIds),
-    params.music ? setMediaMusic(saved.data.id, params.music) : null,
+    params.music && !params.musicUpload ? setMediaMusic(saved.data.id, params.music) : null,
   ]);
   return {};
 }

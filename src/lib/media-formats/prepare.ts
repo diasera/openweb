@@ -7,7 +7,7 @@ import {
   throwIfAborted,
 } from "@/lib/media-editor";
 import { loadImageElement } from "@/lib/media/image-element";
-import { formatUploadLimit, uploadMaxBytes } from "@/lib/constants";
+import { formatMegabytes, uploadMaxBytes } from "@/lib/constants";
 import { loadOnDemand } from "@/lib/utils/on-demand";
 import {
   canonicalMimeForFormat,
@@ -50,7 +50,7 @@ async function portableJpegFile(blob: Blob, source: File): Promise<File> {
   const maxBytes = uploadMaxBytes("image");
   if (blob.size > maxBytes) {
     throw new Error(
-      `Hasil normalisasi terlalu besar (maks ${formatUploadLimit(maxBytes)}).`,
+      `Hasil normalisasi terlalu besar (maks ${formatMegabytes(maxBytes)}).`,
     );
   }
   const inspection = await inspectBlobHeader(blob);
@@ -205,7 +205,7 @@ async function prepareMediaFile(
   }
   const maxBytes = uploadMaxBytes(format.kind);
   if (file.size > maxBytes) {
-    throw new Error(`File terlalu besar (maks ${formatUploadLimit(maxBytes)}).`);
+    throw new Error(`File terlalu besar (maks ${formatMegabytes(maxBytes)}).`);
   }
   if (format.preparation === "external" || format.preparation === "blocked") {
     throw processorRequired(format);

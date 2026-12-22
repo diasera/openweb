@@ -1,6 +1,7 @@
 "use client";
 
 import { updateMusicTrack } from "@/app/profil/(admin)/music/actions";
+import { MUSIC_TEXT_MAX } from "@/lib/music/pin-music";
 import type { MusicTrackRow } from "@/lib/types/database";
 import { AdminFormDialog } from "../admin-form-dialog";
 import { TextField } from "../form-controls";
@@ -21,7 +22,7 @@ export function TrackDialog({ track }: { track: Pick<MusicTrackRow, "id" | "titl
         label="Judul lagu"
         id={`track-title-${track.id}`}
         name="title"
-        maxLength={120}
+        maxLength={MUSIC_TEXT_MAX}
         defaultValue={track.title}
         required
       />
@@ -29,7 +30,7 @@ export function TrackDialog({ track }: { track: Pick<MusicTrackRow, "id" | "titl
         label="Artis / pencipta"
         id={`track-artist-${track.id}`}
         name="artist"
-        maxLength={120}
+        maxLength={MUSIC_TEXT_MAX}
         defaultValue={track.artist ?? ""}
       />
     </AdminFormDialog>

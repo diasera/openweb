@@ -90,7 +90,9 @@ assert.deepEqual(
 
 // Bucket privat inbox untuk kiriman yang belum dimoderasi.
 const buckets = await rows("select id, public from storage.buckets order by id");
-assert.ok(buckets.some((b) => b.id === "media-inbox" && b.public === false), "bucket inbox harus privat");
+for (const inbox of ["media-inbox", "music-inbox"]) {
+  assert.ok(buckets.some((b) => b.id === inbox && b.public === false), `bucket ${inbox} harus privat`);
+}
 
 // Rate limit atomik.
 const limit = await rows(`
@@ -534,6 +536,47 @@ await assert.rejects(
 await db.query("delete from public.music_tracks where id = $1", [pinTrack.id]);
 const [releasedPin] = await rows("select music_track_id from public.media where id = $1", [lastmodPin.id]);
 assert.equal(releasedPin.music_track_id, null, "menghapus lagu melepas musik pin tanpa menghapus pin");
+
+// Lagu kiriman: privat dan terikat pada pinnya sampai disetujui, tidak ikut
+// urutan playlist, dan terhapus bersama pin yang belum disetujui.
+const CONTENT_HASH = "a".repeat(64);
+const [songPin] = await rows(
+  "insert into public.media (type, title, url, status) values ('photo', 'Pin berlagu', 'https://x/media/song-pin.jpg', 'pending') returning id",
+);
+const insertPendingTrack = (isActive) =>
+  db.query(
+    `insert into public.music_tracks
+       (title, audio_url, storage_path, is_active, in_playlist, pending_media_id, content_hash)
+     values ('Lagu Kiriman', 'https://x/music/kiriman.mp3', 'tracks/kiriman.mp3', $1, false, $2, $3)
+     returning id`,
+    [isActive, songPin.id, CONTENT_HASH],
+  );
+await assert.rejects(insertPendingTrack(true), /music_tracks_pending_hidden/, "lagu kiriman tidak boleh langsung tayang");
+const pendingTrackId = (await insertPendingTrack(false)).rows[0].id;
+await db.query("update public.media set music_track_id = $2 where id = $1", [songPin.id, pendingTrackId]);
+assert.deepEqual(
+  await asRole("anon", "select id from public.music_tracks where id = $1", [pendingTrackId]),
+  [],
+  "lagu kiriman tidak terbaca pengunjung",
+);
+await rejects("anon", "select pending_media_id from public.music_tracks", /permission denied/);
+assert.deepEqual(
+  await rows("select public.reorder_music_track($1, 1::smallint) as ok", [pendingTrackId]),
+  [{ ok: false }],
+  "lagu kiriman tidak ikut diurutkan",
+);
+await assert.rejects(
+  db.query("update public.music_tracks set content_hash = 'bukan-hash' where id = $1", [pendingTrackId]),
+  /music_tracks_content_hash_format/,
+);
+await db.query("delete from public.media where id = $1", [songPin.id]);
+assert.deepEqual(
+  await rows("select id from public.music_tracks where id = $1", [pendingTrackId]),
+  [],
+  "menghapus pin menghapus lagu kirimannya yang belum disetujui",
+);
+const publishedHash = await asRole("anon", "select content_hash from public.music_tracks limit 1");
+assert.equal(publishedHash.length, 1, "sidik berkas lagu pustaka terbaca untuk mencegah unggahan ganda");
 
 await db.close();
 console.log("schema.sql idempoten dan lolos uji fungsi/RLS.");

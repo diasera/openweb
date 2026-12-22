@@ -40,7 +40,8 @@ export const VISITOR_COOKIE = "kelas_visitor"; // id pengunjung anonim (tracking
 export const STORAGE_BUCKETS = {
   media: "media", // foto/video publik & admin
   mediaInbox: "media-inbox", // PRIVAT: direct upload menunggu verifikasi/moderasi
-  music: "music", // audio playlist Kapsul Atas
+  music: "music", // audio playlist Kapsul Atas & musik Pin
+  musicInbox: "music-inbox", // PRIVAT: lagu kiriman menunggu pinnya disetujui
   members: "members", // foto profil anggota
   blog: "blog", // gambar artikel
   site: "site", // hero, logo, favicon
@@ -59,6 +60,8 @@ export const UPLOAD_LIMITS = {
   imageMaxBytes: 50 * 1024 * 1024, // 50 MB
   videoMaxBytes: 50 * 1024 * 1024, // 50 MB
   audioMaxBytes: 50 * 1024 * 1024, // 50 MB
+  /** Lagu yang diunggah saat membuat pin; kecil agar kuota unduhan awet. */
+  pinAudioMaxBytes: 10 * 1024 * 1024, // 10 MB
   /** Batas dimensi metadata foto/video, dipakai sama oleh browser dan API. */
   mediaMaxDimension: 20_000,
   /**
@@ -78,9 +81,10 @@ export function uploadMaxBytes(kind: MediaFormatKind): number {
   return UPLOAD_LIMITS.imageMaxBytes;
 }
 
-/** Label batas yang sama di setiap pesan validasi, mis. "100 MB". */
-export function formatUploadLimit(bytes: number): string {
-  return `${Math.round(bytes / (1024 * 1024))} MB`;
+/** Label ukuran yang sama untuk batas dan berkas, mis. "50 MB" atau "3,2 MB". */
+export function formatMegabytes(bytes: number): string {
+  const megabytes = Math.max(0.1, Math.round((bytes / (1024 * 1024)) * 10) / 10);
+  return `${megabytes.toLocaleString("id-ID")} MB`;
 }
 
 /**
@@ -96,6 +100,11 @@ export const AUDIO_UPLOAD_ACCEPT = AUDIO_SOURCE_ACCEPT;
 
 export const PHOTO_EDITOR_HELP =
   "Editor tersedia untuk foto statis. Format HEIC/HEIF dinormalisasi otomatis; animasi dan video tidak diratakan diam-diam.";
+
+export const PIN_AUDIO_UPLOAD_HELP =
+  "Unggah hanya lagu yang boleh kamu bagikan, maksimal " +
+  `${formatMegabytes(UPLOAD_LIMITS.pinAudioMaxBytes)}. ` +
+  "Setelah pin disetujui, lagu ini masuk pustaka dan bisa dipakai pin lain.";
 
 export const AUDIO_UPLOAD_HELP =
   "MP3, M4A/AAC, Ogg/Opus, WebM, FLAC, dan WAV. File terproteksi DRM (M4P) tidak dapat diproses.";

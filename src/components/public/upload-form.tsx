@@ -23,7 +23,9 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import { useDraftUploads } from "@/lib/hooks/use-draft-uploads";
 import { useUnsavedChangesGuard } from "@/lib/hooks/use-form-dirty";
 import { useMediaDrafts } from "@/lib/hooks/use-media-drafts";
+import { usePinMusicFile } from "@/lib/hooks/use-pin-music-file";
 import type { PinFormOptions } from "@/lib/media/pin-form-options";
+import { pinMusicPayload } from "@/lib/music/pin-music";
 import type { PinMusic } from "@/lib/music/types";
 import { SHARE_TARGET, takeSharedPayload } from "@/lib/pwa/share-target";
 import { cn } from "@/lib/utils/cn";
@@ -39,8 +41,9 @@ type SubmitState = "idle" | "uploading" | "saving" | "sent" | "error";
 /**
  * Buat Pin: pilih hingga 10 foto/video (carousel), edit per item secara
  * lokal, lalu unggah langsung ke Storage sebagai satu pin (pending untuk
- * publik, langsung tampil untuk admin). Anggota bisa ditandai dan musik dari
- * pustaka bisa dipasang; keduanya ikut ditinjau admin bersama pin pengunjung.
+ * publik, langsung tampil untuk admin). Anggota bisa ditandai dan musik bisa
+ * dipasang, dari pustaka atau diunggah sendiri; semuanya ikut ditinjau admin
+ * bersama pin pengunjung.
  */
 export function UploadForm({ options }: { options: PinFormOptions }) {
   const { members, memberNoun, musicLibrary } = options;
@@ -57,6 +60,11 @@ export function UploadForm({ options }: { options: PinFormOptions }) {
   const [caption, setCaption] = useState("");
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [music, setMusic] = useState<PinMusic | null>(null);
+  const musicFile = usePinMusicFile({
+    library: musicLibrary.tracks,
+    value: music,
+    onChange: setMusic,
+  });
   const captionLength = caption.length;
   const [state, setState] = useState<SubmitState>("idle");
   const [note, setNote] = useState("");
@@ -127,27 +135,38 @@ export function UploadForm({ options }: { options: PinFormOptions }) {
       return;
     }
 
+    if (musicFile.preparing) {
+      fail("Tunggu sampai lagunya selesai dipersiapkan.");
+      return;
+    }
+
     const form = new FormData(event.currentTarget);
     // Snapshot tunggal mencegah file/dimensi/urutan berubah di tengah request.
     const items = drafts.items.flatMap((draft) =>
       draft.file && draft.dims ? [{ id: draft.id, file: draft.file, dims: draft.dims }] : [],
     );
 
+    const song = music?.upload
+      ? { id: music.track.id, file: music.upload.file, kind: "pin-music" as const }
+      : null;
+
     setState("uploading");
     setNote("");
     let finalizing = false;
     try {
-      const signed = await uploads.uploadAll(items);
+      // Lagu diunggah terakhir, jadi tiketnya berada setelah tiket media.
+      const signed = await uploads.uploadAll(song ? [...items, song] : items);
+      const songTicket = song ? signed[items.length].ticket : null;
 
       setState("saving");
       finalizing = true;
       const data = await postJson<{ approved?: boolean }>(
         "/api/media",
         {
-          items: signed.map((upload, index) => ({
-            ticket: upload.ticket,
-            width: items[index].dims.width,
-            height: items[index].dims.height,
+          items: items.map((item, index) => ({
+            ticket: signed[index].ticket,
+            width: item.dims.width,
+            height: item.dims.height,
           })),
           title: form.get("title")?.toString().trim() || null,
           category,
@@ -155,7 +174,7 @@ export function UploadForm({ options }: { options: PinFormOptions }) {
           uploader_name: form.get("uploader_name")?.toString().trim() || null,
           allow_comments: allowComments,
           member_ids: memberIds,
-          music: music ? { track_id: music.track.id, start_seconds: music.startSeconds } : undefined,
+          ...pinMusicPayload(music, songTicket),
         },
         "Gagal mengunggah",
       );
@@ -260,11 +279,12 @@ export function UploadForm({ options }: { options: PinFormOptions }) {
                 />
               </GroupedField>
             )}
-            {musicLibrary.length > 0 && (
+            {(musicLibrary.tracks.length > 0 || musicLibrary.acceptsUploads) && (
               <GroupedField label="Musik (opsional)" htmlFor="pin-music">
                 <PinMusicPicker
                   id="pin-music"
-                  library={musicLibrary}
+                  library={musicLibrary.tracks}
+                  musicFile={musicLibrary.acceptsUploads ? musicFile : undefined}
                   value={music}
                   onChange={setMusic}
                   disabled={busy || state === "sent"}

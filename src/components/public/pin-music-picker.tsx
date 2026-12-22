@@ -7,20 +7,31 @@ import { useContentSoundtrack } from "@/components/public/music/use-content-soun
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/search-input";
+import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/toast";
+import type { PinMusicFile } from "@/lib/hooks/use-pin-music-file";
 import { clampMusicStart, filterMusicByQuery } from "@/lib/music/pin-music";
 import type { PinMusic, PublicMusicTrack } from "@/lib/music/types";
 import { cn } from "@/lib/utils/cn";
 import { formatClock } from "@/lib/utils/time";
+import { PinMusicUploadPanel } from "./pin-music-upload-panel";
+
+type MusicSource = "library" | "upload";
+
+const SOURCES: { value: MusicSource; label: string }[] = [
+  { value: "library", label: "Pustaka" },
+  { value: "upload", label: "Unggah" },
+];
 
 /**
- * Musik Pin dari pustaka: kapsul lagu terpilih, lalu sheet kaca berisi
- * pencarian, daftar lagu dengan pratinjau, dan penggeser titik mulai.
- * Dipakai Buat Pin dan Edit postingan.
+ * Musik Pin: kapsul lagu terpilih, lalu sheet kaca berisi pustaka (cari dan
+ * dengarkan), tab Unggah untuk lagu dari perangkat, dan penggeser titik
+ * mulai. Dipakai Buat Pin dan Edit postingan (yang hanya memakai pustaka).
  */
 export function PinMusicPicker({
   id,
   library,
+  musicFile,
   value,
   onChange,
   disabled = false,
@@ -28,12 +39,21 @@ export function PinMusicPicker({
   /** ID tombol pembuka; label field menunjuk ke sini. */
   id: string;
   library: readonly PublicMusicTrack[];
+  /** Diisi = pengguna boleh mengunggah lagu sendiri. */
+  musicFile?: PinMusicFile;
   value: PinMusic | null;
   onChange: (music: PinMusic | null) => void;
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [pickedSource, setPickedSource] = useState<MusicSource>("library");
+  const source: MusicSource = !musicFile
+    ? "library"
+    : library.length === 0
+      ? "upload"
+      : pickedSource;
+  const preparing = musicFile?.preparing ?? false;
   const visible = filterMusicByQuery(library, query);
   const selected = value?.track ?? null;
   const maxStart = selected?.duration_seconds
@@ -69,26 +89,49 @@ export function PinMusicPicker({
         disabled={disabled}
         onClick={() => {
           setQuery("");
+          setPickedSource(value?.upload ? "upload" : "library");
           setOpen(true);
         }}
         className="h-8 gap-1.5 px-3 text-xs"
       >
         <Music2 className="size-3.5" aria-hidden="true" />
-        {value ? "Ubah" : "Tambah musik"}
+        {preparing ? "Menyiapkan lagu…" : value ? "Ubah" : "Tambah musik"}
       </Button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Pilih musik">
         <div className="space-y-3">
-          <SearchInput
-            value={query}
-            onChange={setQuery}
-            label="Cari lagu"
-            placeholder="Cari judul atau artis…"
-            maxLength={60}
-          />
-          {visible.length === 0 ? (
+          {musicFile && library.length > 0 && (
+            <Segmented
+              label="Sumber lagu"
+              options={SOURCES}
+              value={source}
+              onChange={setPickedSource}
+            />
+          )}
+          {source === "upload" && musicFile && (
+            <PinMusicUploadPanel
+              id={id}
+              musicFile={musicFile}
+              value={value?.upload ? value : null}
+              onChange={onChange}
+              onLibraryMatch={() => setPickedSource("library")}
+              disabled={disabled}
+              preview={value?.upload ? <TrackPreviewButton track={value.track} /> : null}
+            />
+          )}
+          {source === "library" && (
+            <SearchInput
+              value={query}
+              onChange={setQuery}
+              label="Cari lagu"
+              placeholder="Cari judul atau artis…"
+              maxLength={60}
+            />
+          )}
+          {source === "library" && visible.length === 0 && (
             <p className="text-muted py-6 text-center text-subhead">Tidak ada lagu yang cocok.</p>
-          ) : (
+          )}
+          {source === "library" && visible.length > 0 && (
             <ul className="max-h-[42dvh] space-y-1 overflow-y-auto overscroll-contain">
               {visible.map((track) => {
                 const isSelected = selected?.id === track.id;
@@ -97,7 +140,7 @@ export function PinMusicPicker({
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      disabled={disabled}
+                      disabled={disabled || preparing}
                       onClick={() => onChange(isSelected ? null : { track, startSeconds: 0 })}
                       className={cn(
                         "motion-pressable flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors",
@@ -134,7 +177,7 @@ export function PinMusicPicker({
             </ul>
           )}
 
-          {value && maxStart > 0 && (
+          {value && maxStart > 0 && Boolean(value.upload) === (source === "upload") && (
             <div className="glass-pill-subtle space-y-2 rounded-2xl p-3">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={`${id}-start`} className="text-caption1 font-semibold">
@@ -152,7 +195,7 @@ export function PinMusicPicker({
                 disabled={disabled}
                 onChange={(event) =>
                   onChange({
-                    track: value.track,
+                    ...value,
                     startSeconds: clampMusicStart(
                       Number(event.currentTarget.value),
                       value.track.duration_seconds,

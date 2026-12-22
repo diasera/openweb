@@ -20,10 +20,14 @@ const STORED_HEADER_BYTES = Math.min(MEDIA_HEADER_BYTES, 64 * 1024);
 /** Jenis media per bucket dan bucket privat — satu sumber untuk verifikasi & URL baca. */
 const BUCKET_MEDIA_KINDS: Record<string, readonly ("image" | "video" | "audio")[]> = {
   [STORAGE_BUCKETS.music]: ["audio"],
+  [STORAGE_BUCKETS.musicInbox]: ["audio"],
   [STORAGE_BUCKETS.media]: ["image", "video"],
   [STORAGE_BUCKETS.mediaInbox]: ["image", "video"],
 };
-const PRIVATE_BUCKETS: ReadonlySet<string> = new Set([STORAGE_BUCKETS.mediaInbox]);
+const PRIVATE_BUCKETS: ReadonlySet<string> = new Set([
+  STORAGE_BUCKETS.mediaInbox,
+  STORAGE_BUCKETS.musicInbox,
+]);
 const SIGNED_READ_SECONDS = 60 * 60;
 
 export type StoredObjectVerification =

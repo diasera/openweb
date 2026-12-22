@@ -1,6 +1,7 @@
 import {
-  formatUploadLimit,
+  formatMegabytes,
   STORAGE_BUCKETS,
+  UPLOAD_LIMITS,
   uploadMaxBytes,
 } from "@/lib/constants";
 import {
@@ -30,6 +31,12 @@ export type UploadPolicyResult =
     }
   | { ok: false; error: string };
 
+/** Batas lagu: menu Musik admin lebih longgar daripada lagu kiriman di Buat Pin. */
+export function musicSizeError(kind: "music" | "pin-music", size: number): string | null {
+  const maxBytes = kind === "pin-music" ? UPLOAD_LIMITS.pinAudioMaxBytes : uploadMaxBytes("audio");
+  return size > maxBytes ? `Audio terlalu besar (maks ${formatMegabytes(maxBytes)}).` : null;
+}
+
 /** Satu kebijakan ukuran/MIME untuk validasi browser dan server penandatangan. */
 export function validateUploadDescriptor(
   descriptor: UploadDescriptor,
@@ -38,7 +45,7 @@ export function validateUploadDescriptor(
     return { ok: false, error: "Ukuran file tidak valid." };
   }
 
-  if (descriptor.kind === "music") {
+  if (descriptor.kind === "music" || descriptor.kind === "pin-music") {
     const resolved = resolveMediaFormat(descriptor, ["audio"]);
     if (!resolved.ok) return resolved;
     const format = storageFormatForMime("audio", descriptor.type);
@@ -48,16 +55,13 @@ export function validateUploadDescriptor(
         error: "Audio perlu dinormalisasi ke format web sebelum diunggah.",
       };
     }
-    const maxBytes = uploadMaxBytes("audio");
-    if (descriptor.size > maxBytes) {
-      return {
-        ok: false,
-        error: `Audio terlalu besar (maks ${formatUploadLimit(maxBytes)}).`,
-      };
-    }
+    const sizeError = musicSizeError(descriptor.kind, descriptor.size);
+    if (sizeError) return { ok: false, error: sizeError };
     return {
       ok: true,
-      bucket: STORAGE_BUCKETS.music,
+      // Lagu kiriman menunggu di inbox privat sampai pinnya disetujui.
+      bucket:
+        descriptor.kind === "pin-music" ? STORAGE_BUCKETS.musicInbox : STORAGE_BUCKETS.music,
       extension: format.storageExtension,
     };
   }
@@ -76,7 +80,7 @@ export function validateUploadDescriptor(
     if (descriptor.size > maxBytes) {
       return {
         ok: false,
-        error: `Gambar terlalu besar (maks ${formatUploadLimit(maxBytes)}).`,
+        error: `Gambar terlalu besar (maks ${formatMegabytes(maxBytes)}).`,
       };
     }
     return {
@@ -102,7 +106,7 @@ export function validateUploadDescriptor(
   if (descriptor.size > maxBytes) {
     return {
       ok: false,
-      error: `File terlalu besar (maks ${formatUploadLimit(maxBytes)}).`,
+      error: `File terlalu besar (maks ${formatMegabytes(maxBytes)}).`,
     };
   }
   return {

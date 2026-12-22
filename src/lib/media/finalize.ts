@@ -11,7 +11,9 @@ import {
   requestRateLimitIdentity,
 } from "@/lib/security/rate-limit";
 import type { AdminAccount, MediaStatus, MediaType } from "@/lib/types/database";
+import { removeMusicObjectIfUnused } from "@/lib/music/library";
 import {
+  finalizeStoredUpload,
   finalizeStoredUploads,
   type FinalizedStoredUpload,
 } from "@/lib/uploads/finalize";
@@ -81,11 +83,13 @@ type RejectedFinalizeContext =
   | { mode: "create" }
   | { mode: "edit"; adminId: string };
 
-function isMediaTicket(
+/** Tiket milik kiriman pin: foto/video maupun lagu yang ikut diunggah. */
+function isPinTicket(
   ticket: UploadTicketPayload | null,
 ): ticket is UploadTicketPayload {
   return (
-    ticket?.kind === "media" && ticket.bucket === STORAGE_BUCKETS.mediaInbox
+    (ticket?.kind === "media" && ticket.bucket === STORAGE_BUCKETS.mediaInbox) ||
+    (ticket?.kind === "pin-music" && ticket.bucket === STORAGE_BUCKETS.musicInbox)
   );
 }
 
@@ -95,7 +99,11 @@ function validToken(value: unknown): string | null {
     : null;
 }
 
-/** Tiket dari body yang ditolak: bentuk carousel `items[]` maupun bentuk lama `ticket`. */
+function ticketOf(value: unknown): unknown {
+  return value && typeof value === "object" ? (value as Record<string, unknown>).ticket : null;
+}
+
+/** Tiket dari body yang ditolak: carousel `items[]`, lagu, maupun bentuk lama `ticket`. */
 function rejectedTokens(input: unknown): string[] {
   if (!input || typeof input !== "object" || Array.isArray(input)) return [];
   const body = input as Record<string, unknown>;
@@ -104,17 +112,15 @@ function rejectedTokens(input: unknown): string[] {
     : [];
   const tokens = [
     body.ticket,
-    ...items.map((item) =>
-      item && typeof item === "object"
-        ? (item as Record<string, unknown>).ticket
-        : null,
-    ),
+    ticketOf(body.music_upload),
+    ...items.map(ticketOf),
   ].flatMap((value) => validToken(value) ?? []);
   return [...new Set(tokens)];
 }
 
 async function cleanupTicket(ticket: UploadTicketPayload): Promise<void> {
-  await removeMediaPathIfUnused(ticket.path);
+  if (ticket.kind === "pin-music") await removeMusicObjectIfUnused(ticket.path, ticket.bucket);
+  else await removeMediaPathIfUnused(ticket.path);
 }
 
 /** Satu pin maksimal `mediaPerPost` item dan seluruh tiketnya satu pemilik. */
@@ -172,7 +178,7 @@ export async function cleanupRejectedMediaFinalization(
   const tickets = await Promise.all(rejectedTokens(input).map(verifyUploadTicket));
   await Promise.all(
     tickets.map(async (ticket) => {
-      if (!isMediaTicket(ticket)) return;
+      if (!isPinTicket(ticket)) return;
       if (
         context.mode === "edit" &&
         (ticket.source !== "admin" || ticket.adminId !== context.adminId)
@@ -298,13 +304,43 @@ export async function finalizeMediaUpload(
   };
 }
 
+type PinMusicFinalizeResult =
+  | { ok: true; path: string; mimeType: string }
+  | Exclude<CommonFailure, GuardFailure>;
+
+/**
+ * Verifikasi lagu yang diunggah bersama pin. Dipanggil setelah media pinnya
+ * lolos, sehingga kuota dan sesi sudah diperiksa; lagu wajib satu pemilik
+ * dengan media itu.
+ */
+export async function finalizePinMusicUpload(
+  token: string,
+  owner: { source: UploadTicketPayload["source"]; adminId: string | null },
+): Promise<PinMusicFinalizeResult> {
+  const finalized = await finalizeStoredUpload({
+    token,
+    kind: "pin-music",
+    bucket: STORAGE_BUCKETS.musicInbox,
+    acceptTicket: (ticket) =>
+      ticket.source === owner.source &&
+      (ticket.source === "public" || ticket.adminId === owner.adminId),
+    cleanup: cleanupTicket,
+  });
+  if (finalized.ok) {
+    return { ok: true, path: finalized.ticket.path, mimeType: finalized.mimeType };
+  }
+  // Tanpa guard, kegagalan "guard" tidak mungkin terjadi.
+  if (finalized.reason === "guard") throw new Error("Finalisasi lagu tidak memakai guard.");
+  return finalized;
+}
+
 /**
  * Status Pin yang sudah tersimpan dari tiket-tiket ini, bila ada. Formulir
  * mengirim ulang ketika jawabannya hilang di jalan; itu bukan kiriman baru.
  */
 export async function sentMediaStatus(tokens: readonly string[]): Promise<MediaStatus | null> {
   const tickets = await Promise.all(tokens.map(verifyUploadTicket));
-  const paths = tickets.flatMap((ticket) => (isMediaTicket(ticket) ? ticket.path : []));
+  const paths = tickets.flatMap((ticket) => (ticket?.kind === "media" ? ticket.path : []));
   return paths.length === tokens.length ? storedMediaStatus(paths) : null;
 }
 

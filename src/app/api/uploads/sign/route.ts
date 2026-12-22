@@ -21,8 +21,9 @@ import {
   RATE_LIMITS,
   requestRateLimitIdentity,
 } from "@/lib/security/rate-limit";
+import { getVisitorId } from "@/lib/visitors";
 
-const UPLOAD_KINDS = ["media", "music", ...MANAGED_IMAGE_KINDS] as const;
+const UPLOAD_KINDS = ["media", "music", "pin-music", ...MANAGED_IMAGE_KINDS] as const;
 
 const schema = z.object({
   kind: z.enum(UPLOAD_KINDS),
@@ -30,6 +31,23 @@ const schema = z.object({
   type: z.string().trim().min(1).max(100),
   size: z.number().int().positive(),
 });
+
+/** Kuota lagu kiriman per pengunjung, agar satu WiFi bersama tidak saling menghabiskan. */
+async function pinMusicLimitResponse(request: Request): Promise<Response | null> {
+  const visitorId = await getVisitorId(true, request.headers);
+  if (!visitorId) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan. Coba lagi sebentar." },
+      { status: 429 },
+    );
+  }
+  const limited = await consumeRateLimit(RATE_LIMITS.pinMusicSign, [visitorId]);
+  if (limited.ok && limited.allowed) return null;
+  return rateLimitResponse(
+    limited,
+    "Batas unggah lagu tercapai. Pilih lagu dari pustaka atau coba lagi dalam satu jam.",
+  );
+}
 
 /** Memberi izin upload untuk satu path acak; byte file tidak pernah masuk Vercel. */
 export async function POST(request: Request) {
@@ -69,6 +87,10 @@ export async function POST(request: Request) {
       "Kamu tidak dapat mengunggah.",
     );
     if (!guarded.ok) return guarded.response;
+    if (parsed.data.kind === "pin-music") {
+      const limited = await pinMusicLimitResponse(request);
+      if (limited) return limited;
+    }
   }
 
   if (source === "admin" && admin) {
@@ -84,8 +106,8 @@ export async function POST(request: Request) {
     const spec = MANAGED_IMAGE_SPECS[parsed.data.kind];
     path = `${spec.prefix}${crypto.randomUUID()}.${policy.extension}`;
   } else {
-    const folder =
-      parsed.data.kind === "music" ? "tracks" : source === "admin" ? "admin" : "public";
+    const isSong = parsed.data.kind === "music" || parsed.data.kind === "pin-music";
+    const folder = isSong ? "tracks" : source === "admin" ? "admin" : "public";
     path = `${folder}/${crypto.randomUUID()}.${policy.extension}`;
   }
   const sb = createAdminSupabase();

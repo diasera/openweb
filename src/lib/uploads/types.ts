@@ -1,6 +1,7 @@
 import type { ManagedImageKind } from "@/lib/assets/managed-image-specs";
 
-export type DirectUploadKind = "media" | "music" | ManagedImageKind;
+/** `music` = pustaka lewat menu Musik; `pin-music` = lagu kiriman di Buat Pin. */
+export type DirectUploadKind = "media" | "music" | "pin-music" | ManagedImageKind;
 
 export interface UploadDescriptor {
   kind: DirectUploadKind;

@@ -88,6 +88,12 @@ const SWEEP_TARGETS: readonly SweepTarget[] = [
     referencedPaths: referencedTrackPaths,
   },
   {
+    bucket: STORAGE_BUCKETS.musicInbox,
+    folder: "tracks",
+    graceMs: DIRECT_UPLOAD_GRACE_MS,
+    referencedPaths: referencedTrackPaths,
+  },
+  {
     // Gambar inline artikel yang dibuang dari editor/draf tak pernah disimpan.
     bucket: STORAGE_BUCKETS.blog,
     folder: "",

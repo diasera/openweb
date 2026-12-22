@@ -1,8 +1,16 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createPublicSupabase, isSupabaseConfigured } from "@/lib/supabase/public";
-import { readPublicMusicLibrary, readPublicPlaylist } from "@/lib/music/query";
-import type { PinMusic, PublicMusicTrack } from "@/lib/music/types";
+import {
+  readPublicMusicLibrary,
+  readPublicPlaylist,
+  type MusicLibrary,
+} from "@/lib/music/query";
+import {
+  MUSIC_LIBRARY_TAG,
+  type PinMusic,
+  type PublicMusicTrack,
+} from "@/lib/music/types";
 import { isUuid } from "@/lib/utils/id";
 
 /** Playlist kecil dipraisi di root agar tap pertama tetap punya user activation browser seluler. */
@@ -18,12 +26,13 @@ export const getPublicMusicTracks = unstable_cache(
 
 /** Pustaka musik untuk pemilih lagu Buat Pin dan Edit postingan. */
 export const getMusicLibrary = unstable_cache(
-  async (): Promise<PublicMusicTrack[]> => {
-    if (!isSupabaseConfigured()) return [];
+  async (): Promise<MusicLibrary> => {
+    if (!isSupabaseConfigured()) return { tracks: [], acceptsUploads: false };
     return readPublicMusicLibrary(createPublicSupabase());
   },
-  ["public-music-library"],
-  { revalidate: 30, tags: ["music"] },
+  // Kunci baru: cache versi sebelumnya masih berbentuk daftar lagu saja.
+  ["public-music-library", "uploads"],
+  { revalidate: 30, tags: ["music", MUSIC_LIBRARY_TAG] },
 );
 
 /**

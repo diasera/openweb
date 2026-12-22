@@ -118,6 +118,7 @@ function uploadLimits(source) {
     image: uploadLimitFromConstants(source, "imageMaxBytes"),
     video: uploadLimitFromConstants(source, "videoMaxBytes"),
     audio: uploadLimitFromConstants(source, "audioMaxBytes"),
+    pinAudio: uploadLimitFromConstants(source, "pinAudioMaxBytes"),
   };
 }
 
@@ -293,6 +294,7 @@ function validateSql(source, label, limits) {
   const mediaLimit = Math.max(limits.image, limits.video);
   const expectedBuckets = new Map([
     ["music", { mimes: AUDIO_STORAGE_MIME_TYPES, sizeLimit: limits.audio }],
+    ["music-inbox", { mimes: AUDIO_STORAGE_MIME_TYPES, sizeLimit: limits.pinAudio }],
     ["media", { mimes: mediaMimes, sizeLimit: mediaLimit }],
     ["media-inbox", { mimes: mediaMimes, sizeLimit: mediaLimit }],
     ["members", { mimes: IMAGE_STORAGE_MIME_TYPES, sizeLimit: limits.image }],

@@ -7,6 +7,11 @@ import {
   removeMediaObject,
   setMediaObjectsPublic,
 } from "@/lib/media/upload";
+import {
+  getPendingMusic,
+  publishPendingMusic,
+  removePendingMusicObject,
+} from "@/lib/media/music";
 import { revalidateMediaPages } from "@/lib/media/revalidate";
 import { setIpBlocked } from "@/lib/admin/ip-bans";
 import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
@@ -25,6 +30,8 @@ async function mediaObjectUrls(coverUrl: string, mediaId: string) {
  * Satu-satunya transisi status moderasi. Urutannya menjaga invarian "baris
  * tampil ⇒ objek publik" untuk sampul DAN semua slide: setujui = publikasikan
  * objek dulu; tolak = sembunyikan baris dulu, baru objek kembali ke inbox.
+ * Lagu kiriman ikut disetujui dan menjadi milik pustaka: menolak pin yang
+ * pernah tayang tidak menarik lagunya kembali.
  */
 async function reviewMedia(
   id: string,
@@ -44,6 +51,13 @@ async function reviewMedia(
 
   if (approving && !(await setMediaObjectsPublic(urls, true))) {
     return { error: "File media tidak dapat dipublikasikan. Coba lagi." };
+  }
+  if (approving) {
+    const music = await publishPendingMusic(id);
+    if (music.error) {
+      await setMediaObjectsPublic(urls, false);
+      return music;
+    }
   }
 
   const saved = await checkedMutation(
@@ -112,6 +126,9 @@ export async function deleteMedia(id: string): Promise<ActionResult> {
   // tanpa itu objek slide tertinggal permanen di bucket publik.
   const slideUrls = await getMediaSlideUrls(id);
   if (!slideUrls) return { error: "Gagal membaca slide media. Coba lagi." };
+  // Baris lagu yang belum disetujui juga ikut cascade; berkasnya dihapus di bawah.
+  const pendingMusic = await getPendingMusic(id);
+  if (!pendingMusic.ok) return { error: "Gagal membaca lagu kiriman. Coba lagi." };
   const deleted = await checkedMutation(
     "media.delete",
     "Gagal menghapus media.",
@@ -121,9 +138,10 @@ export async function deleteMedia(id: string): Promise<ActionResult> {
 
   // Baris dihapus lebih dulu agar kegagalan DB tidak meninggalkan URL rusak.
   // Pembersihan storage bersifat best-effort dan aman dijalankan setelahnya.
-  await Promise.all(
-    [deleted.data.url, ...slideUrls].filter(Boolean).map(removeMediaObject),
-  );
+  await Promise.all([
+    ...[deleted.data.url, ...slideUrls].filter(Boolean).map(removeMediaObject),
+    pendingMusic.track ? removePendingMusicObject(pendingMusic.track) : null,
+  ]);
   revalidateMediaPages(id);
   return {};
 }

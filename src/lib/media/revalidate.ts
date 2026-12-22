@@ -1,5 +1,7 @@
 import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { adminFeatureHref } from "@/lib/constants";
+import { MUSIC_LIBRARY_TAG } from "@/lib/music/types";
 import { pinSocialCardPath } from "@/lib/seo/media";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 
@@ -7,6 +9,15 @@ import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 export function revalidateMediaAdminPages() {
   revalidatePath("/profil/media");
   revalidatePath("/profil");
+}
+
+/**
+ * Lagu kiriman masuk pustaka: pemilih musik memuatnya di kunjungan berikutnya.
+ * Playlist latar tidak berubah, jadi cache seluruh halaman dibiarkan.
+ */
+export function revalidateMusicLibrary() {
+  revalidateTag(MUSIC_LIBRARY_TAG, { expire: 0 });
+  revalidatePath(adminFeatureHref("music"));
 }
 
 /**

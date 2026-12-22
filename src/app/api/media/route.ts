@@ -7,6 +7,7 @@ import { UPLOAD_LIMITS } from "@/lib/constants";
 import {
   cleanupRejectedMediaFinalization,
   finalizeMediaUpload,
+  finalizePinMusicUpload,
   mediaFinalizeErrorResponse,
   sentMediaStatus,
 } from "@/lib/media/finalize";
@@ -19,9 +20,11 @@ import { resolveUploaderName } from "@/lib/media/metadata";
 import {
   MEMBER_TAG_IDS_MAX_BYTES,
   PIN_MUSIC_MAX_BYTES,
+  PIN_MUSIC_UPLOAD_MAX_BYTES,
   mediaMetadataFields,
   memberTagIdsSchema,
   pinMusicSchema,
+  pinMusicUploadSchema,
 } from "@/lib/media/metadata-schema";
 
 const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
@@ -40,11 +43,17 @@ const schema = z.object({
   /** Tab lama yang belum dimuat ulang tidak mengirim tag. */
   member_ids: memberTagIdsSchema.optional(),
   music: pinMusicSchema.optional(),
+  /** Lagu baru yang diunggah bersama pin, pengganti `music`. */
+  music_upload: pinMusicUploadSchema.optional(),
 });
 
 /** Metadata kecil + tag + musik + satu tiket (≤4 KB) per item carousel. */
 const MAX_BODY_BYTES =
-  4 * 1024 + MEMBER_TAG_IDS_MAX_BYTES + PIN_MUSIC_MAX_BYTES + UPLOAD_LIMITS.mediaPerPost * 4608;
+  4 * 1024 +
+  MEMBER_TAG_IDS_MAX_BYTES +
+  PIN_MUSIC_MAX_BYTES +
+  PIN_MUSIC_UPLOAD_MAX_BYTES +
+  UPLOAD_LIMITS.mediaPerPost * 4608;
 
 /** Tab lama yang belum dimuat ulang masih mengirim bentuk satu tiket. */
 function withLegacySingleItem(input: unknown): unknown {
@@ -88,6 +97,21 @@ async function save(
     return mediaFinalizeErrorResponse(finalized, "finalisasi");
   }
 
+  const songInput = input.music_upload;
+  const song = songInput
+    ? await finalizePinMusicUpload(songInput.ticket, {
+        source: finalized.source,
+        adminId: finalized.admin?.id ?? null,
+      })
+    : null;
+  if (song && !song.ok) {
+    // Gangguan Storage menyimpan semua berkas agar kiriman bisa diulang.
+    if (song.reason !== "stored-unavailable") {
+      await cleanupRejectedMediaFinalization(input, { mode: "create" });
+    }
+    return mediaFinalizeErrorResponse(song, "finalisasi");
+  }
+
   const approved = finalized.source === "admin";
   const { error } = await saveMediaRecord({
     items: finalized.items.map((item, index) => ({
@@ -109,16 +133,27 @@ async function save(
     music: input.music?.track_id
       ? { trackId: input.music.track_id, startSeconds: input.music.start_seconds }
       : null,
+    musicUpload:
+      song && songInput
+        ? {
+            path: song.path,
+            mimeType: song.mimeType,
+            title: songInput.title,
+            artist: songInput.artist,
+            durationSeconds: songInput.duration_seconds,
+            contentHash: songInput.content_hash,
+            startSeconds: songInput.start_seconds,
+          }
+        : null,
     status: approved ? "approved" : "pending",
     source: approved ? "admin" : "public",
     ip: finalized.publicIp,
     reviewedBy: approved ? finalized.admin?.id ?? null : null,
   });
   if (error) {
-    return NextResponse.json(
-      { error },
-      { status: error.includes("sudah digunakan") ? 409 : 500 },
-    );
+    // Berkasnya sudah dibersihkan, jadi tiket lama tidak bisa dipakai ulang:
+    // 409 membuat form mengunggah ulang saat dikirim lagi.
+    return NextResponse.json({ error }, { status: 409 });
   }
 
   // Kiriman publik masih pending: belum ada halaman publik yang berubah, jadi

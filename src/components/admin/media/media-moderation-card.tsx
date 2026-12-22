@@ -114,6 +114,11 @@ export function MediaModerationCard({
               className="mt-1.5"
             />
           )}
+          {media.music?.awaitingReview && (
+            <p className="text-muted mt-1 text-caption2">
+              Lagu baru · masuk pustaka bila pin disetujui
+            </p>
+          )}
         </div>
 
         <MediaAlbumSelect mediaId={media.id} albumId={media.album_id} albums={albums} />
@@ -191,7 +196,11 @@ export function MediaModerationCard({
             action={deleteMedia}
             id={media.id}
             title="Hapus media permanen?"
-            message="Berkas sampul dan seluruh slide ikut dihapus dari penyimpanan."
+            message={
+              media.music?.awaitingReview
+                ? "Berkas sampul, seluruh slide, dan lagu kirimannya ikut dihapus dari penyimpanan."
+                : "Berkas sampul dan seluruh slide ikut dihapus dari penyimpanan."
+            }
             successMessage="Media dihapus"
           />
         </div>

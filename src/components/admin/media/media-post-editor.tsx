@@ -326,15 +326,19 @@ export function MediaPostEditor({
               />
             </Field>
           )}
-          {(musicLibrary.length > 0 || media.music) && (
+          {(musicLibrary.tracks.length > 0 || media.music) && (
             <Field
               label="Musik"
               htmlFor="post-music"
-              hint="Diputar dari pustaka Musik saat pengunjung mengetuk kapsul lagu di halaman pin."
+              hint={
+                media.music?.awaitingReview
+                  ? "Lagu kiriman ini terhapus bila diganti atau dilepas sebelum pinnya disetujui."
+                  : "Menyala otomatis di halaman pin."
+              }
             >
               <PinMusicPicker
                 id="post-music"
-                library={musicLibrary}
+                library={musicLibrary.tracks}
                 value={music}
                 onChange={setMusic}
                 disabled={busy}

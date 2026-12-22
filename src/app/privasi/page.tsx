@@ -19,7 +19,7 @@ const sections = [
     icon: Database,
     plate: "bg-tone-blue text-white",
     title: "Data yang diproses",
-    body: `Saat halaman dikunjungi, website dapat mencatat ID pengunjung, alamat IP, informasi browser/perangkat, dan waktu untuk statistik serta keamanan. Saat pengunjung mengirim komentar, pesan, atau media, isi kiriman juga diproses untuk moderasi dan pencegahan penyalahgunaan. Membaca halaman publik tidak diblokir berdasarkan IP. Alamat IP dan informasi perangkat dihapus atau dianonimkan otomatis setelah ${DATA_RETENTION_DAYS} hari.`,
+    body: `Saat halaman dikunjungi, website dapat mencatat ID pengunjung, alamat IP, informasi browser/perangkat, dan waktu untuk statistik serta keamanan. Saat pengunjung mengirim komentar, pesan, atau media, isi kiriman juga diproses untuk moderasi dan pencegahan penyalahgunaan. Lagu yang diunggah bersama pin disimpan privat sampai disetujui, lalu masuk pustaka musik dan dapat dipakai pin lain. Membaca halaman publik tidak diblokir berdasarkan IP. Alamat IP dan informasi perangkat dihapus atau dianonimkan otomatis setelah ${DATA_RETENTION_DAYS} hari.`,
   },
   {
     icon: Cookie,

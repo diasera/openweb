@@ -852,6 +852,24 @@ create index if not exists music_tracks_active_sort_idx
 -- musik latar. Lagu lama tetap di playlist (bawaan true).
 alter table public.music_tracks
   add column if not exists in_playlist boolean not null default true;
+-- Lagu kiriman pengunjung menunggu bersama pinnya: `pending_media_id` terisi =
+-- belum disetujui, berkasnya di bucket privat music-inbox, dan tidak pernah
+-- terbaca publik. Menyetujui pin mengosongkannya (masuk pustaka); menghapus
+-- pin yang belum disetujui ikut menghapus lagunya.
+alter table public.music_tracks
+  add column if not exists pending_media_id uuid references public.media(id) on delete cascade;
+alter table public.music_tracks drop constraint if exists music_tracks_pending_hidden;
+alter table public.music_tracks add constraint music_tracks_pending_hidden
+  check (pending_media_id is null or not is_active);
+create unique index if not exists music_tracks_pending_media_idx
+  on public.music_tracks (pending_media_id) where pending_media_id is not null;
+-- SHA-256 berkas dari peramban pengunggah: berkas yang sama cukup disimpan sekali.
+alter table public.music_tracks add column if not exists content_hash text;
+alter table public.music_tracks drop constraint if exists music_tracks_content_hash_format;
+alter table public.music_tracks add constraint music_tracks_content_hash_format
+  check (content_hash is null or content_hash ~ '^[0-9a-f]{64}$');
+create index if not exists music_tracks_content_hash_idx
+  on public.music_tracks (content_hash) where content_hash is not null;
 
 -- Geser urutan lagu secara atomik dalam satu transaksi (bebas race condition).
 create or replace function public.reorder_music_track(
@@ -877,7 +895,8 @@ begin
 
   select array_agg(id order by sort_order asc, created_at asc, id asc)
   into v_ids
-  from public.music_tracks;
+  from public.music_tracks
+  where pending_media_id is null;
 
   if v_ids is null then
     return false;
@@ -1969,7 +1988,7 @@ grant select (
 ) on public.notifications to anon, authenticated;
 grant select (
   id, title, artist, audio_url, mime_type, duration_seconds, sort_order, is_active,
-  in_playlist, created_at, updated_at
+  in_playlist, content_hash, created_at, updated_at
 ) on public.music_tracks to anon, authenticated;
 grant select (
   id, title, description, location, url, starts_at, ends_at, is_published,
@@ -2059,16 +2078,18 @@ alter table public.site_settings
 -- Izin upload dibuat server sebagai signed URL satu-path; tak perlu policy insert anon.
 -- media-inbox PRIVAT: semua direct upload media mendarat di sini dan baru
 -- dipindah ke bucket publik `media` saat disetujui, jadi kiriman yang belum
--- dimoderasi tidak pernah punya URL publik.
+-- dimoderasi tidak pernah punya URL publik. music-inbox sama untuk lagu yang
+-- diunggah saat membuat pin: dipindah ke `music` saat pinnya disetujui.
 -- file_size_limit = UPLOAD_LIMITS di src/lib/constants.ts (dicek
--- `npm run check:media-formats`): 50 MB untuk semua bucket, sama dengan
--- Global file size limit paket Free. Di paket Pro, naikkan keduanya bersama.
+-- `npm run check:media-formats`): 50 MB sama dengan Global file size limit
+-- paket Free, dan 10 MB untuk lagu kiriman. Di paket Pro, naikkan bersama.
 -- ============================================================================
 insert into storage.buckets (id, name, public)
 values
   ('media',   'media',   true),
   ('media-inbox', 'media-inbox', false),
   ('music',   'music',   true),
+  ('music-inbox', 'music-inbox', false),
   ('members', 'members', true),
   ('blog',    'blog',    true),
   ('site',    'site',    true)
@@ -2087,6 +2108,20 @@ set
     'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/x-pn-wav'
   ]
 where id = 'music';
+
+update storage.buckets
+set
+  public = false,
+  file_size_limit = 10485760,
+  allowed_mime_types = array[
+    'audio/mpeg', 'audio/mp3', 'audio/x-mpeg',
+    'audio/mp4', 'audio/x-m4a', 'audio/mp4a-latm',
+    'audio/aac', 'audio/x-aac', 'audio/aacp',
+    'audio/ogg', 'audio/opus', 'audio/vorbis', 'application/ogg',
+    'audio/webm', 'audio/flac', 'audio/x-flac',
+    'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/x-pn-wav'
+  ]
+where id = 'music-inbox';
 
 update storage.buckets
 set

@@ -43,6 +43,7 @@ export async function verifyUploadTicket(
     const validKind =
       payload.kind === "media" ||
       payload.kind === "music" ||
+      payload.kind === "pin-music" ||
       isManagedImageKind(payload.kind);
     if (
       !validKind ||
