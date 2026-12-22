@@ -28,6 +28,7 @@ import type { MediaSlide } from "@/lib/media/slides";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
 import { LightboxFooter, LightboxHeader } from "./media-lightbox-toolbar";
+import { ResilientImage } from "./slide-media";
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 4;
@@ -106,13 +107,16 @@ export interface MediaLightboxProps {
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
   unoptimized?: boolean;
+  /** Dibuka dengan ketukan jari: tinggal fotonya, tombol muncul saat diketuk lagi. */
+  quiet?: boolean;
 }
 
 /**
  * Pusat Theater Lightbox layar penuh berbasis native `<dialog>` top-layer +
  * Motion v15 `useMotionValue` 120Hz (pinch-to-zoom, pan, swipe horizontal
  * real-time, drag-to-dismiss dengan momentum, non-passive wheel zoom,
- * thumbnail strip, dan mode Auto-Play Slideshow).
+ * thumbnail strip, dan mode Auto-Play Slideshow). Di layar sentuh satu ketukan
+ * menampilkan atau menyembunyikan semua tombolnya.
  */
 export function MediaLightbox({
   open,
@@ -122,6 +126,7 @@ export function MediaLightbox({
   initialIndex = 0,
   onIndexChange,
   unoptimized = false,
+  quiet = false,
 }: MediaLightboxProps) {
   return (
     <AnimatePresence>
@@ -134,6 +139,7 @@ export function MediaLightbox({
           initialIndex={initialIndex}
           onIndexChange={onIndexChange}
           unoptimized={unoptimized}
+          quiet={quiet}
         />
       )}
     </AnimatePresence>
@@ -147,7 +153,8 @@ function LightboxViewport({
   initialIndex,
   onIndexChange,
   unoptimized,
-}: Required<Pick<MediaLightboxProps, "onClose" | "slides" | "label" | "unoptimized">> & {
+  quiet,
+}: Required<Pick<MediaLightboxProps, "onClose" | "slides" | "label" | "unoptimized" | "quiet">> & {
   initialIndex: number;
   onIndexChange?: (index: number) => void;
 }) {
@@ -162,6 +169,7 @@ function LightboxViewport({
     y: 0,
   });
   const lastDoubleTriggerRef = useRef(0);
+  const tapTimerRef = useRef(0);
 
   const total = slides.length;
   const multiple = total > 1;
@@ -183,12 +191,14 @@ function LightboxViewport({
   const [zoomPercent, setZoomPercent] = useState(100);
   const [playing, setPlaying] = useState(false);
   const [slideProgress, setSlideProgress] = useState(0);
+  const [controlsHidden, setControlsHidden] = useState(quiet);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
     return () => {
+      window.clearTimeout(tapTimerRef.current);
       if (dialog.open) dialog.close();
     };
   }, []);
@@ -553,10 +563,16 @@ function LightboxViewport({
         Math.hypot(event.clientX - last.x, event.clientY - last.y) < 40
       ) {
         lastTapRef.current = { time: 0, x: 0, y: 0 };
+        window.clearTimeout(tapTimerRef.current);
         toggleDoubleZoom(event.clientX, event.clientY);
         return;
       }
       lastTapRef.current = { time: now, x: event.clientX, y: event.clientY };
+      // Ditunda selama ketukan kedua (perbesar) masih mungkin datang.
+      tapTimerRef.current = window.setTimeout(
+        () => setControlsHidden((hidden) => !hidden),
+        DOUBLE_TAP_MS,
+      );
     }
   }
 
@@ -586,7 +602,7 @@ function LightboxViewport({
         style={{ opacity: backdropOpacity }}
         onClick={onClose}
         aria-hidden="true"
-        className="absolute inset-0 bg-[#050507]/95"
+        className="absolute inset-0 bg-[#050507]"
       >
         {isPhoto && (
           <Image
@@ -610,6 +626,7 @@ function LightboxViewport({
         multiple={multiple}
         playing={playing}
         slideProgress={slideProgress}
+        hidden={controlsHidden && isPhoto}
         onTogglePlay={() => setPlaying((prev) => !prev)}
         onClose={onClose}
       />
@@ -667,7 +684,7 @@ function LightboxViewport({
                 Browser ini belum dapat memutar codec video tersebut.
               </video>
             ) : (
-              <Image
+              <ResilientImage
                 key={currentSlide.id}
                 src={currentSlide.url}
                 alt={slideAlt}
@@ -720,6 +737,7 @@ function LightboxViewport({
         multiple={multiple}
         isPhoto={isPhoto}
         zoomPercent={zoomPercent}
+        hidden={controlsHidden && isPhoto}
         canZoomOut={zoomPercent > MIN_SCALE * 100 + 1}
         canZoomIn={zoomPercent < MAX_SCALE * 100 - 1}
         bypassForUrl={bypassForUrl}

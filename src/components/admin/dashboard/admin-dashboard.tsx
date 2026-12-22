@@ -21,6 +21,7 @@ import {
 } from "@/lib/constants";
 import type { AdminDashboardData, DashboardPushStatus } from "@/lib/admin/dashboard";
 import type { AdminStats } from "@/lib/admin/stats";
+import { shortName } from "@/lib/members/names";
 import type { AdminAccount } from "@/lib/types/database";
 import { cn } from "@/lib/utils/cn";
 import { zonedParts } from "@/lib/utils/time";
@@ -122,7 +123,7 @@ export function AdminDashboard({
   const { stats, queue, messages, push } = data;
   const has = (feature: AdminFeature) => features.includes(feature);
   const seesAll = has("stats");
-  const firstName = admin.name.trim().split(/\s+/)[0] || admin.name;
+  const firstName = shortName(admin.name);
   const launch = features.filter(
     (feature): feature is LaunchFeature => feature !== "stats",
   );

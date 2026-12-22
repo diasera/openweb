@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import {
   ChevronLeft,
   ChevronRight,
-  Film,
   Minus,
   Pause,
   Play,
@@ -12,8 +10,21 @@ import {
   X,
 } from "lucide-react";
 import type { MediaSlide } from "@/lib/media/slides";
-import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
+import { SlideThumbnail } from "./slide-media";
+
+/**
+ * Di ponsel tombol mengambang di atas foto, jadi fotonya memakai layar penuh.
+ * Yang tersembunyi tetap bisa difokus papan ketik dan pembaca layar.
+ */
+function controlsClass(hidden: boolean, className: string) {
+  return cn(
+    "pointer-events-none relative z-20 flex shrink-0 flex-col transition-opacity duration-200 max-sm:absolute max-sm:inset-x-0",
+    hidden &&
+      "opacity-0 not-has-[:focus-visible]:[&_*]:pointer-events-none has-[:focus-visible]:opacity-100",
+    className,
+  );
+}
 
 export function LightboxHeader({
   label,
@@ -22,6 +33,7 @@ export function LightboxHeader({
   multiple,
   playing,
   slideProgress,
+  hidden,
   onTogglePlay,
   onClose,
 }: {
@@ -31,12 +43,13 @@ export function LightboxHeader({
   multiple: boolean;
   playing: boolean;
   slideProgress: number;
+  hidden: boolean;
   onTogglePlay: () => void;
   onClose: () => void;
 }) {
   return (
     <header
-      className="pointer-events-none relative z-20 flex shrink-0 flex-col gap-2 px-4 pb-2"
+      className={controlsClass(hidden, "top-0 gap-2 px-4 pb-2")}
       style={{ paddingTop: "max(0.75rem, var(--safe-top))" }}
     >
       {multiple && playing && (
@@ -104,6 +117,7 @@ export function LightboxFooter({
   multiple,
   isPhoto,
   zoomPercent,
+  hidden,
   canZoomOut,
   canZoomIn,
   bypassForUrl,
@@ -117,6 +131,7 @@ export function LightboxFooter({
   multiple: boolean;
   isPhoto: boolean;
   zoomPercent: number;
+  hidden: boolean;
   canZoomOut: boolean;
   canZoomIn: boolean;
   bypassForUrl: (url: string) => boolean;
@@ -126,7 +141,7 @@ export function LightboxFooter({
 }) {
   return (
     <footer
-      className="pointer-events-none relative z-20 flex shrink-0 flex-col items-center gap-2.5 px-4 pt-2"
+      className={controlsClass(hidden, "bottom-0 items-center gap-2.5 px-4 pt-2")}
       style={{ paddingBottom: "max(0.85rem, var(--safe-bottom))" }}
     >
       {multiple && (
@@ -152,27 +167,7 @@ export function LightboxFooter({
                     : "border-white/15 opacity-55 hover:opacity-90",
                 )}
               >
-                {!slide.url ? (
-                  <span
-                    className="block size-full"
-                    style={{ background: gradientCss(slide.id) }}
-                  />
-                ) : slide.type === "video" ? (
-                  <span className="grid size-full place-items-center bg-white/10 text-white">
-                    <Film className="size-4" aria-hidden="true" />
-                  </span>
-                ) : (
-                  <Image
-                    src={slide.url}
-                    alt=""
-                    fill
-                    sizes="44px"
-                    quality={40}
-                    unoptimized={bypassForUrl(slide.url)}
-                    draggable={false}
-                    className="object-cover"
-                  />
-                )}
+                <SlideThumbnail slide={slide} unoptimized={bypassForUrl(slide.url)} />
               </button>
             );
           })}

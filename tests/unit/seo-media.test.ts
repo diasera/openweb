@@ -5,6 +5,7 @@ import {
   mediaDescription,
   mediaSitemapVideo,
   mediaTitle,
+  pinLabel,
 } from "@/lib/seo/media";
 import { mediaStructuredData } from "@/lib/seo/structured-data";
 import { xmlEscape } from "@/lib/seo/xml";
@@ -72,6 +73,24 @@ describe("Judul Pin", () => {
     expect(mediaTitle(pin({ type: "video", uploader_name: null, category: null }))).toBe(
       "Video · 16 Des 2026, 14.05",
     );
+  });
+});
+
+describe("Sebutan singkat Pin", () => {
+  it("sama dengan judul bila pin bernama atau bernomor di album", () => {
+    const context = { albumTitle: "Study Tour Bali", albumPosition: 3 };
+    expect(pinLabel(pin({ title: "Upacara Bendera" }))).toBe("Upacara Bendera");
+    expect(pinLabel(pin(), context)).toBe(mediaTitle(pin(), context));
+  });
+
+  it("memakai kategori dan nama depan tanpa tanggal dan jam", () => {
+    expect(pinLabel(pin({ uploader_name: "Nadia Putri" }))).toBe("Kegiatan dari Nadia");
+  });
+
+  it("tidak menyebut pengunggah anonim", () => {
+    expect(pinLabel(pin({ uploader_name: null }))).toBe("Kegiatan");
+    expect(pinLabel(pin({ uploader_name: "Anonim" }))).toBe("Kegiatan");
+    expect(pinLabel(pin({ uploader_name: null, category: null, type: "video" }))).toBe("Video");
   });
 });
 

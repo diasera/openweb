@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MotionPage } from "@/components/motion";
+import { cn } from "@/lib/utils/cn";
 import {
   IslandRegistrar,
   type IslandRouteConfig,
@@ -17,6 +18,7 @@ export function PageShell({
   profileTabLabel,
   showNotificationPrompt,
   trackVisitor = true,
+  bleed = false,
   children,
 }: {
   header?: IslandRouteConfig;
@@ -24,6 +26,8 @@ export function PageShell({
   profileTabLabel?: "Profil" | "Admin";
   showNotificationPrompt?: boolean;
   trackVisitor?: boolean;
+  /** Isi halaman sampai ke tepi layar, termasuk di balik kapsul dan bilah bawah. */
+  bleed?: boolean;
   children: ReactNode;
 }) {
   const tabBarVisible =
@@ -49,7 +53,7 @@ export function PageShell({
       <main
         id="main-content"
         tabIndex={-1}
-        className={`${pageMainClass(hideTabBar)} outline-hidden`}
+        className={cn(pageMainClass({ hideTabBar, bleed }), "outline-hidden")}
       >
         <MotionPage>{children}</MotionPage>
       </main>

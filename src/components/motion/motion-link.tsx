@@ -8,6 +8,11 @@ import { useAppMotion } from "./motion-context";
 type MotionLinkProps = Omit<ComponentProps<typeof Link>, "href" | "onClick"> & {
   href: Route | (string & {});
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /**
+   * Siapkan seluruh isi tujuan saat ada minat, bukan hanya kerangkanya. Untuk
+   * halaman yang tersimpan (ISR) seperti Pin, sehingga morph-nya tidak terputus.
+   */
+  prepareFully?: boolean;
 };
 
 /** Pertahankan aksi bawaan peramban untuk tab baru, unduhan, dan klik khusus. */
@@ -31,6 +36,7 @@ export function MotionLink({
   onPointerEnter,
   onFocus,
   prefetch,
+  prepareFully = false,
   ...props
 }: MotionLinkProps) {
   const { navigate } = useAppMotion();
@@ -61,7 +67,9 @@ export function MotionLink({
     <Link
       {...props}
       href={href as Route}
-      prefetch={prefetch === undefined ? (intentHref === href ? null : false) : prefetch}
+      prefetch={
+        prefetch === undefined ? (intentHref === href ? prepareFully || null : false) : prefetch
+      }
       onClick={handleClick}
       onPointerEnter={(event) => {
         onPointerEnter?.(event);

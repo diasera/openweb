@@ -13,6 +13,7 @@ import {
 import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
 import { adminFeatureHref, MEDIA_ADMIN_SECTIONS } from "@/lib/constants";
 import { slugify, withPreviousSlug } from "@/lib/utils/slug";
+import { revalidatePinPages } from "@/lib/media/revalidate";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 import {
   validationErrorMessage,
@@ -34,6 +35,8 @@ function revalidateAlbums(slugs: ReadonlyArray<string | null | undefined>) {
   revalidatePath("/album");
   revalidatePath("/agenda");
   for (const slug of new Set(slugs)) if (slug) revalidatePath(`/album/${slug}`);
+  // Nama album dan urutan isinya tampil di halaman pin.
+  revalidatePinPages();
   revalidateSeoIndexes();
 }
 
@@ -167,6 +170,5 @@ export async function setMediaAlbum(
           ?.slug
       : null;
   revalidateAlbums([albumSlug, previousSlug]);
-  revalidatePath(`/pin/${mediaId}`);
   return {};
 }

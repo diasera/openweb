@@ -20,6 +20,9 @@ export interface AudioBands {
 
 const ZERO_BANDS: AudioBands = { bass: 0, mid: 0, treble: 0, energy: 0 };
 
+/** Elemen yang membaca `--audio-*` di motion.css. */
+const AUDIO_VISUALS = ".spatial-audio-alive, .spatial-eq-bar";
+
 /** True bila URL aman dibaca oleh Web Audio API dengan `crossOrigin="anonymous"`. */
 export function isCorsSafeAudioUrl(
   url: string,
@@ -124,6 +127,15 @@ export class AudioReactorController {
     }
   }
 
+  /**
+   * Variabel di root diwarisi semua elemen, jadi tiap tulisan menghitung ulang
+   * gaya seluruh halaman. Tanpa visual yang memakainya (mis. halaman Pin),
+   * lagu tetap berbunyi dan halaman tetap ringan.
+   */
+  private hasVisuals(): boolean {
+    return document.querySelector(AUDIO_VISUALS) !== null;
+  }
+
   private isPausedByEnv(): boolean {
     if (typeof document === "undefined") return true;
     return document.hidden || document.documentElement.dataset.spatial === "eco";
@@ -155,6 +167,12 @@ export class AudioReactorController {
 
     if (now - this.lastTick >= 32) {
       this.lastTick = now;
+      if (!this.hasVisuals()) {
+        this.smooth = { ...ZERO_BANDS };
+        this.writeRootVars(ZERO_BANDS);
+        this.rafId = requestAnimationFrame(this.tickLoop);
+        return;
+      }
       let target: AudioBands = ZERO_BANDS;
 
       if (this.analyser && this.bins) {

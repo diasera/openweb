@@ -18,6 +18,8 @@ interface InlineTextComposerProps {
   submitAriaLabel?: string;
   maxLength?: number;
   inputRef?: RefObject<HTMLInputElement | null>;
+  /** Tombol kecil di depan kolom tulis (mis. nama tampilan komentar). */
+  leading?: ReactNode;
 }
 
 /** Tampilan composer pill bersama untuk komentar dan pesan publik. */
@@ -34,12 +36,19 @@ export function InlineTextComposer({
   submitAriaLabel,
   maxLength = 500,
   inputRef,
+  leading,
 }: InlineTextComposerProps) {
   const inputId = useId();
   const showCounter = value.length >= Math.floor(maxLength * 0.8);
   return (
     <form onSubmit={onSubmit}>
-      <div className={fieldClass("within", "flex items-center gap-2 rounded-full p-1 pl-4")}>
+      <div
+        className={fieldClass(
+          "within",
+          cn("flex items-center gap-2 rounded-full p-1", !leading && "pl-4"),
+        )}
+      >
+        {leading}
         <input
           id={inputId}
           name="content"

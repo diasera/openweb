@@ -73,6 +73,11 @@ html {
   animation: none;
 }
 
+/* Fotonya sudah tiba bersama jari; halaman tidak boleh bergerak lagi. */
+.route-motion[data-motion="swipe"] {
+  animation: none;
+}
+
 /* Saat View Transition browser aktif (morph elemen bersama), posisi akhir rute
  * baru harus diambil pada koordinat istirahat tanpa digeser animasi masuk 3D. */
 html:active-view-transition .route-motion {
@@ -852,6 +857,34 @@ html[data-theme-transition]::view-transition-new(root) {
   }
 }
 
+/* ---- Rel geser satu layar satu item (useSnapTrack) --------------------------
+ * Usapan memakai scroll-snap bawaan peramban: satu usapan = satu item. */
+.snap-track {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: manipulation;
+}
+
+.snap-track::-webkit-scrollbar {
+  display: none;
+}
+
+.snap-track > * {
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+/* Diseret tetikus: rel mengikuti kursor tanpa ditarik snap. */
+.snap-track[data-dragging] {
+  scroll-snap-type: none;
+}
+
+.snap-track[data-dragging],
+.snap-track[data-dragging] * {
+  cursor: grabbing;
+}
+
 /* ---- Rail tepi pudar --------------------------------------------------------
  * Baris gulir horizontal memudar di kedua tepi agar konten terasa berlanjut;
  * tepi kiri baru pudar setelah digulir (scroll-driven, tanpa JS). */
@@ -1040,6 +1073,10 @@ html[data-theme-transition]::view-transition-new(root) {
   }
 }
 
+.route-motion[data-motion="swipe"] .motion-skeleton-screen {
+  animation: none;
+}
+
 /* Cincin gradien berputar (avatar-ring) — hanya saat diminta, karena gerak
  * terus-menerus di banyak avatar justru terasa ramai. */
 .motion-ring-spin .avatar-ring::before,
@@ -1135,7 +1172,7 @@ html[data-render-quality="lite"] .motion-live-dot::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-motion:not([data-motion="initial"]) {
+  .route-motion:not([data-motion="initial"], [data-motion="swipe"]) {
     --route-x: 0px;
     --route-y: 0px;
     --route-z: 0px;

@@ -25,6 +25,16 @@ const MIN_DARK_APCA_LC = 42;
 const PRIMARY_TINT = 0.12;
 
 /**
+ * Warna tersulit panel halaman Pin, yang latarnya ikut cahaya foto: foto hitam
+ * di tema terang, foto putih di tema gelap (sudah termasuk tabir dan alas
+ * panel di pin.module.css). Aksen di atasnya dihitung terhadap warna ini.
+ */
+export const PHOTO_PANEL: Record<"light" | "dark", Rgb> = {
+  light: [200, 202, 206],
+  dark: [74, 76, 84],
+};
+
+/**
  * Token tema yang boleh di-override secara langsung dari menu Setting. Nilai =
  * channel RGB (mis. "230 0 35"). Dipakai layout (inject :root) & form Setting.
  */
@@ -291,6 +301,14 @@ export function themeCss(theme: ThemeTokens | null | undefined): string | null {
 
     rootLines.push(
       `--primary-readable:${rgbChannels(lightReadable)};`,
+      `--primary-on-photo:${rgbChannels(
+        readablePrimaryOklch(
+          primary,
+          withPrimaryTints([PHOTO_PANEL.light], primary),
+          "darker",
+          preset.light.foreground,
+        ),
+      )};`,
       `--primary-strong:${rgbChannels(primaryStrongOklch(primary))};`,
       `--primary-foreground:${rgbChannels(primaryForeground(primary))};`,
       `--primary-oklch:${formatOklch({ ...primaryOklch, c: Math.min(0.32, primaryOklch.c * 1.06) })};`,
@@ -301,6 +319,14 @@ export function themeCss(theme: ThemeTokens | null | undefined): string | null {
       `--primary:${rgbChannels(darkPrimary)};`,
       `--accent:${rgbChannels(darkAccent)};`,
       `--primary-readable:${rgbChannels(darkReadable)};`,
+      `--primary-on-photo:${rgbChannels(
+        readablePrimaryOklch(
+          darkPrimary,
+          withPrimaryTints([PHOTO_PANEL.dark], darkPrimary),
+          "lighter",
+          preset.dark.foreground,
+        ),
+      )};`,
       `--primary-strong:${rgbChannels(primaryStrongOklch(darkPrimary))};`,
       `--primary-foreground:${rgbChannels(primaryForeground(darkPrimary))};`,
       `--primary-oklch:${formatOklch({ ...darkPrimaryOklch, c: Math.min(0.3, darkPrimaryOklch.c * 1.05) })};`,

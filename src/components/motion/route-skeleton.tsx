@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { pageMainClass } from "@/components/public/page-main";
 import { SkeletonScreen } from "@/components/ui/skeleton";
@@ -9,6 +10,7 @@ import {
   resolveAppRouteSkeleton,
   type SkeletonLayoutId,
 } from "@/lib/navigation/app-routes";
+import { useAppMotion } from "./motion-context";
 import { MotionPage } from "./motion-page";
 
 /** Satu titik baca: route auth, registry admin, lalu registry publik. */
@@ -27,13 +29,16 @@ function routeSkeleton(pathname: string): SkeletonLayoutId {
  * Di dalam AdminShell, PageShell sudah menyediakan keduanya.
  */
 function RouteSkeleton({ framed = false }: { framed?: boolean }) {
+  const { transition } = useAppMotion();
+  // Datang dari geseran: fotonya sudah di layar, jadi kerangkanya ikut diam.
+  const [swiped] = useState(transition === "swipe");
   const layout = SKELETON_LAYOUTS[routeSkeleton(usePathname() || "/")];
   const screen = <SkeletonScreen label={layout.label}>{layout.content()}</SkeletonScreen>;
 
   if (!framed) return screen;
   return (
-    <main className={pageMainClass()}>
-      <MotionPage profile="utility" navigationReady={false}>
+    <main className={pageMainClass({ bleed: layout.bleed })}>
+      <MotionPage profile={swiped ? "swipe" : "utility"} navigationReady={false}>
         {screen}
       </MotionPage>
     </main>

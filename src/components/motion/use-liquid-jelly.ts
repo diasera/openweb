@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { useMotionValue, useSpring } from "motion/react";
+import { isTypingTarget } from "@/lib/utils/dom";
 import { SPRING_LIQUID_JELLY, rubberBandSigned } from "./springs";
 
 export interface LiquidPinchOptions {
@@ -80,16 +81,6 @@ export function computeVolumePreservingPinch(
   const intensity = Number(Math.min(1, Math.hypot(px, py)).toFixed(4));
 
   return { x, y, scaleX, scaleY, originX, originY, intensity };
-}
-
-function isTypingElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
 }
 
 export interface UseLiquidJellyOptions extends LiquidPinchOptions {
@@ -186,7 +177,7 @@ export function useLiquidJelly<T extends HTMLElement = HTMLElement>(
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<T>) => {
       if (disabled || event.button > 0) return;
-      if (ignoreTypingTargets && isTypingElement(event.target)) return;
+      if (ignoreTypingTargets && isTypingTarget(event.target)) return;
       if (
         ignoreSelector &&
         event.target instanceof Element &&

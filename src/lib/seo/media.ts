@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import type { MediaRow, SiteSettingsRow } from "@/lib/types/database";
+import { namedUploader } from "@/lib/media/metadata";
+import { shortName } from "@/lib/members/names";
 import { plainText } from "@/lib/utils/reading-time";
 import { formatSiteDate, formatSiteDateTime } from "@/lib/utils/time";
 import { absoluteUrl, PIN_OG_CARD_PATH } from "./index";
@@ -24,6 +26,15 @@ function kindLabel(media: Pick<MediaRow, "type">) {
   return media.type === "video" ? "Video" : "Foto";
 }
 
+/** Judul atau caption, lalu nomor urut di album; `null` bila pin tidak punya keduanya. */
+function namedTitle(media: MediaSeoFields, context: MediaSeoContext): string | null {
+  const explicit = media.title?.trim() || plainText(media.caption, 70);
+  if (explicit) return explicit;
+  if (!context.albumPosition) return null;
+  const album = context.albumTitle?.trim();
+  return `${kindLabel(media)} ke-${context.albumPosition}${album ? ` · ${album}` : ""}`;
+}
+
 /**
  * Judul tunggal sebuah pin untuk <title>, h1, breadcrumb, data terstruktur,
  * dan sitemap. Pin tanpa judul/caption dulu berjudul "Foto Kegiatan ·
@@ -32,17 +43,24 @@ function kindLabel(media: Pick<MediaRow, "type">) {
  * tanggal, dan jam.
  */
 export function mediaTitle(media: MediaSeoFields, context: MediaSeoContext = {}): string {
-  const explicit = media.title?.trim() || plainText(media.caption, 70);
-  if (explicit) return explicit;
-  const kind = kindLabel(media);
-  if (context.albumPosition) {
-    const album = context.albumTitle?.trim();
-    return `${kind} ke-${context.albumPosition}${album ? ` · ${album}` : ""}`;
-  }
+  const named = namedTitle(media, context);
+  if (named) return named;
   const category = media.category?.trim();
   const uploader = media.uploader_name?.trim();
-  const subject = `${kind}${category ? ` ${category}` : ""}${uploader ? ` dari ${uploader}` : ""}`;
+  const subject = `${kindLabel(media)}${category ? ` ${category}` : ""}${uploader ? ` dari ${uploader}` : ""}`;
   return `${subject} · ${formatSiteDateTime(media.created_at)}`;
+}
+
+/**
+ * Sebutan singkat pin untuk layar sempit (kapsul atas, kartu Berikutnya).
+ * Tanpa tanggal dan jam, jadi tidak dijamin unik: jangan dipakai untuk SEO.
+ */
+export function pinLabel(media: MediaSeoFields, context: MediaSeoContext = {}): string {
+  const named = namedTitle(media, context);
+  if (named) return named;
+  const subject = media.category?.trim() || kindLabel(media);
+  const uploader = namedUploader(media.uploader_name);
+  return uploader ? `${subject} dari ${shortName(uploader)}` : subject;
 }
 
 /** Deskripsi unik sebuah pin; caption tetap paling diutamakan. */

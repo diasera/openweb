@@ -19,6 +19,7 @@ import {
   nextAvailableMemberSlug,
 } from "@/lib/members/slug";
 import { withPreviousSlug } from "@/lib/utils/slug";
+import { revalidatePinPages } from "@/lib/media/revalidate";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 import {
   removeManagedImageIfUnused,
@@ -53,6 +54,8 @@ function revalidateMembers(paths: ReadonlyArray<string | null | undefined> = [])
   revalidatePath("/kilas-balik");
   updateTag("wrapped");
   for (const path of new Set(paths)) if (path) revalidatePath(path);
+  // Nama dan foto anggota yang ditandai tampil di halaman pin.
+  revalidatePinPages();
   revalidateSeoIndexes();
 }
 

@@ -17,6 +17,7 @@ export function PinMusicButton({
   startSeconds,
   autoplay = false,
   compact = false,
+  titleOnly = false,
   className,
 }: {
   track: PublicMusicTrack;
@@ -24,6 +25,8 @@ export function PinMusicButton({
   autoplay?: boolean;
   /** Versi kecil untuk kartu moderasi dan pemilih musik. */
   compact?: boolean;
+  /** Hanya judul yang tampil; artisnya tetap dibacakan pembaca layar. */
+  titleOnly?: boolean;
   className?: string;
 }) {
   const soundtrack = useContentSoundtrack({ track, startSeconds, autoplay });
@@ -79,7 +82,7 @@ export function PinMusicButton({
         {soundtrack.status === "blocked" && (
           <span className="text-primary-readable">Ketuk untuk suara · </span>
         )}
-        {label}
+        {titleOnly ? track.title : label}
       </span>
     </button>
   );

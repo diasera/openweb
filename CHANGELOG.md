@@ -31,9 +31,19 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Pilihan lagu Songfess hanya menampilkan lagu playlist situs, tidak termasuk lagu khusus Pin. Pencarian anggota dan lagu berbagi satu aturan pencocokan teks (tanpa beda huruf besar dan aksen).
 - Pin tidak lagi menandai anggota secara otomatis dari nama di teksnya; nama yang cocok kini hanya menjadi saran di form. Tag lama tetap tersimpan, tidak ikut terhapus saat nama anggota diubah, dan dapat dirapikan admin lewat Edit postingan. Artikel tetap mencocokkan nama anggota secara otomatis.
 - Foto Pin yang sisi terpanjangnya lebih dari 2048 px kini diperkecil di perangkat sebelum diunggah, lewat jalur ekspor editor foto (WebP, rasio dan orientasi tetap). Unggahan jadi jauh lebih ringan, dan pengoptimal gambar tidak lagi kehabisan waktu saat mengambil berkas kamera berukuran beberapa MB. Foto yang sudah dalam batas, video, dan gambar animasi tidak disentuh. Editor tetap memakai berkas beresolusi penuh agar hasil crop tetap tajam. Pin yang sudah ada tidak berubah.
+- Halaman Pin tampil imersif. Di ponsel foto tampil utuh dari tepi ke tepi layar (foto yang sangat tinggi mengikuti tinggi layar), dan latar halamannya mengambil cahaya dari foto itu. Saat digulir, panel detail meluncur menutupi foto yang perlahan meredup. Di laptop foto diam di kiri dengan ukuran jauh lebih besar, sedangkan detail dan Pin Lainnya mengalir di kanan. Titik dan penghitung slide diganti rel foto kecil di luar foto, dan tombol perbesar diganti dengan mengetuk fotonya. Selama foto utamanya dimuat, versi samarnya tampil lebih dulu supaya layar tidak kosong.
+- Keterangan Pin menjadi satu panel. Kapsul lagu berada di baris pengunggah, dan anggota yang ditandai diringkas menjadi satu baris ("Bersama Nadia, Raka, dan 4 lainnya") yang bisa dibuka. Pin tanpa komentar cukup menampilkan satu kolom tulis; nama tampilan diatur dari tombol di dalam kolom itu.
+- Kapsul atas dan kartu Berikutnya memakai sebutan Pin yang singkat, misalnya "Kegiatan dari Nadia". Judul lengkapnya tetap dipakai mesin pencari dan tautan yang dibagikan.
+- Tampilan layar penuh di ponsel memakai seluruh layar. Satu ketukan menyembunyikan atau menampilkan semua tombolnya; foto yang dibuka dari halaman Pin langsung tampil tanpa tombol.
+- Halaman Pin kini disimpan setelah dibuka pertama kali, tidak lagi dirender ulang di setiap kunjungan. Isinya disegarkan saat Pin, album, anggota, reaksi, atau komentarnya berubah. Menunjuk kartu Pin dengan tetikus menyiapkan halamannya lebih dulu.
+- Ajakan mengaktifkan notifikasi tidak lagi melayang di halaman Pin. Beranda, Galeri, dan halaman lain tetap menampilkannya.
 
 ### Diperbaiki
 
+- Halaman tidak lagi berkedip sekali sesaat sebelum berpindah pada navigasi pertama setelah situs dibuka.
+- Lagu yang sedang diputar tidak lagi membuat seluruh halaman menghitung ulang gayanya puluhan kali per detik. Efek visual yang mengikuti lagu kini hanya berjalan bila ada kartu yang memakainya.
+- Alamat Pin yang tidak ada atau belum disetujui kini menjawab 404, bukan halaman kosong berstatus 200.
+- Foto Pin tetap tampil saat pengoptimal gambar gagal, misalnya karena koneksi server lambat atau kuotanya habis. Halaman Pin dan tampilan layar penuh memuat berkas aslinya, dan foto kecil menjadi gradien, bukan ikon rusak.
 - Navigasi dan filter hanya menggandakan isi saat lensa pembesar tampil. Pil langsung pindah ke pilihan terdekat saat pengurangan gerak aktif. Geser di tepi kategori kini menggulir wadah daftar yang sesuai.
 - Pengukuran awal kontrol dan daftar horizontal mengikuti tata letak dari peramban. Kartu hitung mundur di beranda tampil tanpa kemiringan awal agar pil aktif tepat menutupi satuan waktu yang dipilih.
 - Pemeriksaan slug anggota mengikuti daftar rute admin di `src/lib/navigation/admin-routes.ts` dan memeriksa kesesuaiannya dengan skema.
@@ -59,6 +69,8 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Ditambahkan
 
+- Geser antar-Pin. Setelah foto terakhir, geseran berikutnya langsung masuk ke Pin lain; geser balik kembali ke foto terakhir Pin sebelumnya. Urutannya Pin dalam album yang sama, lalu Pin terbaru. Alamat, lagu, dan komentar mengikuti Pin yang terlihat, dan tombol Kembali langsung ke halaman asal. Di laptop tersedia tombol panah, panah keyboard ← →, dan seretan tetikus. Kartu Berikutnya selalu terlihat walau fotonya banyak.
+- "Unduh foto ini" di menu ⋯ halaman Pin menyimpan berkas asli foto atau video yang sedang dilihat.
 - Mode grafis ringan otomatis untuk penghemat data, keterbatasan grafis, dan gulir yang tersendat berulang. Pengunjung juga dapat menonaktifkan Tampilan Spasial di Profil.
 - Fungsi baca `gallery_media_page` di `supabase/schema.sql` menghitung hasil dan mengirim satu halaman kartu publik. Instalasi yang belum memiliki fungsi ini memakai pembacaan bertahap. Lihat [alur galeri](./docs/ARCHITECTURE.md#pencarian-dan-paginasi-galeri).
 - Kartu sosial Pin di `/api/og/pin/[id]`. Kartu ini menjadi gambar pratinjau Pin video serta thumbnail data terstruktur `VideoObject`.
@@ -74,6 +86,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Dihapus
 
+- Tombol Media asli serta kartu Sebelumnya/Berikutnya khusus album di halaman Pin, diganti "Unduh foto ini" dan geser antar-Pin.
 - Kode yang tidak lagi dipakai: komponen `Emblem3D` beserta `LazyEmblem3D`, hook `useMotionPresence`, konstanta `SPRING_SMOOTH` dan `SPRING_BOUNCY`, fungsi `clearDeviceCookie`, `isTrustedDeviceFor`, dan `takeSharedFiles`, serta ekspor ulang `ADMIN_LEGACY_PATHS` dari `src/lib/constants.ts`.
 - Fitur Simpan beserta seluruh kodenya: tombol Simpan dan ketuk dua kali untuk menyimpan di carousel, halaman `/tersimpan`, API `/api/tersimpan`, hook `useSavedItems` (termasuk impor/ekspor JSON), fungsi baca `getMediaByIds` dan `getPublishedPostsByIds`, batas `SAVED_ITEM_LIMITS`, serta komponen `PinMedia`. `share-save.tsx` menjadi `share-button.tsx` dan hanya berisi tombol Bagikan.
 - Orb aksi cepat di pojok desktop. Tombol Buat kini ada di rel navigasi kapsul atas, dan pintasan lainnya di panel cepat.

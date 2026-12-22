@@ -8,6 +8,7 @@ import * as m from "motion/react-m";
 import { useLiquidJelly } from "@/components/motion";
 import type { AppQuickLink, AppTab } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
+import { isTypingTarget } from "@/lib/utils/dom";
 import type {
   IslandAnnouncement,
   IslandBrand,
@@ -87,17 +88,6 @@ function renderView(view: IslandView, context: IslandViewContext) {
   );
 }
 
-/** Pintasan pencarian cepat tidak boleh mencuri ketikan di kolom input/editor. */
-function isTypingTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
 const ISLAND_VIEW_TRANSITION = {
   duration: 0.16,
   ease: [0.22, 1, 0.36, 1] as const,
@@ -153,6 +143,7 @@ export const DynamicIslandViewport = memo(function DynamicIslandViewport({
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === "k" &&
         !(event.target instanceof HTMLElement && event.target.isContentEditable);
+      // Pintasan pencarian cepat tidak boleh mencuri ketikan di kolom input/editor.
       const slash =
         event.key === "/" &&
         !event.metaKey &&

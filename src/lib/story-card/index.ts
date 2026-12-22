@@ -1,6 +1,7 @@
 "use client";
 
 import { encodeQrMatrix } from "@/lib/qr";
+import { saveBlob } from "@/lib/utils/save-file";
 
 const STORY_WIDTH = 1080;
 const STORY_HEIGHT = 1920;
@@ -917,17 +918,7 @@ export async function renderStoryCardBlob(spec: StoryCardSpec): Promise<Blob> {
 export async function downloadStoryCardPng(spec: StoryCardSpec): Promise<string> {
   const blob = await renderStoryCardBlob(spec);
   const filename = safeStoryFilename(spec.filename);
-  const objectUrl = URL.createObjectURL(blob);
-  try {
-    const anchor = document.createElement("a");
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
-  }
+  saveBlob(blob, filename);
   return filename;
 }
 
@@ -970,16 +961,6 @@ export async function shareOrDownloadStoryCard(
     }
   }
 
-  const objectUrl = URL.createObjectURL(blob);
-  try {
-    const anchor = document.createElement("a");
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 2500);
-  }
+  saveBlob(blob, filename);
   return "downloaded";
 }

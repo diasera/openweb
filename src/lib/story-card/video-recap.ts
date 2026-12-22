@@ -1,5 +1,6 @@
 "use client";
 
+import { saveBlob } from "@/lib/utils/save-file";
 import type { CommunityWrappedData } from "@/lib/wrapped";
 
 const VIDEO_W = 720;
@@ -345,14 +346,7 @@ export async function exportWrappedVideoRecap({
   stream.getTracks().forEach((track) => track.stop());
 
   const filename = `kilas-balik-recap-${data.year ?? "semua"}.${format.ext}`;
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  saveBlob(blob, filename);
 
   return { filename, ext: format.ext };
 }

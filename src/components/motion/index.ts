@@ -10,6 +10,8 @@ export {
   resolveClosestCellIndex,
   type ScrubCellBounds,
 } from "./use-liquid-chart-scrub";
+export { useArrowKeys } from "./use-arrow-keys";
+export { resolveDragTarget, useSnapTrack } from "./use-snap-track";
 export {
   useLiquidScrub,
   resolveScrubTargetIndex,

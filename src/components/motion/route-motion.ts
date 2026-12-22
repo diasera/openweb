@@ -15,7 +15,9 @@ export type RouteMotionKind =
   | "present"
   | "dismiss"
   | "utility"
-  | "fade";
+  | "fade"
+  /** Isi berikutnya sudah digeser masuk oleh jari (antar-Pin), jadi rutenya diam. */
+  | "swipe";
 
 interface RouteDescriptor {
   level: number;

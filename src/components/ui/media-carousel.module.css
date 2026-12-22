@@ -1,24 +1,6 @@
-/* Carousel media bergaya galeri foto modern: swipe native (scroll-snap) dan
- * page control kapsul kaca. Kurva memakai token spring di motion.css agar
- * terasa sama dengan island, tab bar, dan sheet. */
-
-.track {
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  touch-action: manipulation;
-}
-
-.track::-webkit-scrollbar {
-  display: none;
-}
-
-.slide {
-  scroll-snap-align: center;
-  /* Satu usapan = satu slide, seperti carousel carousel sosial. */
-  scroll-snap-stop: always;
-}
+/* Page control kapsul kaca untuk carousel media. Rel gesernya memakai
+ * `.snap-track` (motion.css); kurva memakai token spring agar terasa sama
+ * dengan island, tab bar, dan sheet. */
 
 .pager {
   color: white;
@@ -43,18 +25,6 @@
 .dot[aria-current="true"] {
   width: 1rem;
   background-color: white;
-}
-
-.arrow {
-  opacity: 0;
-  transition:
-    opacity var(--motion-fast) ease-out,
-    transform var(--motion-sheet) var(--motion-spring-bouncy);
-}
-
-.root:hover .arrow,
-.root:focus-within .arrow {
-  opacity: 1;
 }
 
 .counter {

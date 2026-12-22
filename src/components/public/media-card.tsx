@@ -4,16 +4,11 @@ import {
   mediaDisplayAspectRatio,
   responsiveImageSizes,
 } from "@/lib/media/display";
+import { namedUploader } from "@/lib/media/metadata";
 import { MediaPreview } from "@/components/ui/media-preview";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 import { MediaBadges } from "./media-badges";
-
-function formatUploader(raw: string | null | undefined): string {
-  const cleaned = raw?.trim();
-  if (!cleaned || /^anonymous$/i.test(cleaned)) return "Anonim";
-  return cleaned;
-}
 
 /**
  * Kartu media fotografi-utama untuk Masonry (Beranda, Galeri, Album):
@@ -47,10 +42,10 @@ export function MediaCard({
     ? Math.max(0.82, Math.min(1.38, rawRatio))
     : rawRatio;
   const label = media.title?.trim() || media.caption?.trim() || null;
-  const uploader = formatUploader(media.uploader_name);
+  const uploader = namedUploader(media.uploader_name) ?? "Anonim";
 
   return (
-    <MotionLink href={`/pin/${media.id}`} className="group block">
+    <MotionLink href={`/pin/${media.id}`} prepareFully className="group block">
       <SharedMorph name={`pin-${media.id}`} enabled={enableMorph}>
         <div
           data-depth-tilt

@@ -364,7 +364,8 @@ const APP_ROUTE_REGISTRY: readonly AppRouteDefinition[] = [
     chrome: {
       island: { variant: "sub", title: "", backHref: "/galeri" },
       tabBarVisible: true,
-      notificationPromptVisible: true,
+      // Ajakannya melayang di atas foto dan komentar; Beranda dan Galeri tetap menawarkannya.
+      notificationPromptVisible: false,
     },
     motion: { level: 2, parent: "/galeri" },
     skeleton: "pin",

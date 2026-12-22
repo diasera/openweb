@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { SkeletonLayoutId } from "@/lib/navigation/app-routes";
+import { PinSkeleton } from "@/components/public/pin/pin-skeleton";
 import { cardClass } from "@/components/ui/card";
 import {
   Skeleton,
@@ -19,6 +20,8 @@ import {
 interface SkeletonLayout {
   /** Diumumkan pembaca layar selama halaman dimuat. */
   label: string;
+  /** Sampai ke tepi layar, sama dengan `bleed` di PageShell halamannya. */
+  bleed?: boolean;
   content: () => ReactNode;
 }
 
@@ -135,23 +138,8 @@ export const SKELETON_LAYOUTS: Record<SkeletonLayoutId, SkeletonLayout> = {
   },
   pin: {
     label: "Memuat pin",
-    content: () => (
-      <div className="mx-auto max-w-lg space-y-5 lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
-        <Skeleton className="rounded-ios-lg aspect-4/5 w-full" />
-        <div className="space-y-5">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-10 rounded-full" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-32 rounded-md" />
-              <Skeleton className="h-3 w-20 rounded-md" />
-            </div>
-          </div>
-          <SkeletonText lines={2} lineClassName="h-6" />
-          <SkeletonText lines={3} />
-          <SkeletonPills count={3} />
-        </div>
-      </div>
-    ),
+    bleed: true,
+    content: () => <PinSkeleton />,
   },
   profile: {
     label: "Memuat profil anggota",

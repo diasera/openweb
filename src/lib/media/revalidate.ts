@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { adminFeatureHref } from "@/lib/constants";
+import { PIN_ORDER_TAG } from "@/lib/media/pin-order";
 import { MUSIC_LIBRARY_TAG } from "@/lib/music/types";
 import { pinSocialCardPath } from "@/lib/seo/media";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
@@ -21,6 +22,16 @@ export function revalidateMusicLibrary() {
 }
 
 /**
+ * Semua halaman pin beserta urutan gesernya. Satu pin tampil juga di halaman
+ * pin lain (tetangga geser, Pin Lainnya, nama album, anggota yang ditandai),
+ * jadi menyegarkan satu alamat saja meninggalkan yang lain basi.
+ */
+export function revalidatePinPages() {
+  revalidateTag(PIN_ORDER_TAG, { expire: 0 });
+  revalidatePath("/pin/[id]", "page");
+}
+
+/**
  * Daftar tunggal halaman yang menampilkan media. Dipakai moderasi, unggah,
  * dan edit postingan: halaman publik ber-ISR 30–60 detik, jadi halaman yang terlewat
  * tetap menayangkan pin yang sudah ditolak/dihapus (gambarnya pun sudah
@@ -36,11 +47,9 @@ export function revalidateMediaPages(mediaId?: string) {
   revalidatePath("/album/[slug]", "page");
   // Riwayat aktivitas anggota memuat media yang menyebut namanya.
   revalidatePath("/profil/[slug]", "page");
-  if (mediaId) {
-    revalidatePath(`/pin/${mediaId}`);
-    // Kartu sosial pin memuat judulnya dan menjadi thumbnail video.
-    revalidatePath(pinSocialCardPath(mediaId));
-  }
+  revalidatePinPages();
+  // Kartu sosial pin memuat judulnya dan menjadi thumbnail video.
+  if (mediaId) revalidatePath(pinSocialCardPath(mediaId));
   // Pin terbit/ditarik menambah/menghapus URL /pin/… di sitemap.
   revalidateSeoIndexes();
 }

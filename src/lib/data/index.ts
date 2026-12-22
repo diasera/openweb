@@ -17,3 +17,4 @@ export * from "./search";
 export * from "./reactions";
 export * from "./events";
 export * from "./albums";
+export * from "./pins";

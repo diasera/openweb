@@ -21,3 +21,9 @@ export function resolveUploaderName(
 ): string | null {
   return requested?.trim() || adminName?.trim() || null;
 }
+
+/** Nama pengunggah yang benar-benar diisi; `null` untuk kiriman anonim. */
+export function namedUploader(raw: string | null | undefined): string | null {
+  const name = raw?.trim();
+  return name && !/^anon(im|ymous)$/i.test(name) ? name : null;
+}

@@ -42,11 +42,18 @@ interface MotionIntent {
   transition: RouteMotionKind;
 }
 
+interface NavigateOptions {
+  /** Ganti halaman ini di riwayat, jadi Kembali tidak melewati tiap pin yang digeser. */
+  replace?: boolean;
+  /** Bawaannya dihitung dari hubungan kedua rute. */
+  transition?: RouteMotionKind;
+}
+
 interface MotionContextValue {
   goBack: (fallbackHref: string) => void;
   markPageReady: (pathname: string) => void;
   registerHydratedRoot: (node: HTMLElement) => () => void;
-  navigate: (href: string) => void;
+  navigate: (href: string, options?: NavigateOptions) => void;
   pathname: string;
   transition: RouteMotionKind;
 }
@@ -118,7 +125,7 @@ export function MotionProvider({
     motionIntent.targetPath === pathname ? motionIntent.transition : "fade";
 
   const navigate = useCallback(
-    (href: string) => {
+    (href: string, { replace = false, transition: kind }: NavigateOptions = {}) => {
       const nextPath = targetPath(href);
       if (nextPath === pathname) {
         router.push(href as Route, { scroll: true });
@@ -127,12 +134,18 @@ export function MotionProvider({
 
       setMotionIntent({
         targetPath: nextPath,
-        transition: getRouteMotion(pathname, nextPath, tabs),
+        transition: kind ?? getRouteMotion(pathname, nextPath, tabs),
       });
+      pendingScroll.current = { targetPath: nextPath, top: 0 };
+      const routerOptions = { scroll: false, transitionTypes: kind ? [kind] : undefined };
+      if (replace) {
+        history.current[history.current.length - 1] = { path: nextPath, scrollTop: 0 };
+        router.replace(href as Route, routerOptions);
+        return;
+      }
       const currentEntry = history.current.at(-1);
       if (currentEntry?.path === pathname) currentEntry.scrollTop = window.scrollY;
-      pendingScroll.current = { targetPath: nextPath, top: 0 };
-      router.push(href as Route, { scroll: false });
+      router.push(href as Route, routerOptions);
     },
     [pathname, router, tabs],
   );

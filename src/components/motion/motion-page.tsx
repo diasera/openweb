@@ -19,6 +19,9 @@ export function MotionPage({
   const { markPageReady, registerHydratedRoot, pathname, transition } = useAppMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const [instancePath] = useState(pathname);
+  // Dikunci saat dipasang: navigasi berikutnya mengubah `transition`, dan halaman
+  // yang akan ditinggalkan dulu ikut memutar animasi masuknya lagi (berkedip).
+  const [entryMotion] = useState(transition);
   const current = instancePath === pathname;
 
   useLayoutEffect(() => {
@@ -39,7 +42,7 @@ export function MotionPage({
       ref={rootRef}
       className={cn("route-motion", className)}
       data-current={current}
-      data-motion={current ? (profile ?? transition) : "initial"}
+      data-motion={current ? (profile ?? entryMotion) : "initial"}
       data-route-path={instancePath}
     >
       {children}

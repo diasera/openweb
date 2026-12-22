@@ -883,6 +883,7 @@
 
   --primary: 230 0 35;
   --primary-readable: 185 4 32;
+  --primary-on-photo: 133 0 15;
   --primary-strong: 180 0 28;
   --primary-foreground: 255 255 255;
   --accent: 230 0 35;
@@ -987,6 +988,7 @@
 
   --primary: 225 18 55;
   --primary-readable: 250 96 122;
+  --primary-on-photo: 255 177 169;
   --primary-strong: 199 25 58;
   --primary-foreground: 255 255 255;
   --accent: 225 18 55;

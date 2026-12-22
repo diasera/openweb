@@ -1,0 +1,94 @@
+/* Cahaya latar dari foto. Bidang warna foto berdiri di tempat fotonya
+ * (--light-y, --light-h), lalu dicerminkan ke atas dan ke bawah sampai tepi
+ * layar, jadi warnanya menyambung dari tepi foto tanpa garis. */
+
+.light {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+
+.layer[data-shown] {
+  display: block;
+}
+
+.layer,
+.layer::before,
+.layer::after {
+  background-image: var(--light);
+  background-repeat: no-repeat;
+}
+
+/* Sedikit lebih lebar dari layar agar tepi bidang yang menggelap tidak terlihat. */
+.layer {
+  background-position: 50% var(--light-y);
+  background-size: 108% var(--light-h);
+}
+
+.layer::before,
+.layer::after {
+  content: "";
+  position: absolute;
+  inset-inline: -4%;
+  background-size: 100% 100%;
+  transform: scaleY(-1);
+}
+
+.layer::before {
+  bottom: calc(100% - var(--light-y) - 1px);
+  height: max(var(--light-h), var(--light-y));
+}
+
+.layer::after {
+  top: calc(var(--light-y) + var(--light-h) - 1px);
+  height: max(var(--light-h), calc(100lvh - var(--light-y) - var(--light-h) + 2px));
+}
+
+/* Berkas kecil tampil dulu; penyaring dilepas begitu versi halusnya jadi. */
+.layer[data-raw] {
+  filter: blur(28px) saturate(1.35);
+}
+
+/* Lapis atas selama dua foto berbaur saat digeser. */
+.layer[data-mixing] {
+  will-change: opacity;
+}
+
+/* Tabir warna situs: foto tetap jadi yang paling terang dan teks tetap terbaca. */
+.light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgb(var(--bg) / var(--veil-top, 0.24)),
+    rgb(var(--bg) / var(--veil-middle, 0.5)) 46%,
+    rgb(var(--bg) / var(--veil-bottom, 0.76))
+  );
+}
+
+:global(.dark) .light::after {
+  background: linear-gradient(
+    rgb(var(--bg) / var(--veil-top, 0.1)),
+    rgb(var(--bg) / var(--veil-middle, 0.34)) 46%,
+    rgb(var(--bg) / var(--veil-bottom, 0.66))
+  );
+}
+
+/* Sama dengan kebijakan GraphicsProvider, berlaku sejak sebelum hidrasi. */
+:global(html[data-render-quality="lite"]) .light {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .light {
+    display: none;
+  }
+}

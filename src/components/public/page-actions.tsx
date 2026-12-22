@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Ellipsis, LoaderCircle, Share, Sparkles } from "lucide-react";
+import { Download, Ellipsis, LoaderCircle, Share, Sparkles } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { LiquidMenuItem, LiquidPopover } from "@/components/ui/liquid-popover";
+import { useViewedMedia } from "@/lib/media/viewed-media";
 import type { StoryCardSpec } from "@/lib/story-card";
 import { ShareButton, useShareLink } from "./share-button";
 import { StoryShareButton, useStoryShare } from "./story-share-button";
@@ -17,7 +18,8 @@ interface PageActionsProps {
 
 /**
  * Aksi halaman di kapsul atas. Satu aksi tampil langsung sebagai tombol;
- * dua aksi atau lebih dirangkum dalam menu ⋯ agar kapsul tetap lega.
+ * dua aksi atau lebih dirangkum dalam menu ⋯ agar kapsul tetap lega. Di
+ * halaman Pin menu itu juga menawarkan unduhan foto yang sedang dilihat.
  */
 export function PageActions({ share, story }: PageActionsProps) {
   if (share && story) return <PageActionsMenu share={share} story={story} />;
@@ -31,6 +33,7 @@ function PageActionsMenu({ share, story }: Required<PageActionsProps>) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const shareLink = useShareLink();
   const storyShare = useStoryShare(story);
+  const viewed = useViewedMedia();
   const close = () => setOpen(false);
 
   return (
@@ -59,6 +62,15 @@ function PageActionsMenu({ share, story }: Required<PageActionsProps>) {
         role="menu"
         ariaLabel="Aksi halaman"
       >
+        {viewed && (
+          <LiquidMenuItem
+            href={viewed.downloadHref}
+            icon={<Download className="size-4.5 shrink-0" aria-hidden="true" />}
+            onSelect={close}
+          >
+            {viewed.type === "video" ? "Unduh video ini" : "Unduh foto ini"}
+          </LiquidMenuItem>
+        )}
         <LiquidMenuItem
           icon={<Share className="size-4.5 shrink-0" aria-hidden="true" />}
           onSelect={() => {

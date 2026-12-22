@@ -17,6 +17,7 @@ import {
   rgbChannelsToHex,
   THEME_PRESETS,
   THEME_PRESET_IDS,
+  PHOTO_PANEL,
   themeCss,
 } from "@/lib/theme";
 import {
@@ -36,6 +37,7 @@ import { resolveClosestCellIndex } from "@/components/motion/use-liquid-chart-sc
 import {
   pickOrganicVariant,
   prismGlowAccent,
+  rgbContrastRatio,
 } from "@/lib/utils/color";
 import {
   computeAdaptiveBoardSpans,
@@ -81,6 +83,17 @@ describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
         expect(result.lightApca).toBeGreaterThanOrEqual(55);
         expect(result.darkApca).toBeGreaterThanOrEqual(42);
       }
+    }
+  });
+
+  it("menjaga aksen tetap terbaca di atas panel yang ikut warna foto", () => {
+    for (const hex of ["#16A34A", "#E60023", "#2563EB", "#F5C518", "#111827"]) {
+      const css = themeCss({ preset: "liquid-spatial", primary: hexToRgbChannels(hex)! })!;
+      const [light, dark] = [...css.matchAll(/--primary-on-photo:([\d ]+);/g)].map(
+        (match) => match[1]!.split(" ").map(Number) as [number, number, number],
+      );
+      expect(rgbContrastRatio(light!, PHOTO_PANEL.light)).toBeGreaterThanOrEqual(4.5);
+      expect(rgbContrastRatio(dark!, PHOTO_PANEL.dark)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

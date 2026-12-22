@@ -4,7 +4,7 @@ import type { AlbumRow, AlbumSummaryRow } from "@/lib/types/database";
 import { isUuid } from "@/lib/utils/id";
 import { albumPositions, type MediaSeoContext } from "@/lib/seo/media";
 import { DEMO_ALBUMS, DEMO_MEDIA } from "./demo";
-import { ALBUM_PEER_LIMIT, getAlbumPeerLinks, type AlbumPeerLink } from "./media";
+import { ALBUM_PEER_LIMIT, getAlbumPeers } from "./media";
 import { isLookupSlug, unwrapFeature } from "./read";
 
 /** Album versi publik (tanpa id pembuat). */
@@ -87,32 +87,23 @@ export const getAlbumById = cache(async (id: string): Promise<PublicAlbum | null
   );
 });
 
-/** Album sebuah pin, tetangganya untuk navigasi, dan nomor urut stabil di album. */
+/** Album sebuah pin beserta konteks judulnya (nama album dan nomor urut di dalamnya). */
 export interface PinAlbum {
   album: PublicAlbum | null;
-  peers: AlbumPeerLink[];
-  /** Nomor urut tiap pin; kosong bila album melebihi batas baca tetangga. */
-  positions: ReadonlyMap<string, number>;
-  /** Konteks judul/deskripsi SEO untuk pin yang diminta. */
   seo: MediaSeoContext;
 }
 
 export const getPinAlbum = cache(
   async (albumId: string | null, mediaId: string): Promise<PinAlbum> => {
     const [album, peers] = albumId
-      ? await Promise.all([getAlbumById(albumId), getAlbumPeerLinks(albumId)])
+      ? await Promise.all([getAlbumById(albumId), getAlbumPeers(albumId)])
       : [null, []];
-    if (!album) return { album: null, peers: [], positions: new Map(), seo: {} };
+    if (!album) return { album: null, seo: {} };
     // Daftar yang terpotong batas baca memberi nomor yang salah; pin di album
     // sebesar itu memakai judul bertanggal saja.
-    const positions =
-      peers.length < ALBUM_PEER_LIMIT ? albumPositions(peers) : new Map<string, number>();
-    return {
-      album,
-      peers,
-      positions,
-      seo: { albumTitle: album.title, albumPosition: positions.get(mediaId) ?? null },
-    };
+    const position =
+      peers.length < ALBUM_PEER_LIMIT ? albumPositions(peers).get(mediaId) : undefined;
+    return { album, seo: { albumTitle: album.title, albumPosition: position ?? null } };
   },
 );
 

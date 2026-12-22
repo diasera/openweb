@@ -15,6 +15,42 @@ export const MEDIA_ASPECT_LIMITS = {
   detail: { min: 0.25, max: 4 },
 } as const satisfies Record<string, AspectRatioLimits>;
 
+/** Rasio foto atau video di halaman detail; persegi bila dimensinya tidak diketahui. */
+export function slideAspectRatio(slide: { width: number | null; height: number | null }): number {
+  return mediaDisplayAspectRatio(slide.width, slide.height, 1, MEDIA_ASPECT_LIMITS.detail);
+}
+
+/** Beda bentuk yang layak mengubah tinggi panggung: 4:3 ke 3:2 tidak, lanskap ke potret iya. */
+const STAGE_CHANGE_RATIO = 0.18;
+
+/**
+ * Rasio panggung untuk tiap foto sebuah pin. Foto yang bentuknya mirip sampul
+ * (atau foto sebelumnya) memakai panggung yang sama, jadi isi halaman di
+ * bawahnya tidak naik turun saat foto digeser.
+ */
+export function stageRatios(ratios: readonly number[]): number[] {
+  const stages: number[] = [];
+  for (const ratio of ratios) {
+    const steady = [stages[0], stages.at(-1)].find(
+      (stage) =>
+        stage !== undefined &&
+        1 - Math.min(stage, ratio) / Math.max(stage, ratio) <= STAGE_CHANGE_RATIO,
+    );
+    stages.push(steady ?? ratio);
+  }
+  return stages;
+}
+
+/**
+ * Lebar foto di panggung halaman Pin. Angkanya mengikuti ruang di
+ * pin/pin.module.css: foto dibatasi lebar layar atau tinggi panggung,
+ * mana yang lebih dulu tercapai.
+ */
+export function pinPhotoSizes(ratio: number): string {
+  const byHeight = (room: string) => `calc((100vh - ${room}) * ${Number(ratio.toFixed(3))})`;
+  return `(max-width: 1023px) min(100vw, ${byHeight("9rem")}), min(calc(100vw - 30rem), ${byHeight("7rem")})`;
+}
+
 /**
  * Normalisasi metadata dimensi dari FormData, probe browser, atau database.
  * Kedua sisi wajib hadir sebagai integer positif agar metadata parsial tidak

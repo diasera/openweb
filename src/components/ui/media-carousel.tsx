@@ -1,20 +1,10 @@
 "use client";
 
-import Image from "next/image";
-import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
-import { useLiquidChartScrub } from "@/components/motion";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { useLiquidChartScrub, useSnapTrack } from "@/components/motion";
 import type { MediaSlide } from "@/lib/media/slides";
-import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
-import { LazyMediaLightbox } from "./lazy-media-lightbox";
+import { pauseHiddenVideos, SlideArrow, SlideMedia } from "./slide-media";
 import styles from "./media-carousel.module.css";
 
 export interface MediaCarouselProps {
@@ -24,23 +14,20 @@ export interface MediaCarouselProps {
   aspectRatio: number;
   sizes: string;
   fit?: "contain" | "cover";
-  preloadFirst?: boolean;
   /** Signed URL/blob tidak boleh disimpan cache optimizer Next. */
   unoptimized?: boolean;
   videoMuted?: boolean;
   /** Mode terkontrol (composer): induk memilih slide aktif. */
   index?: number;
   onIndexChange?: (index: number) => void;
-  /** Tampilkan tombol kaca untuk membuka Theater Lightbox layar penuh (zoom & pan). */
-  allowFullscreen?: boolean;
   className?: string;
   style?: CSSProperties;
 }
 
 /**
- * Satu carousel media untuk detail pin, moderasi admin, dan pratinjau Buat
- * Pin. Swipe memakai scroll-snap native sehingga momentum dan rubber-band
- * mengikuti OS (cepat, tanpa library); JS hanya melacak slide aktif.
+ * Carousel media berbingkai untuk moderasi admin dan pratinjau Buat Pin.
+ * Halaman Pin memakai panggung selebar layar sendiri (components/public/pin)
+ * di atas rel geser yang sama.
  */
 export function MediaCarousel({
   slides,
@@ -48,43 +35,20 @@ export function MediaCarousel({
   aspectRatio,
   sizes,
   fit = "contain",
-  preloadFirst = false,
   unoptimized = false,
   videoMuted = false,
   index,
   onIndexChange,
-  allowFullscreen = false,
   className,
   style,
 }: MediaCarouselProps) {
-  const trackRef = useRef<HTMLDivElement>(null);
   const dotPillRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef(0);
-  const activeRef = useRef(0);
-  // Target scroll terprogram: posisi antara tidak dilaporkan ke induk.
-  const pendingRef = useRef<number | null>(null);
-  const [active, setActive] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
   const total = slides.length;
   const multiple = total > 1;
-  const activeSlide = slides[active];
-  const canOpenFullscreen =
-    allowFullscreen && Boolean(activeSlide?.url) && activeSlide?.type === "photo";
-
-  const goTo = useCallback(
-    (target: number, smooth = true) => {
-      const track = trackRef.current;
-      if (!track || total === 0) return;
-      const next = Math.min(total - 1, Math.max(0, target));
-      pendingRef.current = next;
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      track.scrollTo({
-        left: next * track.clientWidth,
-        behavior: smooth && !reduced ? "smooth" : "auto",
-      });
-    },
-    [total],
-  );
+  const { trackRef, active, goTo, onKeyDown, trackProps } = useSnapTrack({
+    total,
+    onIndexChange,
+  });
 
   const dotScrub = useLiquidChartScrub(dotPillRef, {
     itemSelector: "[data-dot-index]",
@@ -93,61 +57,21 @@ export function MediaCarousel({
     onSelectIndex: (idx) => goTo(idx, true),
   });
 
-  const syncActive = useCallback(() => {
-    frameRef.current = 0;
-    const track = trackRef.current;
-    if (!track || track.clientWidth === 0) return;
-    const next = Math.min(
-      total - 1,
-      Math.max(0, Math.round(track.scrollLeft / track.clientWidth)),
-    );
-    const pending = pendingRef.current;
-    if (pending !== null && next === pending) pendingRef.current = null;
-    if (next === activeRef.current) return;
-    activeRef.current = next;
-    setActive(next);
-    if (pending === null || next === pending) onIndexChange?.(next);
-  }, [onIndexChange, total]);
-
-  useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
-
-  // Induk mengganti slide aktif (thumbnail composer) atau slide berkurang.
+  // Induk mengganti slide aktif lewat thumbnail composer.
+  const activeRef = useRef(active);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   useEffect(() => {
     if (index !== undefined && index !== activeRef.current) goTo(index);
   }, [goTo, index]);
-  useEffect(() => {
-    if (total > 0 && activeRef.current > total - 1) goTo(total - 1, false);
-  }, [goTo, total]);
 
-  // Video di luar layar dijeda agar suara tidak tumpang tindih.
-  useEffect(() => {
-    trackRef.current
-      ?.querySelectorAll<HTMLVideoElement>("[data-slide-index] video")
-      .forEach((video) => {
-        const owner = video.closest<HTMLElement>("[data-slide-index]");
-        if (Number(owner?.dataset.slideIndex) !== active && !video.paused) {
-          video.pause();
-        }
-      });
-  }, [active]);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const keys: Record<string, number> = {
-      ArrowRight: active + 1,
-      ArrowLeft: active - 1,
-      Home: 0,
-      End: total - 1,
-    };
-    if (!(event.key in keys) || (event.target as HTMLElement).closest("video")) return;
-    event.preventDefault();
-    goTo(keys[event.key]);
-  }
+  useEffect(() => pauseHiddenVideos(trackRef.current, active), [active, trackRef]);
 
   return (
     <div
       className={cn(
-        styles.root,
-        "bg-surface-2 relative isolate w-full overflow-hidden",
+        "group/slides bg-surface-2 relative isolate w-full overflow-hidden",
         className,
       )}
       style={{ aspectRatio, ...style }}
@@ -158,15 +82,9 @@ export function MediaCarousel({
         aria-roledescription={multiple ? "carousel" : undefined}
         aria-label={label}
         tabIndex={multiple ? 0 : undefined}
-        onScroll={() => {
-          if (!frameRef.current) frameRef.current = requestAnimationFrame(syncActive);
-        }}
         onKeyDown={multiple ? onKeyDown : undefined}
-        onPointerDown={() => {
-          // Sentuhan pengguna membatalkan target scroll terprogram.
-          pendingRef.current = null;
-        }}
-        className={cn(styles.track, "absolute inset-0 flex overflow-x-auto")}
+        {...trackProps}
+        className="snap-track absolute inset-0 flex overflow-x-auto"
       >
         {slides.map((slide, slideIndex) => (
           <div
@@ -175,14 +93,13 @@ export function MediaCarousel({
             role={multiple ? "group" : undefined}
             aria-roledescription={multiple ? "slide" : undefined}
             aria-label={multiple ? `${slideIndex + 1} dari ${total}` : undefined}
-            className={cn(styles.slide, "relative h-full w-full shrink-0")}
+            className="relative h-full w-full shrink-0"
           >
             <SlideMedia
               slide={slide}
               alt={multiple ? `${label} — ${slideIndex + 1} dari ${total}` : label}
               sizes={sizes}
               fit={fit}
-              preload={preloadFirst && slideIndex === 0}
               near={Math.abs(slideIndex - active) <= 1}
               unoptimized={unoptimized}
               videoMuted={videoMuted}
@@ -190,32 +107,6 @@ export function MediaCarousel({
           </div>
         ))}
       </div>
-
-      {canOpenFullscreen && (
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          aria-label="Perbesar foto layar penuh"
-          className={cn(
-            styles.pager,
-            "motion-pressable absolute left-2.5 top-2.5 z-10 grid size-8 place-items-center rounded-full transition-opacity hover:bg-black/45",
-          )}
-        >
-          <Maximize2 className="size-3.75" aria-hidden="true" />
-        </button>
-      )}
-
-      {allowFullscreen && (
-        <LazyMediaLightbox
-          open={lightboxOpen}
-          onClose={() => setLightboxOpen(false)}
-          slides={slides}
-          label={label}
-          initialIndex={active}
-          onIndexChange={(next) => goTo(next, false)}
-          unoptimized={unoptimized}
-        />
-      )}
 
       {multiple && (
         <>
@@ -234,16 +125,20 @@ export function MediaCarousel({
             Slide {active + 1} dari {total}
           </span>
 
-          <CarouselArrow
-            direction="previous"
-            hidden={active === 0}
-            onClick={() => goTo(active - 1)}
-          />
-          <CarouselArrow
-            direction="next"
-            hidden={active === total - 1}
-            onClick={() => goTo(active + 1)}
-          />
+          {active > 0 && (
+            <SlideArrow
+              direction="previous"
+              label="Slide sebelumnya"
+              onClick={() => goTo(active - 1)}
+            />
+          )}
+          {active < total - 1 && (
+            <SlideArrow
+              direction="next"
+              label="Slide berikutnya"
+              onClick={() => goTo(active + 1)}
+            />
+          )}
 
           <div
             ref={dotPillRef}
@@ -270,87 +165,5 @@ export function MediaCarousel({
         </>
       )}
     </div>
-  );
-}
-
-function CarouselArrow({
-  direction,
-  hidden,
-  onClick,
-}: {
-  direction: "previous" | "next";
-  hidden: boolean;
-  onClick: () => void;
-}) {
-  const Icon = direction === "previous" ? ChevronLeft : ChevronRight;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={direction === "previous" ? "Slide sebelumnya" : "Slide berikutnya"}
-      className={cn(
-        styles.arrow,
-        "glass-button absolute top-1/2 z-10 -mt-4.5 hidden size-9 place-items-center rounded-full pointer-fine:grid",
-        direction === "previous" ? "left-2.5" : "right-2.5",
-        hidden && "pointer-fine:hidden",
-      )}
-    >
-      <Icon className="relative size-5" aria-hidden="true" />
-    </button>
-  );
-}
-
-function SlideMedia({
-  slide,
-  alt,
-  sizes,
-  fit,
-  preload,
-  near,
-  unoptimized,
-  videoMuted,
-}: {
-  slide: MediaSlide;
-  alt: string;
-  sizes: string;
-  fit: "contain" | "cover";
-  preload: boolean;
-  near: boolean;
-  unoptimized: boolean;
-  videoMuted: boolean;
-}) {
-  if (!slide.url) {
-    return (
-      <div className="absolute inset-0" style={{ background: gradientCss(slide.id) }} />
-    );
-  }
-  if (slide.type === "video") {
-    return (
-      <video
-        controls
-        playsInline
-        muted={videoMuted}
-        preload={near ? "metadata" : "none"}
-        aria-label={alt}
-        className="absolute inset-0 h-full w-full bg-black object-contain"
-      >
-        <source src={slide.url} type={slide.mime_type ?? undefined} />
-        Browser ini belum dapat memutar codec video tersebut.
-      </video>
-    );
-  }
-  return (
-    <Image
-      src={slide.url}
-      alt={alt}
-      fill
-      sizes={sizes}
-      preload={preload}
-      fetchPriority={preload ? "high" : undefined}
-      loading={preload ? undefined : near ? "eager" : "lazy"}
-      unoptimized={unoptimized}
-      draggable={false}
-      className={cn("select-none", fit === "cover" ? "object-cover" : "object-contain")}
-    />
   );
 }
