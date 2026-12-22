@@ -41,6 +41,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Pil aktif navigasi mengikuti posisi dan lebar tab hingga pecahan piksel setelah digeser.
 - Unggahan di atas 6 MB tidak lagi gagal dengan pesan koneksi terputus. Unggahan bertahap memakai alamat unggah bertanda tangan (`/storage/v1/upload/resumable/sign`), dan pesan galat membedakan file terlalu besar, penolakan penyimpanan, dan koneksi yang benar-benar terputus.
 - Sitemap meng-escape URL dan teks, sehingga tanda `&` atau `<` tidak lagi merusak seluruh `/sitemap.xml`.
+- Mengetik judul atau caption di Edit postingan tidak lagi membuat halamannya rusak.
 - Pengaturan situs dinormalkan setiap kali dibaca dari cache. Cache yang masih berisi data versi sebelumnya tidak lagi membuat halaman gagal dimuat setelah pembaruan.
 - Setelah memilih item di menu kalender, fokus keyboard kembali ke tombol pemicu alih-alih hilang ke awal halaman.
 - Peramban yang belum punya encoder WebP untuk canvas tidak lagi menyimpan hasil edit atau normalisasi foto sebagai PNG lossless berukuran besar. Sumber JPEG kini disimpan sebagai JPEG, sedangkan sumber yang bisa transparan tetap PNG.

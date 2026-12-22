@@ -289,7 +289,7 @@ export function MediaPostEditor({
             id="post-title"
             name="title"
             defaultValue={media.title ?? ""}
-            onChange={(event) => setTagText((text) => ({ ...text, title: event.currentTarget.value }))}
+            onChange={(event) => setTagText((text) => ({ ...text, title: event.target.value }))}
             maxLength={MEDIA_METADATA_LIMITS.title}
             placeholder="Beri judul yang menarik…"
             hint="Tampil di kartu, halaman pin, dan hasil pencarian Google."
@@ -300,7 +300,7 @@ export function MediaPostEditor({
             name="caption"
             rows={4}
             defaultValue={media.caption ?? ""}
-            onChange={(event) => setTagText((text) => ({ ...text, caption: event.currentTarget.value }))}
+            onChange={(event) => setTagText((text) => ({ ...text, caption: event.target.value }))}
             maxLength={MEDIA_METADATA_LIMITS.caption}
             placeholder="Ceritakan konteks momen ini…"
             hint={`Maksimal ${MEDIA_METADATA_LIMITS.caption} karakter.`}
