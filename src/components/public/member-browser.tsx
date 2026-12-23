@@ -64,7 +64,7 @@ export function MemberBrowser({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-44 flex-1">
+        <div className="min-w-64 flex-1">
           <Segmented
             value={filter}
             onChange={setFilter}

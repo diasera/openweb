@@ -1,0 +1,25 @@
+name: Situs yang memakai Ruang Bersama
+description: Kenalkan komunitasmu dan situsnya.
+title: "[Situs]: "
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Alamat situs
+      placeholder: https://komunitasmu.id
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: Tentang komunitasnya
+      description: Siapa yang memakainya, dan bagian mana yang paling berguna?
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Izin
+      options:
+        - label: Saya pengelola situs ini, dan alamatnya boleh dicantumkan di dokumentasi proyek.
+          required: true

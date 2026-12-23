@@ -36,7 +36,7 @@ export const PHOTO_PANEL: Record<"light" | "dark", Rgb> = {
 
 /**
  * Token tema yang boleh di-override secara langsung dari menu Setting. Nilai =
- * channel RGB (mis. "230 0 35"). Dipakai layout (inject :root) & form Setting.
+ * channel RGB (mis. "217 54 42"). Dipakai layout (inject :root) & form Setting.
  */
 const THEME_KEYS = [
   "bg",
@@ -211,7 +211,7 @@ export function evaluateBrandContrast(
   darkReadableHex: string;
 } {
   const preset = getThemePreset(presetId);
-  const primary = parseHexRgb(primaryHex) ?? [230, 0, 35];
+  const primary = parseHexRgb(primaryHex) ?? parseHexRgb(DEFAULT_THEME_HEX.primary)!;
   const darkPrimary = darkModeBrandLift(primary);
 
   const lightBgs = [preset.light.bg, preset.light.surface];
@@ -368,13 +368,13 @@ export function themeBackgroundHex(theme: ThemeTokens | null | undefined): {
   };
 }
 
-/** "#E60023" -> "230 0 35" (channel RGB untuk CSS var). null bila tak valid. */
+/** "#D9362A" -> "217 54 42" (channel RGB untuk CSS var). null bila tak valid. */
 export function hexToRgbChannels(hex: string): string | null {
   const parsed = parseHexRgb(hex);
   return parsed ? rgbChannels(parsed) : null;
 }
 
-/** "230 0 35" -> "#e60023" (untuk input color di form Setting). */
+/** "217 54 42" -> "#d9362a" (untuk input color di form Setting). */
 export function rgbChannelsToHex(channels: string): string {
   const [r, g, b] = channels.trim().split(/\s+/).map((n) => Number(n));
   const to2 = (n: number) => Math.max(0, Math.min(255, n | 0)).toString(16).padStart(2, "0");

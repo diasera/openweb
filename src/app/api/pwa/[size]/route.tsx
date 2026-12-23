@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { SiteGlyph } from "@/components/ui/site-glyph";
 import { getSettings } from "@/lib/data";
 import { themePrimaryHex } from "@/lib/theme";
 
@@ -15,10 +16,12 @@ const ICONS: Record<string, { size: number; glyph: number; badge?: boolean }> = 
   maskable: { size: 512, glyph: 0.41 },
   badge: { size: 96, glyph: 0.72, badge: true },
 };
+/** Pada ukuran ini lambang bawaan tampak seimbang dengan huruf. */
+const MARK_SCALE = 1.27;
 
 /**
  * Ikon PWA (PNG 192/512 + maskable + badge notifikasi) dirender dari identitas
- * situs — latar token tema + inisial nama — memakai mesin ImageResponse yang
+ * situs: latar warna tema dan tanda situsnya, memakai mesin ImageResponse yang
  * sama dengan kartu OG.
  */
 export async function GET(
@@ -33,8 +36,6 @@ export async function GET(
 
   const settings = await getSettings();
   const primary = themePrimaryHex(settings.theme);
-  const initial =
-    settings.site_name.trim().charAt(0).toLocaleUpperCase("id-ID") || "·";
 
   return new ImageResponse(
     (
@@ -52,7 +53,10 @@ export async function GET(
           fontSize: Math.round(icon.size * icon.glyph),
         }}
       >
-        {initial}
+        <SiteGlyph
+          name={settings.site_name}
+          size={Math.round(icon.size * icon.glyph * MARK_SCALE)}
+        />
       </div>
     ),
     { width: icon.size, height: icon.size },

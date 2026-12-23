@@ -1,4 +1,4 @@
-name: ✨ Usulan fitur
+name: Usulan fitur
 description: Usulkan ide atau peningkatan untuk Ruang Bersama.
 title: "[Fitur]: "
 labels: ["enhancement"]
@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Punya ide? Ceritakan masalah yang ingin diselesaikan — bukan hanya
-        solusinya — agar kita bisa mencari cara terbaik bersama.
+        Ceritakan masalah yang ingin diselesaikan, bukan hanya solusinya, supaya
+        kita bisa mencari cara terbaik bersama.
   - type: textarea
     id: problem
     attributes:
@@ -38,7 +38,7 @@ body:
         - Media & unggahan
         - Blog
         - Agenda & album
-        - Dynamic Island
+        - Kapsul atas & pencarian
         - SEO
         - PWA & notifikasi
         - Database / Supabase

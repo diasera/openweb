@@ -1,0 +1,35 @@
+name: Sponsor dan mitra
+description: Dukung pengembangan Ruang Bersama sebagai perorangan atau lembaga.
+title: "[Dukungan]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issue ini terbuka untuk umum. Jangan tulis nomor telepon, rekening, atau
+        data pribadi lain; rinciannya dibicarakan setelah pengelola membalas.
+  - type: input
+    id: name
+    attributes:
+      label: Nama perorangan atau lembaga
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Bentuk dukungan
+      multiple: true
+      options:
+        - Dana
+        - Layanan, misalnya hosting atau alat pengembangan
+        - Waktu pengembang atau desainer
+        - Perangkat untuk pengujian
+        - Lainnya
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Yang ingin dicapai bersama
+      description: Bagian proyek yang kamu pedulikan, dan harapanmu dari kerja sama ini.
+    validations:
+      required: true

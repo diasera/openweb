@@ -47,6 +47,7 @@ export function SiteSettingsForm({
           basePath={TAB_PATH}
           param="tab"
           label="Bagian pengaturan"
+          floating
           active={activeTab}
           items={SITE_SETTINGS_TABS.map((tab) => ({ label: tab.label, value: tab.id }))}
           onSelect={(value, href, event) => {

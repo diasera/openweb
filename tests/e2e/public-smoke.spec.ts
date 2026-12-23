@@ -894,6 +894,16 @@ test.describe("Filter galeri pada layar sentuh", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
+  test("pilihan di halaman Anggota punya ruang untuk labelnya", async ({ page }) => {
+    await page.goto("/anggota", { waitUntil: "networkidle" });
+    const overflow = await page.getByRole("radio").evaluateAll((options) =>
+      options
+        .filter((option) => option.scrollWidth > option.clientWidth)
+        .map((option) => option.textContent),
+    );
+    expect(overflow).toEqual([]);
+  });
+
   test("pencarian dan bentuk bertahan setelah muat ulang dan kembali", async ({ page }) => {
     await page.goto("/galeri", { waitUntil: "networkidle" });
     const search = page.getByRole("searchbox");

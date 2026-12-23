@@ -1,6 +1,6 @@
 import "server-only";
 import { getPublishedPosts, getSettings } from "@/lib/data";
-import { getHomeSeoDescription, getSiteUrl } from "@/lib/seo";
+import { absoluteUrl, getHomeSeoDescription, getSiteUrl } from "@/lib/seo";
 
 /** Jumlah artikel terbaru di RSS maupun JSON Feed. */
 const FEED_LIMIT = 20;
@@ -49,7 +49,7 @@ export async function getSiteFeed(): Promise<SiteFeed> {
               publishedAt: post.published_at,
               category: post.category || null,
               authorName: post.author_name || null,
-              coverImageUrl: post.cover_image_url || null,
+              coverImageUrl: post.cover_image_url && absoluteUrl(post.cover_image_url, settings),
             },
           ]
         : [],

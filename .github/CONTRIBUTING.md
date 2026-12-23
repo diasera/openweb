@@ -1,34 +1,34 @@
 # Panduan Berkontribusi
 
-Terima kasih sudah tertarik membantu **Ruang Bersama**! Setiap kontribusi —
-laporan bug, ide fitur, perbaikan typo, sampai pull request besar — sangat
-berarti. Dokumen ini menjelaskan cara berkontribusi agar repository tetap rapi,
-konsisten, dan mudah dirawat bersama.
+Terima kasih sudah tertarik membantu **Ruang Bersama**. Laporan bug, perbaikan
+kalimat, hasil uji di ponselmu, dan pull request besar sama-sama berguna.
 
-Dengan berpartisipasi, kamu setuju mengikuti [Kode Etik](./CODE_OF_CONDUCT.md).
+Issue dan pull request boleh ditulis dalam bahasa Indonesia atau Inggris. Dengan
+berpartisipasi, kamu setuju mengikuti [Kode Etik](./CODE_OF_CONDUCT.md).
 
 ## Daftar isi
 
-- [Cara berkontribusi](#cara-berkontribusi)
+- [Kontribusi pertama](#kontribusi-pertama)
 - [Uji tampilan di perangkat sendiri](#uji-tampilan-di-perangkat-sendiri)
 - [Menyiapkan lingkungan](#menyiapkan-lingkungan)
+- [Perintah](#perintah)
 - [Aturan pengembangan](#aturan-pengembangan)
 - [Alur kerja pull request](#alur-kerja-pull-request)
 - [Pesan commit](#pesan-commit)
 - [Perubahan database](#perubahan-database)
 - [Rilis dan versi](#rilis-dan-versi)
 
-## Cara berkontribusi
+## Kontribusi pertama
 
-| Ingin… | Lakukan |
+| Punya waktu | Yang bisa dikerjakan |
 | --- | --- |
-| Melaporkan bug | Buka [issue Bug](https://github.com/diasera/openweb/issues/new?template=bug_report.yml) dengan langkah reproduksi yang jelas. |
-| Mengusulkan fitur | Buka [issue Fitur](https://github.com/diasera/openweb/issues/new?template=feature_request.yml) dan jelaskan masalah yang ingin diselesaikan. |
-| Melaporkan celah keamanan | **Jangan** buka issue publik — ikuti [SECURITY.md](./SECURITY.md). |
-| Mengirim kode | Fork → branch → pull request (lihat di bawah). |
+| Lima menit | Buka demo di ponselmu dan [laporkan yang terasa janggal](#uji-tampilan-di-perangkat-sendiri). |
+| Setengah jam | Perbaiki kalimat, tautan, atau langkah yang membingungkan di dokumentasi. |
+| Satu sore | Ambil [issue untuk pemula](https://github.com/diasera/openweb/labels/good%20first%20issue), atau tulis panduan memasang situs ini di layanan yang kamu pakai. |
+| Lebih lama | [Usulkan fitur](https://github.com/diasera/openweb/issues/new?template=feature_request.yml) dan kerjakan setelah arahnya disepakati. |
 
-Untuk perubahan besar, diskusikan dulu lewat issue agar arah implementasinya
-disepakati sebelum kamu menghabiskan waktu menulis kode.
+Untuk perubahan besar, bicarakan dulu lewat issue supaya waktumu tidak terbuang.
+Celah keamanan **jangan** dibuka sebagai issue; ikuti [SECURITY.md](./SECURITY.md).
 
 ## Uji tampilan di perangkat sendiri
 
@@ -64,6 +64,26 @@ npm run dev
 Tanpa berkas `.env`, aplikasi berjalan memakai data demo. Untuk menguji fitur
 yang menulis data, buat project Supabase khusus percobaan, lalu ikuti bagian
 [Pakai database sendiri](../README.md#pakai-database-sendiri) di README.
+
+## Perintah
+
+| Perintah | Kegunaan |
+| --- | --- |
+| `npm run dev` | Menyiapkan database yang masih kosong, lalu menjalankan server pengembangan di `http://localhost:3000`. |
+| `npm run build` | Membangun versi produksi. Di Vercel, build situs yang tayang lebih dulu menerapkan perubahan database. |
+| `npm run start` | Menjalankan hasil `build`. |
+| `npm run lint` | Memeriksa gaya dan kualitas kode. |
+| `npm run typecheck` | Memeriksa tipe TypeScript. |
+| `npm run check:media-formats` | Memastikan daftar format media dan batas badan permintaan server selaras. |
+| `npm run check:share-target` | Memastikan pengaturan menu Bagikan selaras dengan `public/sw.js`. |
+| `npm run check:types` | Memastikan tipe database di `src/lib/db/` mengikuti folder `database/`. |
+| `npm run test:unit` | Menjalankan semua tes unit dan tes database, di PostgreSQL 17 dan 19. |
+| `npm run test:e2e` | Menjalankan tes peramban dan audit WCAG 2.2 AA terhadap hasil `build` mode demo. |
+| `npm run audit:prod` | Memeriksa celah keamanan pada dependensi produksi. |
+| `npm run db:migrate` | Uji coba menyiapkan atau memperbarui database; menyimpan hanya dengan `-- --apply`. |
+| `npm run db:types` | Membuat ulang tipe TypeScript dari migrasi. |
+| `npm run db:backup` | Menyimpan salinan seluruh tabel ke `cadangan/`; tambahkan `-- --photos` untuk berkasnya juga. |
+| `npm run db:restore -- <folder>` | Memeriksa cadangan, lalu memulihkannya bila ditambah `--apply`. |
 
 ## Aturan pengembangan
 
@@ -175,10 +195,11 @@ Proyek ini mengikuti [Semantic Versioning](https://semver.org/lang/id/):
 - **MINOR** — fitur baru yang kompatibel; migrasi databasenya berjalan sendiri.
 - **PATCH** — perbaikan bug tanpa fitur baru.
 
-Maintainer memperbarui `version` di `package.json`, memindahkan entri
-`[Unreleased]` di CHANGELOG ke versi baru, lalu membuat tag `vX.Y.Z`.
+Pengelola memperbarui `version` di `package.json`, memindahkan entri
+`[Unreleased]` di CHANGELOG ke versi baru, lalu mendorong tag `vX.Y.Z`. Halaman
+rilisnya dibuat otomatis dari catatan itu.
 
 ---
 
-Masih bingung? Buka issue dan tanyakan saja — tidak ada pertanyaan yang
-terlalu sederhana. 💙
+Masih bingung? [Tanyakan saja](https://github.com/diasera/openweb/issues/new?template=question.yml).
+Tidak ada pertanyaan yang terlalu sederhana.

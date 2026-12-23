@@ -112,8 +112,8 @@ export async function exportWrappedVideoRecap({
     throw new Error("Kanvas perekam video tidak tersedia di perangkat ini.");
   }
 
-  const primary = readThemeRgb("--primary", [230, 0, 35]);
-  const accent = readThemeRgb("--accent", [255, 59, 92]);
+  const primary = readThemeRgb("--primary", [217, 54, 42]);
+  const accent = readThemeRgb("--accent", [242, 114, 90]);
   const stream = canvas.captureStream(FPS);
   const recorder = new MediaRecorder(stream, {
     mimeType: format.mimeType,

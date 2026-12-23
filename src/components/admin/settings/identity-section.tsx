@@ -40,7 +40,7 @@ import { useSettingsSectionForm } from "./use-settings-section-form";
 
 /** Palet cepat warna merek; tetap bisa diketik/dipilih bebas. */
 const COLOR_PRESETS = [
-  "#e60023",
+  "#d9362a",
   "#9a4e24",
   "#ea580c",
   "#ca8a04",

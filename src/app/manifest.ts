@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSettings } from "@/lib/data";
 import { getHomeSeoDescription } from "@/lib/seo";
+import { siteIcon } from "@/lib/site-config";
 import { themeBackgroundHex } from "@/lib/theme";
 import { SHARE_TARGET } from "@/lib/pwa/share-target";
 
@@ -8,7 +9,7 @@ export const revalidate = 3600;
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const settings = await getSettings();
-  const icon = settings.favicon_url || "/icon.svg";
+  const icon = siteIcon(settings);
   const background = themeBackgroundHex(settings.theme).light;
   return {
     // Nama aplikasi terpasang = Nama website, sama dengan judul tab dan island.

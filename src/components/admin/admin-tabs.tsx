@@ -22,6 +22,7 @@ export function AdminTabs({
   active,
   items,
   label = "Filter",
+  floating = false,
   onSelect,
 }: {
   basePath: string;
@@ -29,6 +30,8 @@ export function AdminTabs({
   active: string;
   items: readonly AdminTabItem[];
   label?: string;
+  /** Menempel di atas isi yang bergulir, jadi alasnya pekat supaya tulisannya tidak bertumpuk. */
+  floating?: boolean;
   onSelect?: (value: string, href: string, event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   return (
@@ -54,6 +57,7 @@ export function AdminTabs({
         scroll: false,
       }))}
       className="-mx-4 px-4 lg:mx-0 lg:px-0"
+      trackClassName={floating ? "bg-surface/85! backdrop-blur-lg" : undefined}
     />
   );
 }

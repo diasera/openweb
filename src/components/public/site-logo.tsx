@@ -1,10 +1,11 @@
 import Image from "next/image";
+import { SiteGlyph } from "@/components/ui/site-glyph";
 import { getPhotoDestinationFrame } from "@/lib/media-editor/profiles";
 
 const SITE_LOGO_FRAME = getPhotoDestinationFrame("site-logo");
 
 /**
- * Logo website: gambar konfigurasi atau monogram berwarna aksen. Satu sumber
+ * Logo website: gambar konfigurasi atau tanda bawaan berwarna aksen. Satu sumber
  * untuk Kapsul Atas, panel cepat, kartu identitas, dan gerbang admin.
  */
 export function SiteLogo({
@@ -35,11 +36,12 @@ export function SiteLogo({
 
   return (
     <div
+      role="img"
       className="gloss bg-primary text-primary-foreground font-display grid shrink-0 place-items-center rounded-full font-bold"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}
       aria-label={`Logo ${name}`}
     >
-      {name.charAt(0).toLocaleUpperCase()}
+      <SiteGlyph name={name} size={Math.round(size * 0.66)} />
     </div>
   );
 }

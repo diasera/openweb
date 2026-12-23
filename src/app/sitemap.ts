@@ -40,12 +40,6 @@ function lastModified(...values: Array<string | null | undefined>) {
   return undefined;
 }
 
-/** Generator sitemap Next menulis URL apa adanya; `&` di URL harus di-escape. */
-function images(...urls: Array<string | null | undefined>) {
-  const list = urls.filter((url): url is string => Boolean(url)).map(xmlEscape);
-  return list.length > 0 ? list : undefined;
-}
-
 /**
  * Sitemap dinamis. Setiap sumber konten dibaca terpisah lewat optionalRead:
  * satu tabel bermasalah hanya mengosongkan bagiannya, tidak membuat seluruh
@@ -63,7 +57,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     optionalRead("sitemap-albums", () => getAlbumSummaries(), []),
   ]);
   const siteUpdated = lastModified(settings.updated_at);
-  const url = (path: string) => xmlEscape(absoluteUrl(path, settings));
+  // Next menulis alamatnya apa adanya, jadi `&` di dalamnya harus di-escape di sini.
+  const url = (address: string) => xmlEscape(absoluteUrl(address, settings));
+  const images = (address: string | null | undefined) => (address ? [url(address)] : undefined);
 
   return [
     ...STATIC_PAGES.map((page) => ({

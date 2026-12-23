@@ -73,8 +73,8 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     badge: "Bawaan",
     description:
       "Kaca kristal bening tembus pandang di atas sutra cahaya prismatik dengan pembiasan optik Liquid Glass.",
-    recommendedPrimary: "#e60023",
-    recommendedAccent: "#ff3b5c",
+    recommendedPrimary: "#d9362a",
+    recommendedAccent: "#f2725a",
     radius: {
       ios: "1.25rem",
       iosLg: "1.75rem",
@@ -385,7 +385,7 @@ const PRESET_MAP = new Map<ThemePresetId, ThemePresetDefinition>(
 
 /** Nilai bawaan tema dalam hex untuk konteks non-CSS (OG, ikon PWA, manifest). */
 export const DEFAULT_THEME_HEX = {
-  primary: "#e60023",
+  primary: "#d9362a",
   lightBackground: "#eef2f8",
   darkBackground: "#060912",
 } as const;

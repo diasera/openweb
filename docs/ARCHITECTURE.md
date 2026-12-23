@@ -76,57 +76,59 @@ src/
 │  ├─ media-editor/              # editor foto/video non-destruktif berbasis WebGL/Canvas (lazy-loaded)
 │  ├─ auth/                      # formulir autentikasi & setup owner
 │  └─ seo/                       # injeksi JSON-LD terstruktur
-├─ lib/
-│  ├─ action-result.ts           # kontrak hasil Server Action: pesan gagal, atau segarkan halaman yang berubah
-│  ├─ categories.ts              # daftar kategori & warna kategori terpusat
-│  ├─ constants.ts               # konstanta global (batas unggah, bucket, rute editor, retensi data)
-│  ├─ env.mts                    # pembacaan environment variables aman (juga dipakai skrip Node)
-│  ├─ setup.mts                  # memeriksa pengaturan: situs dengan database, mode demo, atau ditolak
-│  ├─ theme/                     # presets.ts (5 preset atmosfer), engine.ts (OKLCH + kontras ganda WCAG/APCA), index.ts
-│  ├─ admin/                     # bacaan panel kelola dan sesi admin (satu pintu index.ts, kueri di sql/), daftar berhalaman, guard validasi action
-│  ├─ agenda/                    # kalkulasi fase acara, file .ics, tautan Google/Outlook Calendar & Peta
-│  ├─ api/                       # satu pintu aksi publik (asal, kuota, blokir IP, isi), pembaca body, dan bentuk respons
-│  ├─ assets/                    # spesifikasi & pengelolaan 7 jenis gambar terkelola (logo, favicon, hero, avatar, cover)
-│  ├─ auth/                      # sesi cookie HMAC, scrypt OWASP (N=32768), matriks izin fitur per akun
-│  ├─ blog/                      # sanitasi HTML, ekstensi Callout TipTap, ekstraktor Daftar Isi (TOC) & validator dokumen
-│  ├─ data/                      # bacaan publik: index.ts (satu pintu + aturan cache), shapes.ts (kolom yang boleh sampai ke pengunjung), sql/ (kueri), demo/ (isi contoh)
-│  ├─ db/                        # koneksi PostgreSQL, dua akun terbatas, dan tipe hasil migrasi (lihat bagian 8)
-│  ├─ feedback/                  # antrean toast & umpan balik antarmuka
-│  ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useFormDirty, useMediaDrafts, useNow, ...)
-│  ├─ media/                     # alur hidup Pin (pins.ts), letak berkasnya (files.ts), finalisasi unggahan, kontrak slide, metadata & urutan geser pin, cahaya foto, revalidasi ISR
-│  ├─ media-editor/              # geometri crop, filter warna, pipeline render ekspor
-│  ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
-│  ├─ members/                   # pembuatan slug unik anggota & agregasi aktivitas/mention dua arah
-│  ├─ messages/                  # encoder & parser Songfess untuk pesan anonim
-│  ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession, aturan musik Pin (titik mulai) dan soundtrack konten (putar otomatis, lanjut playlist)
-│  ├─ navigation/                # registry rute aplikasi & pemetaan layout skeleton
-│  ├─ og/                        # komponen kartu Open Graph 1200×630 (Satori/ImageResponse) + logo situs
-│  ├─ push/                      # pemeriksaan langganan (anti-SSRF) & pengiriman Web Push (VAPID)
-│  ├─ pwa/                       # registrasi Service Worker & protokol Web Share Target (file + title/text)
-│  ├─ qr/                        # encoder QR Code Byte-mode offline murni TypeScript (SVG & Canvas, quiet zone 4 modul)
-│  ├─ reactions/                 # definisi kunci reaksi emoji cepat & skema validasi Zod
-│  ├─ secrets/                   # rahasia situs: dari environment, atau yang dibuat dan disimpan di database
-│  ├─ security/                  # kuota atomik di Postgres & jadwal pembersihan retensi data
-│  ├─ seo/                       # metadata halaman, judul Pin, JSON-LD, feed RSS/JSON (author + cover), escape XML, dan revalidasi sitemap
-│  ├─ site-config/               # skema, normalisasi, defaults, dan resolver hero konfigurasi situs
-│  ├─ story-card/                # generator kanvas Kartu Story 9:16 (PNG untuk pesan, anggota, pin, acara, artikel & kilas balik) + ekspor Video Recap 9:16 MIT (Canvas 2D + MediaRecorder)
-│  ├─ store/                     # semua perubahan data: satu pekerjaan, satu transaksi (lihat bagian 8)
-│  ├─ storage/                   # satu-satunya pintu ke Supabase Storage: alamat berkas, kunci server, dan operasinya
-│  ├─ uploads/                   # kebijakan ukuran/tipe, tiket tanda tangan unggah, form-images terpadu, finalisasi & penyapuan yatim
-│  ├─ utils/                     # cn (tailwind-merge), warna OKLCH/WCAG/APCA, parser perangkat MIT, format waktu, localStorage aman
-│  ├─ visitors/                  # identitas pengunjung bertanda tangan, pencatatan kunjungan, dan status lonceng
-│  └─ wrapped/                   # agregator data Kilas Balik komunitas ber-cache (tag "wrapped")
-└─ tests/
-   ├─ unit/                      # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug, navigasi tab, sumber data, kelengkapan pengaturan
-   ├─ database/                  # Vitest di PostgreSQL 17 dan 19: migrasi, hak akses, aturan, cadangan, koneksi, semua bacaan, semua perubahan data, dan endpoint
-   └─ e2e/                       # Playwright + @axe-core/playwright: smoke demo-mode, dialog keyboard, audit WCAG 2.2 AA Light/Dark
+└─ lib/
+   ├─ action-result.ts           # kontrak hasil Server Action: pesan gagal, atau segarkan halaman yang berubah
+   ├─ categories.ts              # daftar kategori & warna kategori terpusat
+   ├─ constants.ts               # konstanta global (batas unggah, bucket, rute editor, retensi data)
+   ├─ env.mts                    # pembacaan environment variables aman (juga dipakai skrip Node)
+   ├─ setup.mts                  # memeriksa pengaturan: situs dengan database, mode demo, atau ditolak
+   ├─ theme/                     # presets.ts (5 preset atmosfer), engine.ts (OKLCH + kontras ganda WCAG/APCA), index.ts
+   ├─ admin/                     # bacaan panel kelola dan sesi admin (satu pintu index.ts, kueri di sql/), daftar berhalaman, guard validasi action
+   ├─ agenda/                    # kalkulasi fase acara, file .ics, tautan Google/Outlook Calendar & Peta
+   ├─ api/                       # satu pintu aksi publik (asal, kuota, blokir IP, isi), pembaca body, dan bentuk respons
+   ├─ assets/                    # spesifikasi & pengelolaan 7 jenis gambar terkelola (logo, favicon, hero, avatar, cover)
+   ├─ auth/                      # sesi cookie HMAC, scrypt OWASP (N=32768), matriks izin fitur per akun
+   ├─ blog/                      # sanitasi HTML, ekstensi Callout TipTap, ekstraktor Daftar Isi (TOC) & validator dokumen
+   ├─ data/                      # bacaan publik: index.ts (satu pintu + aturan cache), shapes.ts (kolom yang boleh sampai ke pengunjung), sql/ (kueri), demo/ (isi contoh)
+   ├─ db/                        # koneksi PostgreSQL, dua akun terbatas, dan tipe hasil migrasi (lihat bagian 8)
+   ├─ feedback/                  # antrean toast & umpan balik antarmuka
+   ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useFormDirty, useMediaDrafts, useNow, ...)
+   ├─ media/                     # alur hidup Pin (pins.ts), letak berkasnya (files.ts), finalisasi unggahan, kontrak slide, metadata & urutan geser pin, cahaya foto, revalidasi ISR
+   ├─ media-editor/              # geometri crop, filter warna, pipeline render ekspor
+   ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
+   ├─ members/                   # pembuatan slug unik anggota & agregasi aktivitas/mention dua arah
+   ├─ messages/                  # encoder & parser Songfess untuk pesan anonim
+   ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession, aturan musik Pin (titik mulai) dan soundtrack konten (putar otomatis, lanjut playlist)
+   ├─ navigation/                # registry rute aplikasi & pemetaan layout skeleton
+   ├─ og/                        # komponen kartu Open Graph 1200×630 (Satori/ImageResponse) + logo situs
+   ├─ push/                      # pemeriksaan langganan (anti-SSRF) & pengiriman Web Push (VAPID)
+   ├─ pwa/                       # registrasi Service Worker & protokol Web Share Target (file + title/text)
+   ├─ qr/                        # encoder QR Code Byte-mode offline murni TypeScript (SVG & Canvas, quiet zone 4 modul)
+   ├─ reactions/                 # definisi kunci reaksi emoji cepat & skema validasi Zod
+   ├─ secrets/                   # rahasia situs: dari environment, atau yang dibuat dan disimpan di database
+   ├─ security/                  # kuota atomik di Postgres & jadwal pembersihan retensi data
+   ├─ seo/                       # metadata halaman, judul Pin, JSON-LD, feed RSS/JSON (author + cover), escape XML, dan revalidasi sitemap
+   ├─ site-config/               # skema, normalisasi, defaults, ikon, dan resolver hero konfigurasi situs
+   ├─ story-card/                # generator kanvas Kartu Story 9:16 (PNG untuk pesan, anggota, pin, acara, artikel & kilas balik) + ekspor Video Recap 9:16 MIT (Canvas 2D + MediaRecorder)
+   ├─ store/                     # semua perubahan data: satu pekerjaan, satu transaksi (lihat bagian 8)
+   ├─ storage/                   # satu-satunya pintu ke Supabase Storage: alamat berkas, kunci server, dan operasinya
+   ├─ uploads/                   # kebijakan ukuran/tipe, tiket tanda tangan unggah, form-images terpadu, finalisasi & penyapuan yatim
+   ├─ utils/                     # cn (tailwind-merge), warna OKLCH/WCAG/APCA, parser perangkat MIT, format waktu, localStorage aman
+   ├─ visitors/                  # identitas pengunjung bertanda tangan, pencatatan kunjungan, dan status lonceng
+   └─ wrapped/                   # agregator data Kilas Balik komunitas ber-cache (tag "wrapped")
+tests/
+├─ unit/                         # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug, navigasi tab, sumber data, kelengkapan pengaturan
+├─ database/                     # Vitest di PostgreSQL 17 dan 19: migrasi, hak akses, aturan, cadangan, koneksi, semua bacaan, semua perubahan data, dan endpoint
+└─ e2e/                          # Playwright + @axe-core/playwright: smoke demo-mode, dialog keyboard, audit WCAG 2.2 AA Light/Dark
+public/
+└─ demo/                         # ilustrasi, potret, dan video isi contoh, digambar khusus untuk template ini
 ```
 
 ---
 
 ## 3. Pusat logika utama (`src/lib/`)
 
-- **Konfigurasi situs (`src/lib/site-config/`)** — Satu sumber kebenaran untuk identitas situs, label istilah anggota, hero beranda (`resolveHeroContent` di `hero.ts`), kontak, dan SEO. Sub-entry `client.ts` mengekspor opsi & batas yang aman dipakai komponen klien tanpa menarik kode khusus server.
+- **Konfigurasi situs (`src/lib/site-config/`)** — Satu sumber kebenaran untuk identitas situs, label istilah anggota, hero beranda (`resolveHeroContent` di `hero.ts`), kontak, dan SEO. Sub-entry `client.ts` mengekspor opsi & batas yang aman dipakai komponen klien tanpa menarik kode khusus server. Situs tanpa logo memakai `SiteGlyph` (`src/components/ui/site-glyph.tsx`): huruf depan namanya, atau lambang Ubin selama namanya masih bawaan. Kapsul atas, ikon aplikasi, dan kartu tautan berbagi komponen itu, sedangkan ikon tab mengikuti aturan yang sama lewat `siteIcon` di `icons.ts`.
 - **Tema & kontras warna (`src/lib/theme/` + `src/lib/utils/color.ts`)** — Konversi perseptual **OKLCH**, token wide-gamut Display P3, serta perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** dipusatkan di `utils/color.ts` dan dipakai bersama oleh 5 preset atmosfer tema (`theme/presets.ts` & `theme/engine.ts`), sehingga setiap warna merek yang dipilih admin otomatis menurunkan `--primary-readable` yang nyaman dibaca di mode terang maupun gelap, serta `--primary-on-photo` untuk panel yang latarnya ikut warna foto (`PHOTO_PANEL`).
 - **Registri navigasi (`src/lib/navigation/app-routes.ts`)** — Satu daftar rute memasok bilah bawah ponsel, rel desktop di Kapsul Atas, panel cepat, arah gerak antarhalaman, dan skeleton. Bilah berisi Beranda, Galeri, satu tab pilihan admin (`site_settings.nav_tab`: Blog, Agenda, Album, atau Anggota; bawaan Blog), dan Profil, dengan tombol Buat di tengah. `getAppQuickLinks` menurunkan ubin panel cepat dari sisa rute, jadi tidak ada tujuan yang muncul dua kali.
 - **Pembacaan data & mode demo (`src/lib/data/`, `src/lib/admin/`)** — Halaman publik membaca lewat `@/lib/data`, panel kelola lewat `@/lib/admin`; tidak ada halaman yang menulis kueri sendiri.

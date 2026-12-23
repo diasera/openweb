@@ -6,6 +6,7 @@ export {
   DEFAULT_CONTENT_LABELS,
   getContentLabels,
   toDisplayLabel,
+  usesTemplateName,
 } from "./defaults";
 export { hasReadableText, resolveHeroContent } from "./hero";
 export {

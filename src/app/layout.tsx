@@ -22,7 +22,7 @@ import {
   socialImageAlt,
 } from "@/lib/seo";
 import { resolveThemePreset, themeBackgroundHex, themeCss } from "@/lib/theme";
-import { getContentLabels, toDisplayLabel } from "@/lib/site-config";
+import { getContentLabels, siteIcon, siteTouchIcon, toDisplayLabel } from "@/lib/site-config";
 import { ThemeScript } from "@/components/public/theme-script";
 import { AppChromeProvider } from "@/components/public/app-chrome-provider";
 import { MotionProvider } from "@/components/motion";
@@ -113,9 +113,7 @@ export async function generateMetadata(): Promise<Metadata> {
               : undefined,
           }
         : undefined,
-    icons: settings.favicon_url
-      ? { icon: settings.favicon_url, apple: settings.favicon_url }
-      : { icon: "/icon.svg", apple: "/icon.svg" },
+    icons: { icon: siteIcon(settings), apple: siteTouchIcon(settings) },
     manifest: "/manifest.webmanifest",
     appleWebApp: { capable: true, title: siteName, statusBarStyle: "default" },
     other: adsenseClientId

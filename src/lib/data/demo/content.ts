@@ -40,9 +40,9 @@ export const DEMO_SETTINGS: SiteSettingsRow = {
   hero_title: "Cerita yang tumbuh bersama",
   hero_show_title: true,
   hero_subtitle: "Satu ruang untuk profil, kegiatan, karya, dan kenangan.",
-  hero_image_url: null,
-  hero_image_width: null,
-  hero_image_height: null,
+  hero_image_url: "/demo/ruang-bersama.svg",
+  hero_image_width: 1600,
+  hero_image_height: 900,
   logo_url: null,
   favicon_url: null,
   seo_image_url: null,
@@ -68,6 +68,16 @@ export const DEMO_SETTINGS: SiteSettingsRow = {
   updated_at: daysAgo(1),
 };
 
+type DemoFile = readonly [name: string, width: number, height: number];
+
+/** Ilustrasi dan video contoh di `public/demo/`, digambar khusus untuk template ini. */
+const demoFile = ([name, width, height]: DemoFile) => ({
+  url: `/demo/${name}`,
+  mime_type: name.endsWith(".mp4") ? "video/mp4" : "image/svg+xml",
+  width,
+  height,
+});
+
 function member(
   id: string,
   name: string,
@@ -84,7 +94,7 @@ function member(
     nim,
     position,
     is_pengurus: isPengurus,
-    photo_url: null,
+    photo_url: `/demo/anggota-${sort + 1}.svg`,
     bio: null,
     sort_order: sort,
     created_at: daysAgo(30 - sort),
@@ -112,7 +122,7 @@ function media(
   caption: string,
   category: string,
   uploader: string,
-  ratio: [number, number],
+  file: DemoFile,
   pinned = false,
   extra: Partial<PublicMedia> = {},
 ): PublicMedia {
@@ -121,16 +131,13 @@ function media(
     type,
     title,
     category,
-    url: "", // kosong -> MediaCard render placeholder pastel
-    mime_type: type === "video" ? "video/mp4" : "image/jpeg",
     caption,
     uploader_name: uploader,
     status: "approved",
     is_pinned: pinned,
     allow_comments: true,
     source: "admin",
-    width: ratio[0],
-    height: ratio[1],
+    ...demoFile(file),
     album_id: null,
     created_at: hoursAgo(3 + Number(id.replace(/\D/g, "")) * 2),
     ...extra,
@@ -138,15 +145,15 @@ function media(
 }
 
 export const DEMO_MEDIA: PublicMedia[] = [
-  media("g1", "photo", "Pertemuan perdana", "Dokumentasi pertemuan perdana anggota yang penuh semangat.", "Kegiatan", "Anggota Satu", [3, 4], true),
-  media("g2", "photo", "Makan bersama", "Momen santai untuk saling mengenal dan berbagi cerita.", "Kebersamaan", "Anggota Dua", [1, 1], false, { album_id: "a2" }),
-  media("g3", "video", "Lomba persahabatan", "Cuplikan kegiatan olahraga dan permainan antartim.", "Prestasi", "Anggota Tiga", [3, 5]),
-  media("g4", "photo", "Lokakarya kreatif", "Belajar dan membuat karya baru bersama fasilitator.", "Edukasi", "Anggota Empat", [4, 3], false, { album_id: "a1" }),
-  media("g5", "photo", "Apresiasi anggota", "Merayakan pencapaian dan kontribusi anggota.", "Apresiasi", "Admin", [3, 4]),
-  media("g6", "video", "Kegiatan luar ruang", "Dua hari penuh tantangan, tawa, dan kerja sama tim.", "Cerita", "Anggota Enam", [1, 1], false, { album_id: "a2" }),
-  media("g7", "photo", "Aksi sosial", "Kegiatan berbagi dan memberi dampak bagi lingkungan sekitar.", "Sosial", "Anggota Tujuh", [4, 5]),
-  media("g8", "photo", "Sesi berbagi", "Diskusi terbuka untuk bertukar pengalaman dan pengetahuan.", "Edukasi", "Anggota Delapan", [3, 4], false, { album_id: "a1" }),
-  media("g9", "photo", "Pelantikan pengurus", "Hari pertama kepengurusan resmi dimulai.", "Kegiatan", "Admin", [4, 5], false, { created_at: yearsAgo(1) }),
+  media("g1", "photo", "Pertemuan perdana", "Dokumentasi pertemuan perdana anggota yang penuh semangat.", "Kegiatan", "Anggota Satu", ["pertemuan.svg", 900, 1200], true),
+  media("g2", "photo", "Makan bersama", "Momen santai untuk saling mengenal dan berbagi cerita.", "Kebersamaan", "Anggota Dua", ["makan-bersama.svg", 1000, 1000], false, { album_id: "a2" }),
+  media("g3", "video", "Lomba persahabatan", "Cuplikan kegiatan olahraga dan permainan antartim.", "Prestasi", "Anggota Tiga", ["lomba-persahabatan.mp4", 540, 900]),
+  media("g4", "photo", "Lokakarya kreatif", "Belajar dan membuat karya baru bersama fasilitator.", "Edukasi", "Anggota Empat", ["lokakarya.svg", 1200, 900], false, { album_id: "a1" }),
+  media("g5", "photo", "Apresiasi anggota", "Merayakan pencapaian dan kontribusi anggota.", "Apresiasi", "Admin", ["apresiasi.svg", 900, 1200]),
+  media("g6", "video", "Kegiatan luar ruang", "Dua hari penuh tantangan, tawa, dan kerja sama tim.", "Cerita", "Anggota Enam", ["luar-ruang.mp4", 720, 720], false, { album_id: "a2" }),
+  media("g7", "photo", "Aksi sosial", "Kegiatan berbagi dan memberi dampak bagi lingkungan sekitar.", "Sosial", "Anggota Tujuh", ["aksi-sosial.svg", 960, 1200]),
+  media("g8", "photo", "Sesi berbagi", "Diskusi terbuka untuk bertukar pengalaman dan pengetahuan.", "Edukasi", "Anggota Delapan", ["sesi-berbagi.svg", 900, 1200], false, { album_id: "a1" }),
+  media("g9", "photo", "Pelantikan pengurus", "Hari pertama kepengurusan resmi dimulai.", "Kegiatan", "Admin", ["pelantikan.svg", 960, 1200], false, { created_at: yearsAgo(1) }),
 ];
 
 type DemoSlide = MediaSlide & Pick<MediaSlideRow, "media_id" | "position">;
@@ -156,27 +163,18 @@ function slide(
   mediaId: string,
   position: number,
   type: "photo" | "video",
-  ratio: [number, number],
+  file: DemoFile,
 ): DemoSlide {
-  return {
-    id: `${mediaId}-s${position}`,
-    media_id: mediaId,
-    position,
-    type,
-    url: "",
-    mime_type: type === "video" ? "video/mp4" : "image/jpeg",
-    width: ratio[0],
-    height: ratio[1],
-  };
+  return { id: `${mediaId}-s${position}`, media_id: mediaId, position, type, ...demoFile(file) };
 }
 
 export const DEMO_MEDIA_SLIDES: DemoSlide[] = [
-  slide("g1", 1, "photo", [3, 4]),
-  slide("g1", 2, "photo", [1, 1]),
-  slide("g1", 3, "video", [9, 16]),
-  slide("g1", 4, "photo", [4, 5]),
-  slide("g4", 1, "photo", [4, 3]),
-  slide("g4", 2, "photo", [4, 3]),
+  slide("g1", 1, "photo", ["tanda-pengenal.svg", 900, 1200]),
+  slide("g1", 2, "photo", ["tos.svg", 1000, 1000]),
+  slide("g1", 3, "video", ["sapaan.mp4", 540, 960]),
+  slide("g1", 4, "photo", ["papan-ide.svg", 960, 1200]),
+  slide("g4", 1, "photo", ["palet.svg", 1200, 900]),
+  slide("g4", 2, "photo", ["pameran.svg", 1200, 900]),
 ];
 
 type DemoMessage = PublicMessage & { is_pinned: boolean };
@@ -227,6 +225,7 @@ function post(
   html: string,
   tags: string[],
   days: number,
+  cover: string,
 ): PublicPost {
   return {
     id,
@@ -238,7 +237,7 @@ function post(
     content_html: html,
     content_text: plainText(html, Number.MAX_SAFE_INTEGER),
     reading_minutes: readingTime(html),
-    cover_image_url: null,
+    cover_image_url: `/demo/${cover}`,
     status: "published",
     author_name: author,
     published_at: daysAgo(days),
@@ -258,6 +257,7 @@ export const DEMO_POSTS: PublicPost[] = [
     "<p>Pertemuan perdana berlangsung meriah. Kami berkenalan, menyusun struktur pengurus, dan merancang program bersama.</p><h2>Agenda utama</h2><p>Pembentukan divisi dan sesi berbagi harapan tiap anggota.</p>",
     ["komunitas", "kegiatan"],
     5,
+    "papan-ide.svg",
   ),
   post(
     "b2",
@@ -269,6 +269,7 @@ export const DEMO_POSTS: PublicPost[] = [
     "<p>Presentasi terasa lebih ringan ketika pesan utamanya jelas.</p><h2>1. Tentukan tujuan</h2><p>Pilih satu ide utama yang ingin diingat audiens.</p><h2>2. Berlatih</h2><p>Ulang beberapa kali dan minta masukan.</p>",
     ["panduan", "komunikasi"],
     8,
+    "sesi-berbagi.svg",
   ),
   post(
     "b3",
@@ -280,6 +281,7 @@ export const DEMO_POSTS: PublicPost[] = [
     "<p>Kegiatan luar ruang benar-benar mempererat kami. Dari permainan tim sampai sesi refleksi, semuanya berkesan.</p>",
     ["cerita", "kebersamaan"],
     12,
+    "luar-ruang.svg",
   ),
   post(
     "b4",
@@ -291,6 +293,7 @@ export const DEMO_POSTS: PublicPost[] = [
     "<p>Bergabung dengan komunitas bukan sekadar menambah relasi, tetapi juga kesempatan untuk bertumbuh, berbagi, dan memberi dampak.</p>",
     ["opini", "komunitas"],
     15,
+    "tos.svg",
   ),
 ];
 

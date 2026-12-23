@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#050507"/>
-  <path d="M14 45V19h8l10 15 10-15h8v26h-8V31L32 45 22 31v14z" fill="#fff"/>
-  <circle cx="50" cy="14" r="6" fill="#ff2d55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>.alas{fill:#1d1512}@media (prefers-color-scheme:dark){.alas{fill:#fff0e8}}</style>
+  <path fill="#d9362a" d="M3.6 2H10.4A1.6 1.6 0 0 1 12 3.6V16.4A1.6 1.6 0 0 1 10.4 18H3.6A1.6 1.6 0 0 1 2 16.4V3.6A1.6 1.6 0 0 1 3.6 2Z"/>
+  <path fill="#f2725a" d="M15.6 2H22A8 8 0 0 1 22 18H15.6A1.6 1.6 0 0 1 14 16.4V3.6A1.6 1.6 0 0 1 15.6 2Z"/>
+  <path class="alas" d="M3.6 20H10.4A1.6 1.6 0 0 1 12 21.6V28.4A1.6 1.6 0 0 1 10.4 30H3.6A1.6 1.6 0 0 1 2 28.4V21.6A1.6 1.6 0 0 1 3.6 20Z"/>
+  <path fill="#d9362a" d="M15.6 20H20A10 10 0 0 1 30 30H15.6A1.6 1.6 0 0 1 14 28.4V21.6A1.6 1.6 0 0 1 15.6 20Z"/>
 </svg>

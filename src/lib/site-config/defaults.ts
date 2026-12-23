@@ -8,6 +8,10 @@ import type {
 } from "@/lib/db/rows";
 
 const DEFAULT_SITE_NAME = "Ruang Bersama";
+
+/** Situs yang belum diberi nama sendiri; hanya di situ lambang bawaan tampil. */
+export const usesTemplateName = (name: string): boolean => name.trim() === DEFAULT_SITE_NAME;
+
 export const DEFAULT_SITE_DESCRIPTION =
   "Ruang digital untuk berbagi profil, kegiatan, karya, artikel, dan informasi terbaru.";
 

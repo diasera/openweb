@@ -881,14 +881,15 @@
   --canvas-b: 129 140 248;
   --canvas-c: 244 114 182;
 
-  --primary: 230 0 35;
-  --primary-readable: 185 4 32;
-  --primary-on-photo: 133 0 15;
-  --primary-strong: 180 0 28;
+  /* Turunan warna bawaan, dihitung mesin di src/lib/theme/engine.ts. */
+  --primary: 217 54 42;
+  --primary-readable: 197 31 23;
+  --primary-on-photo: 134 0 1;
+  --primary-strong: 183 0 1;
   --primary-foreground: 255 255 255;
-  --accent: 230 0 35;
-  --primary-oklch: oklch(0.576 0.236 26.8);
-  --accent-oklch: oklch(0.576 0.236 26.8);
+  --accent: 217 54 42;
+  --primary-oklch: oklch(0.5838 0.2134 29.04);
+  --accent-oklch: oklch(0.5838 0.2134 29.04);
   --role: 112 78 44;
 
   --skeleton-base: 15 23 42 / 0.075;
@@ -986,14 +987,15 @@
   --skeleton-base: 255 255 255 / 0.09;
   --skeleton-shine: 255 255 255 / 0.07;
 
-  --primary: 225 18 55;
-  --primary-readable: 250 96 122;
-  --primary-on-photo: 255 177 169;
-  --primary-strong: 199 25 58;
+  /* Merahnya tidak dicerahkan seperti warna lain, supaya teks putih di atasnya tetap AA. */
+  --primary: 217 54 42;
+  --primary-readable: 251 90 74;
+  --primary-on-photo: 255 178 166;
+  --primary-strong: 183 0 1;
   --primary-foreground: 255 255 255;
-  --accent: 225 18 55;
-  --primary-oklch: oklch(0.568 0.228 19.4);
-  --accent-oklch: oklch(0.568 0.228 19.4);
+  --accent: 217 54 42;
+  --primary-oklch: oklch(0.5838 0.2134 29.04);
+  --accent-oklch: oklch(0.5838 0.2134 29.04);
   --role: 212 178 124;
 
   --tone-red: 255 66 69;

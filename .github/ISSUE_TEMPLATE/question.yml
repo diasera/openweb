@@ -1,0 +1,17 @@
+name: Pertanyaan
+description: Tanyakan cara memasang, mengatur, atau mengembangkan situsnya.
+title: "[Tanya]: "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Yang ingin ditanyakan
+      description: Ceritakan yang sedang kamu kerjakan dan bagian yang membingungkan.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: Yang sudah dicoba
+      description: Perintah, halaman, atau pesan galat yang muncul. Hapus dulu sandi, kunci, dan data pribadi.

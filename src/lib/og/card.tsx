@@ -1,3 +1,4 @@
+import { SiteGlyph } from "@/components/ui/site-glyph";
 import { DEFAULT_THEME_HEX } from "@/lib/theme";
 
 /**
@@ -36,7 +37,6 @@ export function renderOgCard({
 }) {
   const safeTitle = truncate(title, 110) || siteName;
   const safeDescription = description ? truncate(description, 180) : "";
-  const initial = siteName.trim().charAt(0).toLocaleUpperCase() || "·";
   const safeLogo = logoUrl && /^https:\/\//i.test(logoUrl) ? logoUrl : null;
 
   return (
@@ -85,7 +85,7 @@ export function renderOgCard({
                 fontWeight: 700,
               }}
             >
-              {initial}
+              <SiteGlyph name={siteName} size={48} />
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column" }}>

@@ -72,7 +72,7 @@ import { rubberBandSigned } from "@/components/motion/springs";
 import { computeSliderValue } from "@/components/ui/liquid-slider";
 
 describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
-  const edgeColors = ["#E60023", "#FFEE00", "#00F0FF", "#0A1133", "#7C3AED"];
+  const edgeColors = ["#D9362A", "#FFEE00", "#00F0FF", "#0A1133", "#7C3AED"];
 
   it("menjamin kontras teks ≥ 4.5 WCAG dan APCA memadai di seluruh 5 preset", () => {
     for (const presetId of THEME_PRESET_IDS) {
@@ -87,7 +87,7 @@ describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
   });
 
   it("menjaga aksen tetap terbaca di atas panel yang ikut warna foto", () => {
-    for (const hex of ["#16A34A", "#E60023", "#2563EB", "#F5C518", "#111827"]) {
+    for (const hex of ["#16A34A", "#D9362A", "#2563EB", "#F5C518", "#111827"]) {
       const css = themeCss({ preset: "liquid-spatial", primary: hexToRgbChannels(hex)! })!;
       const [light, dark] = [...css.matchAll(/--primary-on-photo:([\d ]+);/g)].map(
         (match) => match[1]!.split(" ").map(Number) as [number, number, number],
@@ -106,7 +106,7 @@ describe("Theme OKLCH & dual contrast (WCAG 2.2 AA + APCA)", () => {
     expect(css).toContain("--primary-oklch:oklch(");
     expect(css).toContain("--glass-card-bg:");
     expect(css).toContain("--glass-card-border:");
-    expect(rgbChannelsToHex("230 0 35")).toBe("#e60023");
+    expect(rgbChannelsToHex("217 54 42")).toBe("#d9362a");
   });
 
   it("memastikan 100% dari 5 preset tema memakai Pure Crystal Liquid Glass bening (0%–5% isi, bebas putih susu)", () => {

@@ -1,0 +1,26 @@
+name: Rilis
+
+# Tag vX.Y.Z menjadi halaman rilis, dengan isi yang sama seperti CHANGELOG.md.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Buat halaman rilis
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Ambil catatan versi ini
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > catatan-rilis.md
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file catatan-rilis.md
