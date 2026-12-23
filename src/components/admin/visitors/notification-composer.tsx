@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bell, CopyPlus, Eye, Send, Sparkles } from "lucide-react";
 import { sendNotification } from "@/app/profil/(admin)/pengunjung/actions";
 import { Button } from "@/components/ui/button";
-import type { QuickNotificationTarget } from "@/lib/admin/visitors";
+import type { QuickNotificationTarget } from "@/lib/admin";
 import { cn } from "@/lib/utils/cn";
 import { ConfirmSheet, actionIconClass } from "../admin-actions";
 import { TextAreaField, TextField } from "../form-controls";
@@ -35,12 +35,12 @@ export function NotificationComposer({
   quickTargets = [],
   bellCount = 0,
   pushCount = 0,
-  vapidReady = false,
+  pushReady = false,
 }: {
   quickTargets?: QuickNotificationTarget[];
   bellCount?: number;
   pushCount?: number;
-  vapidReady?: boolean;
+  pushReady?: boolean;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -78,7 +78,7 @@ export function NotificationComposer({
     run(() => sendNotification(formData), {
       successMessage: "Notifikasi terkirim",
       successDescription:
-        vapidReady && pushCount > 0
+        pushReady && pushCount > 0
           ? `Tersimpan di aplikasi & dikirim ke ${pushCount} perangkat push.`
           : "Tersimpan di halaman notifikasi & Kapsul Atas.",
       errorMessage: "Koneksi terputus saat mengirim notifikasi. Coba lagi.",
@@ -92,7 +92,7 @@ export function NotificationComposer({
   function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.title.trim() || pending) return;
-    if (pushCount > 0 && vapidReady) {
+    if (pushCount > 0 && pushReady) {
       setConfirmOpen(true);
       return;
     }

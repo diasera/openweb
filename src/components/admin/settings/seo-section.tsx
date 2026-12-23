@@ -2,7 +2,7 @@
 
 import { Activity, Search, ShieldCheck } from "lucide-react";
 import { SITE_CONFIG_LIMITS } from "@/lib/site-config/client";
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 import { saveSeoSettings } from "@/app/profil/(admin)/setting/actions";
 import { FieldGroup, FormSection, SwitchField, TextField } from "../form-controls";
 import { ImageField } from "../image-field";

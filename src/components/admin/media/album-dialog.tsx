@@ -1,7 +1,7 @@
 "use client";
 
 import { saveAlbum } from "@/app/profil/(admin)/media/album/actions";
-import type { AlbumRow } from "@/lib/types/database";
+import type { AlbumRow } from "@/lib/db/rows";
 import { AdminFormDialog } from "../admin-form-dialog";
 import { SelectField, TextAreaField, TextField } from "../form-controls";
 

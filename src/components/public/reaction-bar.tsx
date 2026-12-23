@@ -78,7 +78,7 @@ function subscribeReactions(onStoreChange: () => void) {
 
 /**
  * Baris reaksi emoji cepat terpusat untuk Pin Galeri & Artikel Blog.
- * - Tersembunyi otomatis bila `available === false` (sebelum migrasi DB dijalankan).
+ * - Tersembunyi otomatis bila `available === false` (reaksinya sedang tidak bisa dibaca).
  * - Optimistic toggle dengan mikro-animasi pantul dan sinkron lintas tab.
  * - Berfungsi interaktif di Mode Demo tanpa memicu galat jaringan.
  */

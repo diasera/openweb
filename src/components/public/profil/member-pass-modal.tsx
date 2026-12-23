@@ -21,7 +21,7 @@ import { QrCodeSvg } from "@/components/ui/qr-code";
 import { useToast } from "@/components/ui/toast";
 import { StoryShareButton } from "@/components/public/story-share-button";
 import { memberProfilePath } from "@/lib/members/slug";
-import type { MemberRow } from "@/lib/types/database";
+import type { MemberRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 import { loadOnDemand } from "@/lib/utils/on-demand";
 import { formatSiteDate } from "@/lib/utils/time";

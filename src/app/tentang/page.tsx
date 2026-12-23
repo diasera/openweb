@@ -4,12 +4,11 @@ import {
   getApprovedMediaCount,
   getMembers,
   getPublicMessageCount,
+  getPublicMusicTracks,
   getPublishedEventCount,
   getPublishedPostCount,
   getSettings,
 } from "@/lib/data";
-import { getPublicMusicTracks } from "@/lib/data/music";
-import { optionalRead } from "@/lib/data/read";
 import { eventMapsUrl } from "@/lib/agenda/calendar";
 import { EcosystemFigure } from "@/components/illustrations/anatomy/ecosystem-figure";
 import { PageShell } from "@/components/public/page-shell";
@@ -71,7 +70,7 @@ export default async function TentangPage() {
     getPublishedPostCount(),
     getPublishedEventCount(),
     getPublicMessageCount(),
-    optionalRead("tentang-music", () => getPublicMusicTracks(), []),
+    getPublicMusicTracks(),
   ]);
   const coreMembers = members.filter((member) => member.is_pengurus);
   const labels = getContentLabels(settings);

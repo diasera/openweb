@@ -40,7 +40,7 @@ function draft(overrides: Partial<PinMusic> = {}): PinMusic {
 
 describe("Kebijakan unggah lagu kiriman", () => {
   it("mendarat di bucket privat, bukan bucket musik publik", () => {
-    expect(song(3 * MB)).toEqual({ ok: true, bucket: "music-inbox", extension: "mp3" });
+    expect(song(3 * MB)).toMatchObject({ ok: true, bucket: "music-inbox", extension: "mp3" });
   });
 
   it("menerima tepat 10 MB dan menolak yang lebih besar", () => {
@@ -54,7 +54,7 @@ describe("Kebijakan unggah lagu kiriman", () => {
   it("tidak mengubah batas dan tujuan lagu yang diunggah admin di menu Musik", () => {
     expect(
       validateUploadDescriptor({ kind: "music", name: "a.mp3", type: "audio/mpeg", size: 40 * MB }),
-    ).toEqual({ ok: true, bucket: "music", extension: "mp3" });
+    ).toMatchObject({ ok: true, bucket: "music", extension: "mp3" });
   });
 
   it("menolak berkas yang bukan audio", () => {

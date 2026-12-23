@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import * as m from "motion/react-m";
 import { MotionLink, useLiquidScrub } from "@/components/motion";
 import { cn } from "@/lib/utils/cn";
+import { centerInScroller } from "@/lib/utils/dom";
 
 export interface LiquidPillOption<T extends string = string> {
   value: T;
@@ -85,6 +86,15 @@ export function LiquidPillScrubber<T extends string>({
     0,
     options.findIndex((opt) => opt.value === value),
   );
+
+  // Pilihan aktif selalu terlihat di relnya, juga saat halaman dibuka langsung ke sana.
+  const opened = useRef(false);
+  useEffect(() => {
+    const item = itemRefs.current[activeIndex];
+    const rail = item?.closest<HTMLElement>("[data-scrub-scroll]");
+    if (item && rail) centerInScroller(rail, item, { smooth: opened.current });
+    opened.current = true;
+  }, [activeIndex]);
 
   const handleCommit = useCallback(
     (index: number) => {

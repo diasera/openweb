@@ -380,7 +380,8 @@ export const MEDIA_FORMATS: readonly MediaFormatDefinition[] =
 
 const GENERIC_MIME_TYPES = new Set(["", "application/octet-stream"]);
 
-function cleanMime(value: string): string {
+/** Jenis berkas tanpa parameter dan tanpa beda huruf besar, supaya bisa dibandingkan. */
+export function cleanMime(value: string): string {
   return value.split(";", 1)[0]?.trim().toLowerCase() ?? "";
 }
 

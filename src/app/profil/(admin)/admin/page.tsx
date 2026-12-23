@@ -1,8 +1,8 @@
 import { requireFeature } from "@/lib/auth";
-import { getAdmins } from "@/lib/admin/admins";
+import { getAdmins } from "@/lib/admin";
 import { ASSIGNABLE_FEATURES } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";
-import type { AdminAccount } from "@/lib/types/database";
+import type { AdminAccount } from "@/lib/db/rows";
 import { Avatar } from "@/components/ui/avatar";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { AdminPage } from "@/components/admin/admin-page";

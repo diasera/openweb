@@ -7,6 +7,7 @@ import { SlideThumbnail } from "@/components/ui/slide-media";
 import type { PinNeighbor, PinNeighbors } from "@/lib/media/pin-order";
 import type { MediaSlide } from "@/lib/media/slides";
 import { cn } from "@/lib/utils/cn";
+import { centerInScroller } from "@/lib/utils/dom";
 import styles from "./pin.module.css";
 
 /** Sebanyak ini masih muat berdampingan dengan kartu Berikutnya di ponsel. */
@@ -32,16 +33,10 @@ export function PinRail({
   const thumbsRef = useRef<HTMLDivElement>(null);
   const { previous, next } = neighbors;
 
-  // Hanya relnya yang bergulir; `scrollIntoView` bisa ikut menggeser halaman.
   useEffect(() => {
     const list = thumbsRef.current;
     const thumb = list?.children[active];
-    if (!list || !(thumb instanceof HTMLElement)) return;
-    list.scrollTo({
-      left: thumb.offsetLeft - (list.clientWidth - thumb.offsetWidth) / 2,
-      top: thumb.offsetTop - (list.clientHeight - thumb.offsetHeight) / 2,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-    });
+    if (list && thumb instanceof HTMLElement) centerInScroller(list, thumb);
   }, [active]);
 
   function slideToNext(event: MouseEvent<HTMLAnchorElement>) {

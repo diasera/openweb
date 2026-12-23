@@ -25,6 +25,7 @@ import {
   projectMomentum,
 } from "@/components/motion";
 import type { MediaSlide } from "@/lib/media/slides";
+import { isPublicFile } from "@/lib/storage/address.mts";
 import { gradientCss } from "@/lib/utils/color";
 import { cn } from "@/lib/utils/cn";
 import { LightboxFooter, LightboxHeader } from "./media-lightbox-toolbar";
@@ -40,32 +41,8 @@ const DISMISS_PROJECTED_PX = 140;
 const SWIPE_SLIDE_PX = 56;
 const SLIDESHOW_MS = 4500;
 
-const SUPABASE_HOST = (() => {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  if (!raw) return null;
-  try {
-    return new URL(raw).hostname;
-  } catch {
-    return null;
-  }
-})();
-
-function shouldBypassNextImageOptimizer(url: string, forceUnoptimized: boolean): boolean {
-  if (forceUnoptimized) return true;
-  if (url.startsWith("/")) return false;
-  if (url.startsWith("blob:") || url.startsWith("data:")) return true;
-  try {
-    const parsed = new URL(url);
-    return !(
-      SUPABASE_HOST &&
-      parsed.hostname === SUPABASE_HOST &&
-      parsed.pathname.startsWith("/storage/v1/object/public/") &&
-      parsed.search === ""
-    );
-  } catch {
-    return true;
-  }
-}
+/** Pengoptimal gambar menolak berkas di luar penyimpanan situs ini, jadi itu dimuat langsung. */
+const skipsOptimizer = (url: string) => !url.startsWith("/") && !isPublicFile(url);
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -577,7 +554,7 @@ function LightboxViewport({
   }
 
   const bypassForUrl = useCallback(
-    (url: string) => shouldBypassNextImageOptimizer(url, unoptimized),
+    (url: string) => unoptimized || skipsOptimizer(url),
     [unoptimized],
   );
   const bypassOptimizer = bypassForUrl(currentSlide.url);

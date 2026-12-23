@@ -15,7 +15,7 @@ import type {
   SiteSettingsRow,
   SocialLinks,
   ThemeTokens,
-} from "@/lib/types/database";
+} from "@/lib/db/rows";
 import {
   LOCALE_OPTIONS,
   SITE_CONFIG_LIMITS,

@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/ui/avatar";
 import { HorizontalRail } from "@/components/ui/horizontal-rail";
-import type { MemberRow } from "@/lib/types/database";
+import type { MemberRow } from "@/lib/db/rows";
 import { MotionLink, SharedMorph, staggerDelay } from "@/components/motion";
 import { memberProfilePath } from "@/lib/members/slug";
 import { cn } from "@/lib/utils/cn";

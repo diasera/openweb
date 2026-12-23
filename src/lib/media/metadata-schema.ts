@@ -1,9 +1,21 @@
 import { z } from "zod";
+import { UPLOAD_LIMITS } from "@/lib/constants";
 import { MAX_MEMBER_TAGS } from "@/lib/members/tags";
 import { musicUploadFields } from "@/lib/music/metadata-schema";
 import { PIN_MUSIC_MAX_START_SECONDS } from "@/lib/music/pin-music";
 import { zonedInputToDate } from "@/lib/utils/time";
 import { MEDIA_METADATA_LIMITS } from "./metadata";
+
+const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
+
+/** Satu berkas Pin yang selesai diunggah: tiketnya dan ukuran yang diukur peramban. */
+export const pinUploadSchema = z.object({
+  ticket: z.string().min(1).max(4096),
+  width: dimension,
+  height: dimension,
+});
+
+export type PinUpload = z.output<typeof pinUploadSchema>;
 
 /** Tag anggota pilihan pengguna untuk Buat Pin dan Edit postingan. */
 export const memberTagIdsSchema = z

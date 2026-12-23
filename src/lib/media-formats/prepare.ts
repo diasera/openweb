@@ -11,6 +11,7 @@ import { formatMegabytes, uploadMaxBytes } from "@/lib/constants";
 import { loadOnDemand } from "@/lib/utils/on-demand";
 import {
   canonicalMimeForFormat,
+  cleanMime,
   resolveMediaFormat,
   type MediaFormatDefinition,
   type MediaFormatKind,
@@ -35,8 +36,7 @@ function renamedFile(name: string, extension: string): string {
 
 function canonicalFile(file: File, format: MediaFormatDefinition): File {
   const canonicalMime = canonicalMimeForFormat(format);
-  const claimedMime = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  if (claimedMime === canonicalMime) return file;
+  if (cleanMime(file.type) === canonicalMime) return file;
   return new File([file], file.name, {
     type: canonicalMime,
     lastModified: file.lastModified,

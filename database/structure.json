@@ -1,0 +1,1091 @@
+{
+  "enums": {
+    "admin_role": [
+      "owner",
+      "admin"
+    ],
+    "media_source": [
+      "public",
+      "admin"
+    ],
+    "media_status": [
+      "pending",
+      "approved",
+      "rejected"
+    ],
+    "media_type": [
+      "photo",
+      "video"
+    ],
+    "post_status": [
+      "draft",
+      "published",
+      "archived"
+    ]
+  },
+  "tables": {
+    "admins": {
+      "avatar_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "is_active": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "last_login_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "name": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "password_hash": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "permissions": {
+        "type": "jsonb",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "role": {
+        "type": "admin_role",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "session_version": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "username": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      }
+    },
+    "albums": {
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "description": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "event_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "previous_slugs": {
+        "type": "text[]",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "slug": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "title": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      }
+    },
+    "banned_ips": {
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "ip_address": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "reason": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "blog_posts": {
+      "author_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "author_name": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "category": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "content_html": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "content_json": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "content_text": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "cover_image_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "excerpt": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "previous_slugs": {
+        "type": "text[]",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "published_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "reading_minutes": {
+        "type": "smallint",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "slug": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "status": {
+        "type": "post_status",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "tags": {
+        "type": "text[]",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "title": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      }
+    },
+    "comments": {
+      "author_name": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "content": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "device": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "ip_address": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "media_id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "user_agent": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "content_reactions": {
+      "blog_post_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "emoji": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "media_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "visitor_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      }
+    },
+    "events": {
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "description": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "ends_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "is_published": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "location": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "starts_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "title": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "media": {
+      "album_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "allow_comments": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "caption": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "category": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "height": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "ip_address": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "is_pinned": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "mime_type": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "music_start_seconds": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "music_track_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "reviewed_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "reviewed_by": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "source": {
+        "type": "media_source",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "status": {
+        "type": "media_status",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "title": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "type": {
+        "type": "media_type",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "uploader_name": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "url": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "width": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "media_slides": {
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "height": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "media_id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "mime_type": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "position": {
+        "type": "smallint",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "type": {
+        "type": "media_type",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "url": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "width": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "member_mentions": {
+      "blog_post_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "media_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "member_id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": false
+      }
+    },
+    "members": {
+      "bio": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "is_pengurus": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "name": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "nim": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "photo_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "position": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "previous_slugs": {
+        "type": "text[]",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "slug": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "sort_order": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      }
+    },
+    "message_likes": {
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "message_id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "visitor_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      }
+    },
+    "messages": {
+      "content": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "device": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "ip_address": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "is_pinned": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "is_read": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "likes": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "user_agent": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "music_tracks": {
+      "artist": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "audio_url": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "content_hash": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "duration_seconds": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "in_playlist": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "is_active": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "mime_type": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "pending_media_id": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "sort_order": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "storage_path": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "title": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      }
+    },
+    "notifications": {
+      "body": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "title": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "push_subscriptions": {
+      "auth": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "endpoint": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "p256dh": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "user_agent": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "visitor_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      }
+    },
+    "rate_limits": {
+      "key_hash": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "request_count": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "reset_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "scope": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      }
+    },
+    "site_settings": {
+      "bing_site_verification": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "contact_address": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "contact_email": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "contact_phone": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "content_labels": {
+        "type": "jsonb",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "description": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "favicon_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "footer_text": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "google_adsense_auto_ads": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "google_adsense_client_id": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "google_analytics_id": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "google_site_verification": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "hero_badge": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "hero_image_height": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "hero_image_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "hero_image_width": {
+        "type": "integer",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "hero_show_title": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "hero_subtitle": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "hero_title": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "id": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "locale": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "logo_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "misi": {
+        "type": "text[]",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "nav_tab": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "seo_image_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "seo_indexing_enabled": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "site_alternate_name": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "site_name": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "site_type": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "site_url": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "social": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "tagline": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "theme": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "visi": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      }
+    },
+    "visitors": {
+      "device": {
+        "type": "jsonb",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "first_seen_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "ip_address": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "last_seen_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "notifications_enabled": {
+        "type": "boolean",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "user_agent": {
+        "type": "text",
+        "nullable": true,
+        "hasDefault": false
+      },
+      "visit_count": {
+        "type": "integer",
+        "nullable": false,
+        "hasDefault": true
+      },
+      "visitor_id": {
+        "type": "text",
+        "nullable": false,
+        "hasDefault": false
+      }
+    }
+  }
+}

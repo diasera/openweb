@@ -1,12 +1,12 @@
 import "server-only";
 
-import { verifyStoredObject } from "@/lib/supabase/storage";
 import { validateUploadDescriptor, type UploadPolicyResult } from "./policy";
 import {
   verifyUploadTicket,
   type UploadTicketPayload,
 } from "./ticket";
 import type { DirectUploadKind } from "./types";
+import { verifyUpload } from "./verify";
 
 type AcceptedPolicy = Extract<UploadPolicyResult, { ok: true }>;
 
@@ -143,9 +143,7 @@ export async function finalizeStoredUploads<TGuardFailure = never>(
   }
 
   const stored = await Promise.all(
-    tickets.map((ticket) =>
-      verifyStoredObject(ticket.bucket, ticket.path, ticket.size, ticket.mime),
-    ),
+    tickets.map((ticket, index) => verifyUpload(ticket, policies[index].format)),
   );
   if (stored.some((result) => !result.ok && result.reason === "invalid")) {
     await cleanupAll();

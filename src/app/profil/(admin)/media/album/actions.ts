@@ -2,23 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canAccess, requireFeature } from "@/lib/auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { checkedMutation } from "@/lib/database/mutation";
-import { findAvailableSlug } from "@/lib/database/unique-slug";
 import {
-  isSchemaOutdatedError,
-  SCHEMA_OUTDATED_MESSAGE,
-} from "@/lib/database/errors";
+  type ActionResult,
+  finishAction,
+  validationErrorMessage,
+} from "@/lib/action-result";
 import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
+import { canAccess, requireFeature } from "@/lib/auth";
 import { adminFeatureHref, MEDIA_ADMIN_SECTIONS } from "@/lib/constants";
-import { slugify, withPreviousSlug } from "@/lib/utils/slug";
 import { revalidatePinPages } from "@/lib/media/revalidate";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
-import {
-  validationErrorMessage,
-  type ActionResult,
-} from "@/lib/action-result";
+import * as content from "@/lib/store/content";
+import { attempt } from "@/lib/store/job";
+import { setPinAlbum } from "@/lib/store/pins";
 
 const optionalUuid = z.union([z.literal(""), z.uuid("Acara tidak valid")]);
 
@@ -29,12 +25,12 @@ const schema = z.object({
   event_id: optionalUuid,
 });
 
-function revalidateAlbums(slugs: ReadonlyArray<string | null | undefined>) {
+function revalidateAlbums(slugs: readonly string[]) {
   revalidatePath(MEDIA_ADMIN_SECTIONS.album.href);
   revalidatePath(adminFeatureHref("media"));
   revalidatePath("/album");
   revalidatePath("/agenda");
-  for (const slug of new Set(slugs)) if (slug) revalidatePath(`/album/${slug}`);
+  for (const slug of new Set(slugs)) revalidatePath(`/album/${slug}`);
   // Nama album dan urutan isinya tampil di halaman pin.
   revalidatePinPages();
   revalidateSeoIndexes();
@@ -49,85 +45,27 @@ export async function saveAlbum(formData: FormData): Promise<ActionResult> {
     event_id: formData.get("event_id") ?? "",
   });
   if (!parsed.success) return { error: validationErrorMessage(parsed) };
-  const { id, title, description, event_id } = parsed.data;
-  const sb = createAdminSupabase();
+  const { id, title, description, event_id: eventId } = parsed.data;
 
-  const current = id
-    ? await checkedMutation(
-        "albums.load",
-        "Gagal membaca album.",
-        sb.from("albums").select("id, slug, previous_slugs, event_id").eq("id", id).maybeSingle(),
-        { notFoundMessage: "Album tidak ditemukan." },
-      )
-    : null;
-  if (current && !current.ok) return { error: current.error };
-
-  // Admin khusus media tidak boleh mengintip/menautkan acara draf baru tanpa izin agenda.
-  if (event_id && !canAccess(admin, "agenda") && event_id !== current?.data.event_id) {
-    const { data: pubEvent, error: eventErr } = await sb
-      .from("events")
-      .select("id")
-      .eq("id", event_id)
-      .eq("is_published", true)
-      .maybeSingle();
-    if (eventErr) return { error: "Gagal memverifikasi acara." };
-    if (!pubEvent) return { error: "Acara tidak ditemukan atau belum diterbitkan." };
-  }
-
-  const slug = await findAvailableSlug(
-    "albums",
-    slugify(title) || "album",
-    id || null,
-    (pattern) => sb.from("albums").select("id, slug").like("slug", pattern).limit(200),
-    current?.data.slug,
+  const fallback = id ? "Gagal memperbarui album." : "Gagal membuat album.";
+  const saved = await attempt("albums:save", fallback, () =>
+    content.saveAlbum(
+      id || null,
+      { title, description: description || null, eventId: eventId || null },
+      // Admin khusus media tidak boleh mengintip/menautkan acara draf baru tanpa izin agenda.
+      { adminId: admin.id, seesDrafts: canAccess(admin, "agenda") },
+    ),
   );
-  if (!slug.ok) return { error: slug.error };
-
-  const payload = {
-    title,
-    slug: slug.data,
-    description: description || null,
-    event_id: event_id || null,
-    // URL album lama tetap hidup: slug sebelumnya dialihkan ke slug baru.
-    ...(current?.data && current.data.slug !== slug.data
-      ? {
-          previous_slugs: withPreviousSlug(
-            current.data.previous_slugs,
-            current.data.slug,
-            slug.data,
-          ),
-        }
-      : {}),
-  };
-  const saved = await checkedMutation(
-    id ? "albums.update" : "albums.create",
-    id ? "Gagal memperbarui album." : "Gagal membuat album.",
-    id
-      ? sb.from("albums").update(payload).eq("id", id).select("id, slug").maybeSingle()
-      : sb
-          .from("albums")
-          .insert({ ...payload, created_by: admin.id })
-          .select("id, slug")
-          .maybeSingle(),
-    { duplicateMessage: "URL album sudah dipakai. Coba judul lain." },
-  );
-  if (!saved.ok) return { error: saved.error };
-  revalidateAlbums([saved.data.slug, current?.data?.slug]);
-  return {};
+  return finishAction(saved, revalidateAlbums);
 }
 
 export async function deleteAlbum(id: string): Promise<ActionResult> {
   await requireFeature("media");
   if (!isValidId(id)) return INVALID_INPUT;
-  const deleted = await checkedMutation(
-    "albums.delete",
-    "Gagal menghapus album.",
-    createAdminSupabase().from("albums").delete().eq("id", id).select("id, slug").maybeSingle(),
+  const deleted = await attempt("albums:delete", "Gagal menghapus album.", () =>
+    content.deleteAlbum(id),
   );
-  if (!deleted.ok) return { error: deleted.error };
-  // Media tetap ada; FK `on delete set null` hanya melepas kaitan albumnya.
-  revalidateAlbums([deleted.data.slug]);
-  return {};
+  return finishAction(deleted, (slug) => revalidateAlbums([slug]));
 }
 
 /** Masukkan/keluarkan satu media dari album (dipakai kartu moderasi). */
@@ -139,36 +77,8 @@ export async function setMediaAlbum(
   if (!isValidId(mediaId) || (albumId !== null && !isValidId(albumId))) {
     return INVALID_INPUT;
   }
-  const sb = createAdminSupabase();
-
-  let albumSlug: string | null = null;
-  if (albumId) {
-    const album = await sb.from("albums").select("slug").eq("id", albumId).maybeSingle();
-    if (album.error) {
-      return {
-        error: isSchemaOutdatedError(album.error)
-          ? SCHEMA_OUTDATED_MESSAGE
-          : "Gagal membaca album.",
-      };
-    }
-    if (!album.data) return { error: "Album tidak ditemukan." };
-    albumSlug = album.data.slug;
-  }
-
-  const previous = await sb.from("media").select("album_id").eq("id", mediaId).maybeSingle();
-  const updated = await checkedMutation(
-    "media.album",
-    "Gagal mengubah album media.",
-    sb.from("media").update({ album_id: albumId }).eq("id", mediaId).select("id").maybeSingle(),
+  const moved = await attempt("media:album", "Gagal mengubah album media.", () =>
+    setPinAlbum(mediaId, albumId),
   );
-  if (!updated.ok) return { error: updated.error };
-
-  const previousAlbumId = previous.data?.album_id;
-  const previousSlug =
-    previousAlbumId && previousAlbumId !== albumId
-      ? (await sb.from("albums").select("slug").eq("id", previousAlbumId).maybeSingle()).data
-          ?.slug
-      : null;
-  revalidateAlbums([albumSlug, previousSlug]);
-  return {};
+  return finishAction(moved, revalidateAlbums);
 }

@@ -12,6 +12,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/unit/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.ts", "tests/database/**/*.test.ts"],
+    // PostgreSQL di memori butuh beberapa detik untuk menyala.
+    hookTimeout: 60_000,
+    testTimeout: 30_000,
   },
 });

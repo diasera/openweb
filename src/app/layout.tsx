@@ -1,8 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { getLatestAnnouncement, getNextEvent, getSettings } from "@/lib/data";
-import { getPublicMusicTracks } from "@/lib/data/music";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
+import {
+  getLatestAnnouncement,
+  getNextEvent,
+  getPublicMusicTracks,
+  getSettings,
+  hasDatabase,
+} from "@/lib/data";
+import { optionalRead } from "@/lib/data/read";
+import { pushPublicKey } from "@/lib/push/vapid";
 import {
   getHomeSeoDescription,
   getHomeSeoTitle,
@@ -123,11 +129,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [settings, initialTracks, nextEvent, latestAnnouncement] = await Promise.all([
+  const [settings, initialTracks, nextEvent, latestAnnouncement, pushKey] = await Promise.all([
     getSettings(),
     getPublicMusicTracks(),
     getNextEvent(),
     getLatestAnnouncement(),
+    optionalRead("push-key", pushPublicKey, null),
   ]);
   const theme = themeCss(settings.theme);
   const labels = getContentLabels(settings);
@@ -170,7 +177,8 @@ export default async function RootLayout({
                 }
               }
               latestAnnouncement={latestAnnouncement}
-              canSubscribePush={isSupabaseConfigured()}
+              canSubscribePush={hasDatabase()}
+              pushKey={pushKey}
             >
               {/* MotionPage mengatur masuk rute. SharedMorph menghubungkan
                   elemen bernama tanpa menganimasikan seluruh kerangka awal. */}

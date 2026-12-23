@@ -1,4 +1,4 @@
-import type { MusicTrackRow } from "@/lib/types/database";
+import type { MusicTrackRow } from "@/lib/db/rows";
 
 /** Menahan payload root layout tetap kecil walau playlist admin terus tumbuh. */
 export const PUBLIC_MUSIC_TRACK_LIMIT = 200;

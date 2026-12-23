@@ -347,7 +347,11 @@ test.describe("Jaringan terputus saat situs dipakai", () => {
     {
       name: "pemutar musik",
       width: 1280,
-      open: (page) => page.getByRole("button", { name: /Aktifkan musik|Buka pemutar musik/ }).first().click(),
+      open: (page) =>
+        page
+          .getByRole("button", { name: /Aktifkan musik|Buka pemutar musik/ })
+          .first()
+          .click({ timeout: 2_000 }),
       opened: (page) => page.getByRole("button", { name: "Tutup pemutar musik" }),
     },
     {
@@ -370,8 +374,11 @@ test.describe("Jaringan terputus saat situs dipakai", () => {
       await expect(page.locator("#main-content")).toBeVisible();
 
       await context.setOffline(false);
-      await open(page);
-      await expect(opened(page)).toBeVisible();
+      // Bisa juga sudah terbuka sendiri: unduhannya diulang sekali, tepat saat tersambung.
+      await expect(async () => {
+        if (!(await opened(page).isVisible())) await open(page);
+        await expect(opened(page)).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 20_000 });
     });
   }
 
@@ -875,6 +882,16 @@ test.describe("Filter galeri pada layar sentuh", () => {
     const pill = layout.locator(".liquid-pill-thumb");
     await expect(pill).toHaveAttribute("data-lifted", "false");
     await expect.poll(() => pill.boundingBox()).toEqual(await compact.boundingBox());
+  });
+
+  test("kategori terpilih langsung terlihat walau letaknya di ujung rel", async ({ page }) => {
+    await page.goto("/galeri", { waitUntil: "networkidle" });
+    const rail = page.getByRole("navigation", { name: "Filter kategori" });
+    const last = rail.getByRole("link").last();
+    await expect(last).not.toBeInViewport({ ratio: 1 });
+    await page.goto((await last.getAttribute("href"))!, { waitUntil: "networkidle" });
+    await expect(rail.locator('[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
   test("pencarian dan bentuk bertahan setelah muat ulang dan kembali", async ({ page }) => {

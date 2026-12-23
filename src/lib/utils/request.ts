@@ -1,6 +1,6 @@
 import "server-only";
 import { isIP } from "node:net";
-import type { DeviceInfo } from "@/lib/types/database";
+import type { DeviceInfo } from "@/lib/db/rows";
 import { parseUserAgentDevice, type ClientHintsInput } from "./user-agent";
 
 const MAX_USER_AGENT_LENGTH = 512;
@@ -98,7 +98,7 @@ export function getUserAgent(headers: Headers): string | null {
 }
 
 /** Ubah User-Agent (+ opsional Client Hints) menjadi info device lengkap. */
-export function parseDevice(
+function parseDevice(
   userAgent: string | null,
   headers?: Headers,
 ): DeviceInfo | null {
@@ -111,6 +111,18 @@ export function parseDevice(
       }
     : undefined;
   return parseUserAgentDevice(normalized, hints);
+}
+
+/** Peramban pengirim sebuah permintaan; hanya terlihat admin untuk moderasi. */
+export interface Sender {
+  ip: string | null;
+  userAgent: string | null;
+  device: DeviceInfo | null;
+}
+
+export function requestSender(headers: Headers): Sender {
+  const userAgent = getUserAgent(headers);
+  return { ip: getClientIp(headers), userAgent, device: parseDevice(userAgent, headers) };
 }
 
 /** Ringkasan device untuk ditampilkan admin, mis. "Chrome • Windows • Desktop". */

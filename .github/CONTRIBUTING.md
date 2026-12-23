@@ -52,19 +52,18 @@ Samarkan data pribadi dan kode QR sebelum membagikan rekaman.
 
 ## Menyiapkan lingkungan
 
-Persyaratan: Node.js 24 LTS (lihat `.nvmrc`; 22.12+ didukung) dan npm 11.
+Persyaratan: Node.js 24 LTS (lihat `.nvmrc`; 22.18+ didukung) dan npm 11.
 
 ```bash
 git clone https://github.com/<username>/openweb.git
 cd openweb
 npm install
-cp .env.local.example .env.local   # biarkan nilai contoh untuk mode demo
 npm run dev
 ```
 
-Tanpa Supabase, aplikasi berjalan memakai data demo. Untuk menguji fitur yang
-menulis data, siapkan project Supabase sesuai bagian
-[Menyiapkan Supabase](../README.md#menyiapkan-supabase) di README.
+Tanpa berkas `.env`, aplikasi berjalan memakai data demo. Untuk menguji fitur
+yang menulis data, buat project Supabase khusus percobaan, lalu ikuti bagian
+[Pakai database sendiri](../README.md#pakai-database-sendiri) di README.
 
 ## Aturan pengembangan
 
@@ -83,8 +82,8 @@ lengkapnya ada di [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md); ringkasanny
    - `src/components/` — UI (`ui/` primitif, `public/` halaman publik,
      `admin/` panel admin)
    - `src/app/` — route, metadata, route handler
-   - `supabase/schema.sql` — seluruh perubahan database
-   - `scripts/` — pemeriksaan otomatis
+   - `database/` — struktur database: migrasi, pemicu, hak akses, dan bucket
+   - `scripts/` — pemeriksaan otomatis dan perintah database
 5. **Ikuti gaya sekitar.** Pakai token desain (`text-footnote`, `rounded-pin`,
    `text-tone-blue-text`, …) alih-alih nilai px/hex arbitrer. Token kustom baru
    juga didaftarkan di `src/lib/utils/cn.ts` agar tailwind-merge tidak
@@ -104,10 +103,9 @@ Indonesia**.
 
    ```bash
    npm run lint
-   npm run check:member-slugs
    npm run check:media-formats
    npm run check:share-target
-   npm run check:schema
+   npm run check:types
    npm run test:unit
    npm run build
    npm run typecheck
@@ -150,22 +148,31 @@ Contoh: `feat(galeri): filter berdasarkan kategori`,
 
 ## Perubahan database
 
-- Semua perubahan skema ditulis di `supabase/schema.sql` dan **wajib
-  idempoten** (`create … if not exists`, `drop … if exists`,
-  `create or replace`), karena file yang sama dipakai untuk instalasi baru
-  maupun upgrade.
-- Perbarui kontrak TypeScript di `src/lib/types/database.ts`.
-- Tambahkan uji di `scripts/check-schema.mjs` untuk RPC/RLS baru;
-  `npm run check:schema` menjalankan skema dua kali di Postgres (PGlite).
-- Fitur baru harus tetap tampil wajar (kosong, bukan error) sebelum admin
-  menjalankan ulang `schema.sql`.
+Strukturnya dijelaskan di [bagian Database](../docs/ARCHITECTURE.md#8-database).
+
+- **Tabel, kolom, constraint, dan indeks** ditulis sebagai berkas baru bernomor
+  di `database/migrations/`. Migrasi yang sudah dirilis tidak pernah diubah.
+- **Pemicu, hak akses, dan bucket** ada di `database/definitions/` dan harus
+  aman dijalankan berulang kali. Tabel baru wajib dikunci di `20_access.sql`;
+  migrasinya ditolak bila terlewat.
+- Setelah itu jalankan `npm run db:types` untuk memperbarui tipenya.
+- **Kueri** hanya ditulis di `src/lib/data/sql/` dan `src/lib/admin/sql/`
+  (bacaan) serta `src/lib/store/` (perubahan), dan diuji di `tests/database/`.
+  Batas atau pilihan yang dijaga database sekaligus kodenya dicocokkan di
+  `rules.suite.ts`.
+- **Jangan merusak versi yang sedang tayang.** Migrasi berjalan sebelum versi
+  baru selesai dibangun, jadi selama beberapa menit versi lama memakai struktur
+  yang baru. Tambahkan kolom dulu; hapus atau ganti namanya di rilis berikutnya,
+  setelah tidak ada kode yang memakainya.
+- `database/legacy-schema.sql` hanya untuk mengadopsi database versi 1.5 ke
+  bawah dan tidak diubah lagi.
 
 ## Rilis dan versi
 
 Proyek ini mengikuti [Semantic Versioning](https://semver.org/lang/id/):
 
 - **MAJOR** — perubahan yang merusak kompatibilitas (mis. migrasi manual wajib).
-- **MINOR** — fitur baru yang kompatibel; migrasi `schema.sql` idempoten.
+- **MINOR** — fitur baru yang kompatibel; migrasi databasenya berjalan sendiri.
 - **PATCH** — perbaikan bug tanpa fitur baru.
 
 Maintainer memperbarui `version` di `package.json`, memindahkan entri

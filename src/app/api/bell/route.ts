@@ -1,48 +1,35 @@
 import { NextResponse } from "next/server";
-import { guardPublicMutation } from "@/lib/api/public-mutation";
-import { invalidJsonResponse } from "@/lib/api/responses";
-import { getVisitorId, setBell } from "@/lib/visitors";
-import { readJsonBody } from "@/lib/api/request";
+import { z } from "zod";
+import { readPublicMutation } from "@/lib/api/public-mutation";
+import { failureResponse, tooManyRequestsResponse } from "@/lib/api/responses";
 import { RATE_LIMITS } from "@/lib/security/rate-limit";
-import { removePushSubscriptionsByVisitor } from "@/lib/push/subscriptions";
+import { attempt } from "@/lib/store/job";
+import { setBell } from "@/lib/store/visitors";
+import { requestSender } from "@/lib/utils/request";
+import { ensureVisitorId, readVisitorId } from "@/lib/visitors";
 
-/** POST /api/bell — nyalakan/matikan langganan notifikasi (lonceng).
- *  Mematikan lonceng sekaligus melepas semua perangkat push pengunjung. */
-export async function POST(req: Request) {
-  const guarded = await guardPublicMutation(
-    req,
-    RATE_LIMITS.bell,
-    "Kamu tidak dapat mengubah pengaturan notifikasi.",
-  );
-  if (!guarded.ok) return guarded.response;
+const schema = z.object({ enabled: z.boolean() });
 
-  const body = await readJsonBody<{ enabled?: unknown }>(req, 1024);
-  if (!body.ok) return invalidJsonResponse(body);
-  if (!body.data || typeof body.data.enabled !== "boolean") {
-    return NextResponse.json({ error: "Status tidak valid" }, { status: 400 });
-  }
-  const enabled = body.data.enabled;
+/** POST /api/bell — nyalakan/matikan langganan notifikasi (lonceng). */
+export async function POST(request: Request) {
+  const input = await readPublicMutation(request, {
+    policy: RATE_LIMITS.bell,
+    blocked: "Kamu tidak dapat mengubah pengaturan notifikasi.",
+    schema,
+    invalid: "Status tidak valid",
+  });
+  if (!input.ok) return input.response;
+  const { enabled } = input.data;
 
   // Mematikan lonceng tidak perlu mengalokasikan identitas baru bila belum ada.
-  const vid = await getVisitorId(enabled, req.headers);
-  if (!vid) {
-    return enabled
-      ? NextResponse.json(
-          { error: "Terlalu banyak permintaan. Coba lagi sebentar." },
-          { status: 429 },
-        )
-      : NextResponse.json({ ok: true, enabled: false });
-  }
-
-  const result = await setBell(vid, enabled, req.headers);
-  if (result.error) {
-    return NextResponse.json(
-      { error: "Gagal mengubah status notifikasi." },
-      { status: 500 },
+  const visitorId = enabled ? await ensureVisitorId(request.headers) : await readVisitorId();
+  if (visitorId) {
+    const saved = await attempt("visitors:bell", "Gagal mengubah status notifikasi.", () =>
+      setBell({ visitorId, ...requestSender(request.headers) }, enabled),
     );
-  }
-  if (!enabled) {
-    await removePushSubscriptionsByVisitor(vid);
+    if (!saved.ok) return failureResponse(saved);
+  } else if (enabled) {
+    return tooManyRequestsResponse();
   }
   return NextResponse.json({ ok: true, enabled });
 }

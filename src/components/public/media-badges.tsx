@@ -1,5 +1,5 @@
 import { GalleryHorizontalEnd, Play } from "lucide-react";
-import type { MediaType } from "@/lib/types/database";
+import type { MediaType } from "@/lib/db/rows";
 
 /**
  * Badge di atas pratinjau pin: video di kiri, jumlah item carousel di kanan.

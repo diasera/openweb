@@ -15,7 +15,10 @@ manifest paket produksi yang terpasang.
 | **Motion** (`motion`) | Matt Perry / Motion | MIT | <https://github.com/motiondivision/motion> |
 | **Three.js** (`three`) | mrdoob & Three.js Contributors | MIT | <https://github.com/mrdoob/three.js> |
 | **@onlymoein/liquidglass** | Moein Saharkhiz | MIT | <https://github.com/onlymoein/liquidglass> |
-| **Supabase JS & SSR** (`@supabase/supabase-js`, `@supabase/ssr`) | Supabase, Inc. | MIT | <https://github.com/supabase/supabase-js> |
+| **Supabase Storage JS** (`@supabase/storage-js`) | Supabase, Inc. | MIT | <https://github.com/supabase/supabase-js> |
+| **node-postgres** (`pg`) | Brian Carlson | MIT | <https://github.com/brianc/node-postgres> |
+| **Kysely** (`kysely`) | Sami Koskimäki & Kysely Contributors | MIT | <https://github.com/kysely-org/kysely> |
+| **Sertifikat akar Supabase** (`src/lib/db/supabase-ca.mts`) | Supabase, Inc. | Sertifikat publik | <https://supabase.com/docs/guides/platform/ssl-enforcement> |
 | **TipTap v3** (`@tiptap/*`) | Tiptap Contributors | MIT | <https://github.com/ueberdosis/tiptap> |
 | **Lucide Icons** (`lucide-react`) | Eric Fennis & Lucide Contributors | ISC | <https://github.com/lucide-icons/lucide> |
 | **Zod** (`zod`) | Colin McDonnell | MIT | <https://github.com/colinhacks/zod> |

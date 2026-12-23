@@ -2,7 +2,7 @@
 
 import { updateMusicTrack } from "@/app/profil/(admin)/music/actions";
 import { MUSIC_TEXT_MAX } from "@/lib/music/pin-music";
-import type { MusicTrackRow } from "@/lib/types/database";
+import type { MusicTrackRow } from "@/lib/db/rows";
 import { AdminFormDialog } from "../admin-form-dialog";
 import { TextField } from "../form-controls";
 

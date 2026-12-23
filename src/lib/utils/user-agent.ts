@@ -1,4 +1,4 @@
-import type { DeviceInfo } from "@/lib/types/database";
+import type { DeviceInfo } from "@/lib/db/rows";
 
 export interface ClientHintsInput {
   ua?: string | null;

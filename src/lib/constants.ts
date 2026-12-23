@@ -24,6 +24,7 @@ export {
   adminFeatureHref,
   adminFilterHref,
   adminMediaEditHref,
+  adminSettingsHref,
   getAdminRouteNavigation,
   isAdminAuthRoute,
   isAdminProfileRoute,
@@ -49,9 +50,10 @@ export const STORAGE_BUCKETS = {
 
 /**
  * Batas upload satu sumber untuk picker, policy signed upload, pesan error,
- * `file_size_limit` bucket di schema.sql, `bodySizeLimit` Server Action di
- * next.config.ts (dicek `npm run check:media-formats`), dan batas Share Target
- * di public/sw.js (dicek `npm run check:share-target`).
+ * `file_size_limit` bucket di database/definitions/30_storage.sql (dicek
+ * `npm run test:unit`), `bodySizeLimit` Server Action di next.config.ts (dicek
+ * `npm run check:media-formats`), dan batas Share Target di public/sw.js
+ * (dicek `npm run check:share-target`).
  * Bawaannya 50 MB = Global file size limit Supabase Free, sehingga file yang
  * lebih besar ditolak sebelum diunggah, bukan gagal di tengah jalan. Di paket
  * Pro/self-hosted, naikkan angka ini bersama tiga tempat di atas.
@@ -66,7 +68,7 @@ export const UPLOAD_LIMITS = {
   mediaMaxDimension: 20_000,
   /**
    * Item per pin carousel (sampul + slide). Sinkron dengan batas posisi
-   * `media_slides` di schema.sql (dicek `npm run check:schema`).
+   * `media_slides` di database (dicek `npm run test:unit`).
    */
   mediaPerPost: 10,
   imageMime: IMAGE_STORAGE_MIME_TYPES,

@@ -1,4 +1,4 @@
-import type { MediaRow } from "@/lib/types/database";
+import type { MediaRow } from "@/lib/db/rows";
 import type { MediaWithSlideCount } from "@/lib/media/slides";
 import { normalizeQueryFilter } from "@/lib/utils/url";
 

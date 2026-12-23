@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FolderOpen } from "lucide-react";
 import { LiquidSelect } from "@/components/ui/liquid-select";
 import { setMediaAlbum } from "@/app/profil/(admin)/media/album/actions";
-import type { AlbumOption } from "@/lib/admin/albums";
+import type { AlbumOption } from "@/lib/admin";
 import { useAdminAction } from "../use-admin-action";
 
 /**

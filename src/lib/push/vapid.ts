@@ -1,24 +1,27 @@
 import "server-only";
-import { isEnvConfigured } from "@/lib/env";
+import { getSettings, hasDatabase } from "@/lib/data";
+import { type PushKeys, pushKeys } from "@/lib/secrets";
+import { getSiteOrigin } from "@/lib/site-config";
 
-/** Konfigurasi VAPID untuk Web Push. Bila env belum diisi, fitur push mati
- *  dengan anggun dan lonceng tetap berfungsi sebagai daftar in-app. */
-export interface VapidConfig {
-  publicKey: string;
-  privateKey: string;
+export interface VapidConfig extends PushKeys {
+  /** Kontak yang diwajibkan layanan push; alamat situs bila tidak diatur. */
   subject: string;
 }
 
-let cached: VapidConfig | null | undefined;
+/** Kunci Web Push beserta kontaknya; `null` = situs berjalan tanpa database. */
+export async function getVapidConfig(): Promise<VapidConfig | null> {
+  if (!hasDatabase()) return null;
+  const keys = await pushKeys();
+  if (!keys) return null;
+  const origin = getSiteOrigin(await getSettings());
+  const subject =
+    process.env.VAPID_SUBJECT?.trim() ||
+    (origin.startsWith("https://") ? origin : "mailto:admin@example.com");
+  return { ...keys, subject };
+}
 
-export function getVapidConfig(): VapidConfig | null {
-  if (cached !== undefined) return cached;
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
-  const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:admin@example.com";
-  cached =
-    isEnvConfigured(publicKey) && isEnvConfigured(privateKey)
-      ? { publicKey, privateKey, subject }
-      : null;
-  return cached;
+/** Kunci yang boleh dilihat peramban untuk mendaftarkan perangkatnya. */
+export async function pushPublicKey(): Promise<string | null> {
+  if (!hasDatabase()) return null;
+  return (await pushKeys())?.publicKey ?? null;
 }

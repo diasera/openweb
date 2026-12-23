@@ -1,7 +1,9 @@
 import { requireFeature } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { storageKeySource } from "@/lib/secrets";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { getSiteOrigin, isSiteSettingsTabId } from "@/lib/site-config";
+import { apiKeysPage } from "@/lib/storage/address.mts";
 import { AdminPage } from "@/components/admin/admin-page";
 import { SiteSettingsForm } from "@/components/admin/settings/site-settings-form";
 
@@ -13,7 +15,11 @@ export default async function SettingPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   await requireFeature("setting");
-  const [settings, { tab }] = await Promise.all([getSettings(), searchParams]);
+  const [settings, { tab }, source] = await Promise.all([
+    getSettings(),
+    searchParams,
+    storageKeySource(),
+  ]);
   const activeTab = tab && isSiteSettingsTabId(tab) ? tab : "identity";
 
   return (
@@ -29,6 +35,7 @@ export default async function SettingPage({
         key={settings.updated_at}
         settings={settings}
         siteUrl={getSiteOrigin(settings)}
+        uploads={{ source, keysPage: apiKeysPage() }}
         activeTab={activeTab}
       />
     </AdminPage>

@@ -1,9 +1,7 @@
 import "server-only";
-import { getMembers, getSettings } from "@/lib/data";
-import { getMusicLibrary } from "@/lib/data/music";
+import { getMembers, getMusicLibrary, getSettings, type MusicLibrary } from "@/lib/data";
 import { optionalRead } from "@/lib/data/read";
 import { toTaggableMember, type TaggableMember } from "@/lib/members/tags";
-import type { MusicLibrary } from "@/lib/music/query";
 import { getContentLabels } from "@/lib/site-config";
 
 export type PinFormOptions = {

@@ -17,12 +17,12 @@ import {
   adminBlogEditorHref,
   adminFeatureHref,
   adminFilterHref,
+  adminSettingsHref,
   type AdminFeature,
 } from "@/lib/constants";
-import type { AdminDashboardData, DashboardPushStatus } from "@/lib/admin/dashboard";
-import type { AdminStats } from "@/lib/admin/stats";
+import type { AdminDashboardData, AdminStats, DashboardPushStatus } from "@/lib/admin";
 import { shortName } from "@/lib/members/names";
-import type { AdminAccount } from "@/lib/types/database";
+import type { AdminAccount } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 import { zonedParts } from "@/lib/utils/time";
 import { KineticWords, MotionLink, blurDelay, listReveal } from "@/components/motion";
@@ -120,7 +120,7 @@ export function AdminDashboard({
   /** Hanya untuk owner (fitur Pengaturan). */
   seo: DashboardSeoStatus | null;
 }) {
-  const { stats, queue, messages, push } = data;
+  const { stats, queue, messages, push, uploadsReady } = data;
   const has = (feature: AdminFeature) => features.includes(feature);
   const seesAll = has("stats");
   const firstName = shortName(admin.name);
@@ -269,6 +269,11 @@ export function AdminDashboard({
         {/* ---- Checklist Kesiapan Situs (otomatis hilang bila 100% siap) --- */}
         {(() => {
           const setupSteps = [
+            uploadsReady !== null && {
+              label: "Aktifkan unggahan foto dan video",
+              done: uploadsReady,
+              href: adminSettingsHref("uploads"),
+            },
             has("anggota") && {
               label: "Tambah anggota pertama",
               done: stats.members > 0,
@@ -633,7 +638,7 @@ function SeoStatusCard({ seo }: { seo: DashboardSeoStatus }) {
   }
   return (
     <MotionLink
-      href={`${adminFeatureHref("setting")}?tab=seo`}
+      href={adminSettingsHref("seo")}
       data-spotlight
       data-depth-tilt
       className={cardClass("interactive", "group flex h-full min-h-40 flex-col justify-between p-4 sm:p-5")}
@@ -685,16 +690,16 @@ function PushStatusCard({
         <span
           className={cn(
             "gloss grid size-11 place-items-center rounded-[14px] text-white",
-            push.vapidReady ? "bg-tone-cyan" : "bg-tone-gray",
+            push.ready ? "bg-tone-cyan" : "bg-tone-gray",
           )}
         >
           <BellRing className="size-5.5" aria-hidden="true" />
         </span>
         <StatusBadge
-          tone={push.vapidReady ? "success" : "neutral"}
-          live={push.vapidReady}
+          tone={push.ready ? "success" : "neutral"}
+          live={push.ready}
         >
-          {push.vapidReady ? "VAPID aktif" : "In-app saja"}
+          {push.ready ? "Aktif" : "In-app saja"}
         </StatusBadge>
       </div>
       <div className="mt-5 min-w-0">
@@ -703,9 +708,9 @@ function PushStatusCard({
           {push.devices} perangkat push · {bellCount} lonceng
         </p>
         <p className="text-muted mt-1 text-caption1">
-          {push.vapidReady
+          {push.ready
             ? "Siaran notifikasi terkirim langsung ke perangkat terdaftar."
-            : "Setel kunci VAPID di environment untuk mengaktifkan Web Push."}
+            : "Kuncinya dibuat oleh npm run db:migrate -- --apply."}
         </p>
       </div>
     </MotionLink>

@@ -8,6 +8,7 @@ import {
   throwIfAborted,
 } from "./image";
 import { storageFormatForMime } from "@/lib/media-formats/registry";
+import { delay } from "@/lib/utils/concurrency";
 import { createCanvas } from "./canvas";
 import { clampCropRect, coverScaleForStraighten } from "./crop-geometry";
 import { resolvedPhotoAdjustments } from "./filters";
@@ -120,7 +121,7 @@ async function applyPhotoAdjustments(
   for (let y = 0; y < canvas.height; y += 1) {
     if (y % 64 === 0) {
       throwIfAborted(signal);
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      await delay(0);
     }
     const normalizedY = (y / heightDenominator - 0.5) * 2;
     for (let x = 0; x < canvas.width; x += 1) {

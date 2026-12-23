@@ -1,11 +1,8 @@
 import "server-only";
 import webpush from "web-push";
+import { getPushDevices, removePushDevices } from "@/lib/store/push";
+import { normalizePushEndpoint } from "./subscriptions";
 import { getVapidConfig } from "./vapid";
-import {
-  getPushSubscriptions,
-  normalizePushEndpoint,
-  removePushSubscriptionsByEndpoints,
-} from "./subscriptions";
 
 /** Ukuran paralel per gagang pengiriman — cukup kecil agar tidak membanjiri
  *  event loop, cukup besar untuk ratusan perangkat. */
@@ -31,14 +28,14 @@ export interface PushPayload {
 }
 
 /**
- * Kirim satu notifikasi ke seluruh perangkat berlangganan. Endpoint yang
- * sudah mati (404/410) dipangkas otomatis. Fungsi ini TIDAK melempar error
- * — kegagalan push tidak boleh membatalkan mutasi admin yang sudah tersimpan.
+ * Kirim satu notifikasi ke seluruh perangkat berlangganan. Endpoint yang sudah
+ * mati (404/410) dipangkas otomatis. Dijalankan setelah pengumumannya
+ * tersimpan, jadi kegagalannya tidak membatalkan apa pun.
  */
 export async function dispatchPushNotification(
   payload: PushPayload,
 ): Promise<PushDispatchResult> {
-  const vapid = getVapidConfig();
+  const vapid = await getVapidConfig();
   if (!vapid) return { skipped: true, sent: 0, failed: 0, pruned: 0 };
 
   try {
@@ -50,8 +47,8 @@ export async function dispatchPushNotification(
     return { skipped: true, sent: 0, failed: 0, pruned: 0 };
   }
 
-  const subscriptions = await getPushSubscriptions();
-  if (subscriptions.length === 0) {
+  const devices = await getPushDevices();
+  if (devices.length === 0) {
     return { skipped: false, sent: 0, failed: 0, pruned: 0 };
   }
 
@@ -65,19 +62,19 @@ export async function dispatchPushNotification(
   let sent = 0;
   let failed = 0;
   const deadEndpoints: string[] = [];
-  const validSubscriptions = subscriptions.filter((row) => {
-    if (normalizePushEndpoint(row.endpoint)) return true;
+  const reachable = devices.filter(({ endpoint }) => {
+    if (normalizePushEndpoint(endpoint)) return true;
     failed += 1;
-    deadEndpoints.push(row.endpoint);
+    deadEndpoints.push(endpoint);
     return false;
   });
 
-  for (let offset = 0; offset < validSubscriptions.length; offset += SEND_CHUNK) {
-    const chunk = validSubscriptions.slice(offset, offset + SEND_CHUNK);
+  for (let offset = 0; offset < reachable.length; offset += SEND_CHUNK) {
+    const chunk = reachable.slice(offset, offset + SEND_CHUNK);
     const results = await Promise.allSettled(
-      chunk.map((row) =>
+      chunk.map(({ endpoint, ...keys }) =>
         webpush.sendNotification(
-          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+          { endpoint, keys },
           body,
           { timeout: PUSH_REQUEST_TIMEOUT_MS },
         ),
@@ -97,6 +94,6 @@ export async function dispatchPushNotification(
     });
   }
 
-  await removePushSubscriptionsByEndpoints(deadEndpoints);
+  await removePushDevices(deadEndpoints);
   return { skipped: false, sent, failed, pruned: deadEndpoints.length };
 }

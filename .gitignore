@@ -19,7 +19,10 @@
 # Environment (jangan pernah commit kunci atau kredensial asli)
 .env
 .env.*
-!.env.local.example
+!.env.example
+
+# Cadangan database (`npm run db:backup`): berisi data pribadi pengunjung
+/cadangan/
 
 # Log debug
 npm-debug.log*

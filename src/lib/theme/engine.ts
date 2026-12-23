@@ -1,4 +1,4 @@
-import type { ThemeTokens } from "@/lib/types/database";
+import type { ThemeTokens } from "@/lib/db/rows";
 import {
   apcaContrastLc,
   formatOklch,

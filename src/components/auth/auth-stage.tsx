@@ -8,7 +8,7 @@ import {
   mediaDisplayAspectRatio,
 } from "@/lib/media/display";
 import { slidePreviewUrl, type MediaSlide } from "@/lib/media/slides";
-import type { MediaRow } from "@/lib/types/database";
+import type { MediaRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 import styles from "./auth-gate.module.css";
 

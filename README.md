@@ -8,12 +8,13 @@ Kelola anggota, galeri, blog, dan agenda dari satu panel tanpa menulis kode.
 [![CI](https://github.com/diasera/openweb/actions/workflows/ci.yml/badge.svg)](https://github.com/diasera/openweb/actions/workflows/ci.yml)
 [![Versi](https://img.shields.io/github/package-json/v/diasera/openweb?label=versi&color=ff2d55)](./CHANGELOG.md)
 [![Lisensi MIT](https://img.shields.io/github/license/diasera/openweb?label=lisensi&color=007aff)](./LICENSE)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D22.12%20(24%20LTS)-339933?logo=nodedotjs&logoColor=white)](./.nvmrc)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.18%20(24%20LTS)-339933?logo=nodedotjs&logoColor=white)](./.nvmrc)
 [![PR Welcome](https://img.shields.io/badge/PR-welcome-34c759)](./.github/CONTRIBUTING.md)
 
 [**Lihat Demo Langsung ↗**](https://mbsc.my.id) ·
 [**Mulai Cepat**](#-mulai-cepat) ·
-[**Deploy**](#-deploy-ke-vercel) ·
+[**Deploy**](#%EF%B8%8F-deploy-ke-vercel) ·
+[**Pengaturan**](./docs/CONFIGURATION.md) ·
 [**Arsitektur**](./docs/ARCHITECTURE.md) ·
 [**Laporkan Bug**](https://github.com/diasera/openweb/issues/new?template=bug_report.yml) ·
 [**Usulkan Fitur**](https://github.com/diasera/openweb/issues/new?template=feature_request.yml)
@@ -43,7 +44,7 @@ Kelola anggota, galeri, blog, dan agenda dari satu panel tanpa menulis kode.
 | 📅 **Agenda & Album Slideshow** | Ubin tanggal interaktif, lencana status waktu nyata (*Berlangsung*, *Besok*, *H-N*), hitung mundur *flip-clock*, tautan peta lokasi, ekspor **Kalender Perangkat (`.ics`)** & kalender daring, serta penjelajah **Album** dengan pencarian, filter bentuk, dan **Slideshow** layar penuh. |
 | ✨ **Komunitas: Pesan Anonim 4D, Kartu ID 3D & Kilas Balik** | **Panggung Pesan Anonim 4D** (kartu melayang 3D balik 180°, momentum lempar, giroskop, & equalizer Songfess), **Kartu Anggota Digital 3D** dengan **QR Code offline**, halaman **Kilas Balik (`/kilas-balik`)** per tahun lengkap dengan grafik 12 bulan, **Reaksi Emoji Cepat** di Pin & Blog, mode **Buku Angkatan**, *Heatmap* aktivitas interaktif, serta generator **Kartu Story `9:16` (`1080×1920` PNG)**. |
 | 📱 **PWA & Web Share Target** | Dapat dipasang ke layar utama, menerima kiriman foto/video langsung dari menu **Bagikan** galeri perangkat ke komposer pin, dan mendukung notifikasi **Web Push (VAPID)**. |
-| 🛡️ **Keamanan Berlapis Sejak Awal** | Row Level Security (RLS) ketat, karantina kiriman di bucket privat (`media-inbox` dan `music-inbox`), verifikasi *magic-bytes*, rate-limit atomik di Postgres, cookie sesi & pengunjung bertanda tangan HMAC, validasi domain Web Push, dan retensi privasi 180 hari. |
+| 🛡️ **Keamanan Berlapis Sejak Awal** | Row Level Security (RLS) ketat dengan akun database terpisah untuk halaman publik, karantina kiriman di bucket privat (`media-inbox` dan `music-inbox`), verifikasi *magic-bytes*, rate-limit atomik di Postgres, cookie sesi & pengunjung bertanda tangan HMAC, validasi domain Web Push, dan retensi privasi 180 hari. |
 | 🧪 **Jalan Instan dengan Mode Demo** | Tanpa konfigurasi Supabase pun aplikasi langsung menyala memakai data demo — ideal untuk eksplorasi desain dan pengembangan UI lokal. |
 
 ---
@@ -56,66 +57,86 @@ Kelola anggota, galeri, blog, dan agenda dari satu panel tanpa menulis kode.
 [![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_Storage-3fcf8e?logo=supabase&logoColor=white)](https://supabase.com)
 
-**Persyaratan:** Node.js **24 LTS** (minimal `22.12+`, tersedia di `.nvmrc`) dan `npm` **11**.
+**Persyaratan:** Node.js **24 LTS** (minimal `22.18`, tersedia di `.nvmrc`) dan `npm` **11**.
 
 ```bash
 git clone https://github.com/diasera/openweb.git
 cd openweb
 npm install
-cp .env.local.example .env.local
 npm run dev
 ```
 
-> **Pengguna Windows PowerShell:** ganti baris salin env dengan `Copy-Item .env.local.example .env.local`.
+Buka **<http://localhost:3000>**. Tanpa pengaturan apa pun, situsnya langsung menyala dengan isi contoh (**Mode Demo**).
 
-Buka **<http://localhost:3000>**.
-- Selama `.env.local` masih berisi nilai contoh, situs berjalan dalam **Mode Demo**.
-- Begitu Supabase dihubungkan, membuka tab **Profil** pertama kali akan memandu pembuatan akun **Owner**.
+### Pakai database sendiri
+
+Cukup satu baris.
+
+1. Buat project gratis di [Supabase](https://supabase.com/dashboard) dan simpan sandi databasenya.
+2. Salin `.env.example` menjadi `.env`. Isi `DATABASE_URL` dengan alamat pooler dari tombol **Connect** di dasbornya, lalu ganti `[YOUR-DATABASE-PASSWORD]`, termasuk kurungnya, dengan sandi tadi.
+
+   ```dotenv
+   DATABASE_URL=postgresql://postgres.abcdefgh:sandi-database@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
+   ```
+
+3. Jalankan `npm run dev`. Database yang masih kosong disiapkan saat itu juga: tabel, hak akses, tempat foto, dan kunci rahasianya.
+4. Buka **Profil** dan buat akun **Owner**. Dasbornya menuntun langkah berikutnya, termasuk mengaktifkan unggahan foto.
+
+Pengaturan lain semuanya opsional. Daftarnya ada di **[`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md)**.
 
 ---
 
-## 🗄️ Menyiapkan Supabase
+## 🗄️ Merawat database
 
-Untuk mengaktifkan penyimpanan database, unggahan media, dan panel admin:
+### Memperbarui aplikasi
 
-1. Buat project baru di [Supabase](https://supabase.com/dashboard).
-2. Buka **SQL Editor**, salin seluruh isi [`supabase/schema.sql`](./supabase/schema.sql), lalu klik **Run**.
-   *(Skrip ini 100% idempoten: membuat tabel, indeks pencarian, bucket Storage, fungsi RPC, dan kebijakan RLS sekaligus — serta aman dijalankan ulang setiap kali kamu memperbarui versi aplikasi).*
-3. Isi variabel di `.env.local` sesuai bagian [Environment](#-environment) di bawah.
-4. Jalankan `npm run dev`, buka **Profil**, buat akun **Owner pertama**, lalu masuk ke **Pengaturan** untuk menyesuaikan seluruh identitas dan preset tema situs.
+Perubahan database ikut di dalam kodenya. Di Vercel, build situs yang tayang menerapkannya sendiri, selama **Enable access to System Environment Variables** di halaman Environment Variables aktif. Bila gagal, build-nya batal dan versi sebelumnya tetap tayang. Di tempat lain, `npm run dev` dan `npm run build` memberi tahu bila ada yang belum diterapkan; terapkan dengan `npm run db:migrate -- --apply`. Tanpa `-- --apply`, perintah itu hanya uji coba dan tidak menyimpan apa pun.
 
----
+### Pindah dari versi 1.5 ke bawah
 
-## 🔑 Environment
+Database yang sudah berisi tetap dipakai, dan foto serta lagunya tidak berpindah tempat. Yang berganti hanya cara situs menghubunginya. Tidak ada yang berubah di sana sebelum langkah keempat.
 
-Salin `.env.local.example` ke `.env.local` lalu sesuaikan nilainya:
+1. Isi `DATABASE_URL` di `.env`. Nilai lama lainnya boleh dibiarkan.
+2. Buat cadangan: `npm run db:backup -- --photos`.
+3. Uji coba: `npm run db:migrate`. Semuanya dijalankan lalu dibatalkan, dan laporannya menyebut apa yang akan berubah.
+4. Simpan: `npm run db:migrate -- --apply`. Isi setiap tabel dibandingkan sebelum dan sesudahnya. Kolom yang dirapikan disebutkan satu per satu, dan perubahan lain membatalkan semuanya. Situs versi lama tetap bisa berjalan di database ini.
+5. Tambahkan `DATABASE_URL` di Vercel, lalu deploy versi baru.
+6. Pasang kunci unggahan di **Pengaturan → Unggahan**. Sampai kuncinya terpasang, unggahan baru ditolak; halaman dan foto yang sudah ada tidak terpengaruh.
+7. Setelah versi baru berjalan baik, hapus `NEXT_PUBLIC_SUPABASE_ANON_KEY` dan `SUPABASE_SERVICE_ROLE_KEY` dari Vercel, lalu nonaktifkan kunci lamanya di dasbor Supabase (**Settings → API Keys**).
 
-| Variabel | Wajib | Rahasia | Kegunaan |
-| :--- | :---: | :---: | :--- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Ya* | Tidak | URL project Supabase (`https://<ref>.supabase.co`). |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Ya* | Tidak | Anon public key Supabase (dibatasi penuh oleh RLS). |
-| `SUPABASE_SERVICE_ROLE_KEY` | Ya* | **Ya** | Service role key khusus server untuk mutasi tervalidasi & signed upload. |
-| `AUTH_SECRET` | Ya* | **Ya** | Kunci HMAC cookie sesi admin & token pengunjung (minimal 32 karakter acak, mis. `openssl rand -base64 32`). |
-| `NEXT_PUBLIC_SITE_URL` | Opsional | Tidak | Fallback origin kanonis sebelum URL utama disimpan di menu Pengaturan SEO. |
-| `NEXT_PUBLIC_SITE_TIME_ZONE` | Opsional | Tidak | Zona waktu IANA untuk agenda & *Kenangan hari ini* (bawaan: `Asia/Jakarta`). |
-| `TRUSTED_PROXY` | Opsional | Tidak | Sumber header IP untuk *self-hosted* (`cloudflare` \| `x-real-ip` \| `x-forwarded-for`). Vercel terdeteksi otomatis; biarkan kosong bila ragu. |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Opsional | Tidak | Kunci publik Web Push (`npx web-push generate-vapid-keys`). Tanpa ini, lonceng tetap bekerja *in-app*. |
-| `VAPID_PRIVATE_KEY` | Opsional | **Ya** | Kunci privat Web Push untuk mengirim notifikasi ke perangkat pengunjung. |
-| `VAPID_SUBJECT` | Opsional | Tidak | Kontak pengirim Web Push (mis. `mailto:admin@domainmu.id`). |
+### Mencadangkan database
 
-*\*Tanpa keempat variabel pertama, aplikasi tetap berjalan normal dalam Mode Demo (hanya-baca).*
+Paket gratis Supabase tidak membuat cadangan otomatis, jadi simpan salinannya sendiri secara berkala:
+
+```bash
+npm run db:backup                 # seluruh tabel
+npm run db:backup -- --photos     # ditambah foto, video, dan lagu
+```
+
+Hasilnya tersimpan di folder `cadangan/`, yang tidak ikut ke Git karena memuat data pribadi pengunjung. Untuk mengembalikannya, jalankan `npm run db:restore -- cadangan/<tanggal>`: perintah ini memeriksa cadangannya dulu, dan baru menyimpan bila ditambah `--apply`.
 
 ---
 
 ## ☁️ Deploy ke Vercel
 
-1. **Fork** repository ini ke akun GitHub-mu.
-2. Siapkan project Supabase dan jalankan [`supabase/schema.sql`](./supabase/schema.sql).
-3. Buka [vercel.com/new](https://vercel.com/new) dan impor repository hasil fork.
-4. Tambahkan minimal `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, dan `AUTH_SECRET` pada **Environment Variables**.
-5. Klik **Deploy**, buka domain barumu → tab **Profil** untuk membuat akun Owner → **Pengaturan → SEO** untuk mengisi URL utama agar `/sitemap.xml`, `/robots.txt`, `/feed.xml`, `/feed.json`, dan kartu Open Graph memakai domain produksi.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdiasera%2Fopenweb&project-name=ruang-bersama&repository-name=ruang-bersama&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
-**Self-hosted (Node.js / Docker / VPS):** jalankan `npm run build && npm run start` pada Node.js `>=22.12`. Jika berada di balik reverse proxy (Cloudflare/Nginx), atur `TRUSTED_PROXY` hanya bila proxy selalu menimpa header IP dari klien.
+Tombol ini menyalin repository ke akunmu, membuatkan database Supabase, dan memasang alamatnya sendiri. Tidak ada yang perlu diisi.
+
+Databasenya sudah ada, atau ingin mengikuti pembaruan repository ini?
+
+1. **Fork** repository ini, lalu impor di [vercel.com/new](https://vercel.com/new).
+2. Isi satu **Environment Variable**: `DATABASE_URL`, nilainya sama dengan di [komputermu](#pakai-database-sendiri).
+3. Klik **Deploy**. Build ini juga menyiapkan databasenya bila masih kosong.
+
+Setelah situsnya tayang:
+
+1. Buka tab **Profil** dan buat akun Owner. Lakukan segera, karena pendaftar pertama menjadi pemilik situsnya.
+2. Isi alamat situs di **Pengaturan → SEO**, supaya `/sitemap.xml`, `/robots.txt`, `/feed.xml`, `/feed.json`, dan kartu tautan memakai domainmu.
+3. Centang **Enable access to System Environment Variables** di halaman **Environment Variables**, supaya pembaruan berikutnya menerapkan perubahan databasenya sendiri.
+4. Dekatkan server dengan databasenya: di **Settings → Functions → Function Regions**, pilih wilayah yang sama dengan project Supabase (misalnya Singapore), lalu deploy ulang. Bawaannya Washington, D.C., sehingga halaman yang membaca database di Asia menunggu perjalanan antarbenua.
+
+**Self-hosted (Node.js / Docker / VPS):** isi `DATABASE_URL`, lalu jalankan `npm run build && npm run start` pada Node.js `>=22.18`. Di balik reverse proxy (Cloudflare/Nginx), baca dulu [`TRUSTED_PROXY`](./docs/CONFIGURATION.md#nilai-opsional).
 
 ---
 
@@ -137,11 +158,11 @@ Repository ini mengikuti **Pola Sarang Laba-Laba** — satu pusat logika melayan
 │  │  ├─ auth/                  # Form login & setup owner pertama
 │  │  └─ seo/                   # Komponen JSON-LD terstruktur
 │  └─ lib/                      # Pusat logika per domain (theme OKLCH, site-config, story-card, blog, security, ...)
-├─ supabase/
-│  └─ schema.sql                # Skema database, bucket Storage, RPC, dan RLS (idempoten untuk instalasi & upgrade)
-├─ scripts/                     # Skrip verifikasi otomatis (schema PGlite, format media, slug anggota, share target)
+├─ database/                    # Struktur database: migrasi bernomor, definisi, dan jembatan dari versi lama
+├─ scripts/                     # Pemeriksaan otomatis dan perintah database (cadangan, pemulihan, migrasi)
 ├─ docs/
 │  ├─ ARCHITECTURE.md           # Dokumentasi mendalam arsitektur, keamanan, dan alur teknis
+│  ├─ CONFIGURATION.md          # Semua pengaturan opsional, serta cara mengganti sandi dan rahasia
 │  └─ screenshots/              # Cuplikan tampilan Mode Demo terang & gelap
 └─ .github/                     # Workflow CI, panduan kontribusi, kebijakan keamanan, funding, dan template Issue/PR
 ```
@@ -150,22 +171,25 @@ Repository ini mengikuti **Pola Sarang Laba-Laba** — satu pusat logika melayan
 
 ## 🧪 Skrip & pemeriksaan kualitas
 
-[CI](./.github/workflows/ci.yml) menjalankan lint, empat pemeriksaan `check:*`, tes unit, build, pemeriksaan tipe, dan audit dependensi produksi pada setiap push ke `main` dan setiap pull request. Perintah `dev`, `start`, dan `test:e2e` dijalankan terpisah.
+[CI](./.github/workflows/ci.yml) menjalankan lint, tiga pemeriksaan `check:*`, tes unit dan database, build, pemeriksaan tipe, dan audit dependensi produksi pada setiap push ke `main` dan setiap pull request. Perintah `dev`, `start`, dan `test:e2e` dijalankan terpisah.
 
 | Perintah | Kegunaan |
 | :--- | :--- |
-| `npm run dev` | Menjalankan server pengembangan lokal di `http://localhost:3000`. |
-| `npm run build` | Membangun bundel produksi Next.js (Turbopack + React Compiler). |
+| `npm run dev` | Menyiapkan database yang masih kosong, lalu menjalankan server pengembangan lokal di `http://localhost:3000`. |
+| `npm run build` | Membangun bundel produksi Next.js (Turbopack + React Compiler). Di Vercel, build situs yang tayang lebih dulu menerapkan perubahan database. |
 | `npm run start` | Menjalankan server produksi dari hasil `build`. |
 | `npm run lint` | Memeriksa kualitas kode dengan ESLint. |
 | `npm run typecheck` | Memeriksa tipe statis dengan TypeScript (`tsc --noEmit`). |
-| `npm run check:member-slugs` | Menguji determinisme dan keunikan generator slug profil anggota. |
-| `npm run check:media-formats` | Memastikan sinkronisasi registry MIME/ukuran media antara TypeScript dan `schema.sql`. |
+| `npm run check:media-formats` | Memastikan daftar format media dan batas badan permintaan server selaras. |
 | `npm run check:share-target` | Memastikan konstanta PWA Share Target selaras dengan `public/sw.js`. |
-| `npm run check:schema` | Menjalankan `supabase/schema.sql` 2× di Postgres lokal (PGlite) serta menguji RPC & RLS. |
-| `npm run test:unit` | Menjalankan seluruh unit test Vitest (keamanan, autentikasi, OKLCH, QR, optik & fisika Liquid Glass serta ruang 4D). |
+| `npm run check:types` | Memastikan tipe database di `src/lib/db/` mengikuti folder `database/`. |
+| `npm run test:unit` | Menjalankan seluruh tes Vitest: unit (keamanan, autentikasi, OKLCH, QR, optik & fisika Liquid Glass serta ruang 4D) dan database (migrasi, hak akses, dan semua kueri) di PostgreSQL 17 dan 19. |
 | `npm run test:e2e` | Menjalankan uji E2E Playwright (rute publik, gestur Liquid Glass, panggung 3D/4D, dan audit WCAG 2.2 AA Terang & Gelap). |
 | `npm run audit:prod` | Memeriksa celah keamanan pada dependensi produksi. |
+| `npm run db:backup` | Menyimpan salinan seluruh tabel ke `cadangan/`; tambahkan `-- --photos` untuk berkasnya juga. |
+| `npm run db:restore -- <folder>` | Memeriksa cadangan, lalu memulihkannya bila ditambah `--apply`. |
+| `npm run db:migrate` | Uji coba menyiapkan atau memperbarui database dari folder `database/`; menyimpan hanya dengan `-- --apply`. |
+| `npm run db:types` | Membuat ulang tipe TypeScript dari migrasi. |
 
 ---
 

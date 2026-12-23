@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { UPLOAD_INTERRUPTED } from "@/lib/uploads/storage";
+import { UPLOAD_INTERRUPTED } from "@/lib/uploads/answer";
 import { uploadFile } from "@/lib/uploads/client";
 
 vi.mock("tus-js-client", () => {

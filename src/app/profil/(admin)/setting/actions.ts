@@ -2,28 +2,37 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import {
-  validationErrorMessage,
   type ActionResult,
+  finishAction,
+  validationErrorMessage,
 } from "@/lib/action-result";
+import {
+  type ManagedImageAsset,
+  removeManagedImagesIfUnused,
+  resolveManagedImageFromForm,
+} from "@/lib/assets/managed-images";
 import { requireFeature } from "@/lib/auth";
-import { checkedMutation } from "@/lib/database/mutation";
+import { adminFeatureHref, UPLOAD_LIMITS } from "@/lib/constants";
+import { readPhotoDimensions } from "@/lib/media-editor/image";
+import { normalizeMediaDimensions } from "@/lib/media/display";
+import { saveStorageKey } from "@/lib/secrets";
+import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
 import {
   parseSiteSectionFormData,
   SITE_HERO_IMAGE_FIELD,
   SITE_IMAGE_FIELDS,
-  toSiteSectionUpdate,
   type SiteSettingsSection,
+  toSiteSectionUpdate,
 } from "@/lib/site-config";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { opensStorage } from "@/lib/storage";
+import { isStorageKey, NOT_A_STORAGE_KEY } from "@/lib/storage/access.mts";
+import { attempt } from "@/lib/store/job";
 import {
-  removeManagedImagesIfUnused,
-  resolveManagedImageFromForm,
-  type ManagedImageAsset,
-} from "@/lib/assets/managed-images";
-import { UPLOAD_LIMITS } from "@/lib/constants";
-import { readPhotoDimensions } from "@/lib/media-editor/image";
-import { normalizeMediaDimensions } from "@/lib/media/display";
-import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
+  readSettingsImages,
+  saveSettings,
+  type SettingsImages,
+  siteImageInUse,
+} from "@/lib/store/site";
 
 /** Gambar milik tiap tab; upload & GC hanya menyentuh field section aktif. */
 const SECTION_IMAGE_FIELDS: Record<SiteSettingsSection, (typeof SITE_IMAGE_FIELDS)[number][]> = {
@@ -34,8 +43,6 @@ const SECTION_IMAGE_FIELDS: Record<SiteSettingsSection, (typeof SITE_IMAGE_FIELD
   seo: SITE_IMAGE_FIELDS.filter((field) => field.kind === "site-seo"),
   contact: [],
 };
-
-const SITE_SETTINGS_IMAGE_COLUMNS = "hero_image_url, logo_url, favicon_url, seo_image_url";
 
 function hasDimensionInput(value: FormDataEntryValue | null): boolean {
   return typeof value === "string" && value.trim().length > 0;
@@ -52,7 +59,7 @@ type HeroDimensionPlan =
  */
 async function planHeroDimensions(
   formData: FormData,
-  current: { hero_image_url: string | null; hero_image_width: number | null; hero_image_height: number | null },
+  current: SettingsImages,
 ): Promise<HeroDimensionPlan> {
   const heroFile = formData.get(SITE_HERO_IMAGE_FIELD.formKey);
   const heroTicket = formData.get(`${SITE_HERO_IMAGE_FIELD.formKey}_ticket`);
@@ -108,6 +115,17 @@ async function planHeroDimensions(
   return { ok: true, columns: backfill, uploadDimensions: dimensions };
 }
 
+/** Identitas, tema, dan hero dibaca root layout: seluruh halaman ikut segar. */
+function revalidateSettings() {
+  updateTag("settings");
+  revalidatePath("/", "layout");
+  // Canonical URL dan sakelar indexing menentukan isi robots/sitemap/feed/ads.txt.
+  revalidatePath("/robots.txt");
+  revalidatePath("/manifest.webmanifest");
+  revalidatePath("/ads.txt");
+  revalidateSeoIndexes();
+}
+
 /**
  * Pusat persistensi Setting: satu alur (validasi -> cek konkurensi -> upload ->
  * GC -> revalidasi) yang dipanggil tipis oleh action per-tab. Parsing &
@@ -124,28 +142,12 @@ async function persistSiteSection(
     return { error: validationErrorMessage(parsed, "Konfigurasi tidak valid.") };
   }
 
-  const supabase = createAdminSupabase();
-  const current = await checkedMutation(
-    "site-settings.load",
+  const current = await attempt(
+    "settings:load",
     "Gagal membaca konfigurasi website.",
-    supabase
-      .from("site_settings")
-      .select(`id, ${SITE_SETTINGS_IMAGE_COLUMNS}, hero_image_width, hero_image_height, updated_at`)
-      .eq("id", 1)
-      .maybeSingle(),
-    { notFoundMessage: "Baris konfigurasi website belum tersedia." },
+    readSettingsImages,
   );
   if (!current.ok) return { error: current.error };
-
-  const isSiteImageReferenced = async (url: string) => {
-    const { data, error } = await supabase
-      .from("site_settings")
-      .select(SITE_SETTINGS_IMAGE_COLUMNS)
-      .eq("id", 1)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    return Boolean(data && SITE_IMAGE_FIELDS.some((field) => data[field.column] === url));
-  };
 
   const hero = section === "home" ? await planHeroDimensions(formData, current.data) : null;
   if (hero && !hero.ok) return { error: hero.error };
@@ -164,7 +166,7 @@ async function persistSiteSection(
       admin.id,
     );
     if (!uploaded.ok) {
-      await removeManagedImagesIfUnused(uploadedAssets, isSiteImageReferenced);
+      await removeManagedImagesIfUnused(uploadedAssets, siteImageInUse);
       return { error: uploaded.error };
     }
     if (uploaded.asset) {
@@ -184,20 +186,12 @@ async function persistSiteSection(
     }
   }
 
-  const saved = await checkedMutation(
-    "site-settings.update",
-    "Gagal menyimpan konfigurasi website.",
-    supabase
-      .from("site_settings")
-      .update({ ...toSiteSectionUpdate(section, parsed.data), ...images, ...imageDimensions })
-      .eq("id", 1)
-      .eq("updated_at", current.data.updated_at)
-      .select("id")
-      .maybeSingle(),
-    { notFoundMessage: "Pengaturan berubah di sesi lain. Muat ulang halaman lalu simpan kembali." },
+  const settings = { ...toSiteSectionUpdate(section, parsed.data), ...images, ...imageDimensions };
+  const saved = await attempt("settings:save", "Gagal menyimpan konfigurasi website.", () =>
+    saveSettings(settings, current.data.updated_at),
   );
   if (!saved.ok) {
-    await removeManagedImagesIfUnused(uploadedAssets, isSiteImageReferenced);
+    await removeManagedImagesIfUnused(uploadedAssets, siteImageInUse);
     return { error: saved.error };
   }
 
@@ -208,17 +202,8 @@ async function persistSiteSection(
       ? [{ kind: field.kind, url: previousUrl } satisfies ManagedImageAsset]
       : [];
   });
-  await removeManagedImagesIfUnused(replacedAssets, isSiteImageReferenced);
-
-  // Identitas, tema, dan hero dibaca root layout: seluruh halaman ikut segar.
-  updateTag("settings");
-  revalidatePath("/", "layout");
-  // Canonical URL dan sakelar indexing menentukan isi robots/sitemap/feed/ads.txt.
-  revalidatePath("/robots.txt");
-  revalidatePath("/manifest.webmanifest");
-  revalidatePath("/ads.txt");
-  revalidateSeoIndexes();
-  return {};
+  await removeManagedImagesIfUnused(replacedAssets, siteImageInUse);
+  return finishAction(saved, revalidateSettings);
 }
 
 /** Action tipis per-tab Setting; tiap tab memakai form & tombol simpannya sendiri. */
@@ -236,4 +221,33 @@ export async function saveSeoSettings(formData: FormData): Promise<ActionResult>
 
 export async function saveContactSettings(formData: FormData): Promise<ActionResult> {
   return persistSiteSection("contact", formData);
+}
+
+/**
+ * Pasang kunci unggahan. Dicoba dulu ke penyimpanannya, jadi kunci proyek lain
+ * atau yang salah salin langsung ketahuan. Nilainya tidak pernah dikirim balik.
+ */
+export async function saveUploadKey(formData: FormData): Promise<ActionResult> {
+  await requireFeature("setting");
+  const key = String(formData.get("storage_key") ?? "").trim();
+  if (!isStorageKey(key)) return { error: NOT_A_STORAGE_KEY };
+
+  const opened = await attempt(
+    "settings:upload-key",
+    "Supabase sedang tidak bisa dihubungi. Coba lagi sebentar lagi.",
+    () => opensStorage(key),
+  );
+  if (!opened.ok) return { error: opened.error };
+  if (!opened.data) {
+    return {
+      error: "Supabase menolak kunci itu. Pastikan kuncinya dibuat di proyek yang sama dengan database situs ini.",
+    };
+  }
+  const saved = await attempt("settings:upload-key", "Gagal menyimpan kunci.", () =>
+    saveStorageKey(key),
+  );
+  return finishAction(saved, () => {
+    revalidatePath(adminFeatureHref("setting"));
+    revalidatePath("/profil");
+  });
 }

@@ -28,15 +28,14 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Cek slug anggota
-        run: npm run check:member-slugs
       - name: Cek format media
         run: npm run check:media-formats
       - name: Cek share target
         run: npm run check:share-target
-      # schema.sql dijalankan dua kali di Postgres sungguhan (PGlite) + uji RPC/RLS.
-      - name: Cek skema database
-        run: npm run check:schema
+      - name: Cek tipe database
+        run: npm run check:types
+      # Termasuk migrasi, adopsi versi lama, hak akses, cadangan, dan semua kueri
+      # di PostgreSQL 17 dan 19 (PGlite).
       - name: Unit test
         run: npm run test:unit
       - name: Build

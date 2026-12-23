@@ -1,4 +1,4 @@
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 
 function normalizeOrigin(value: string | null | undefined): string | null {
   if (!value) return null;

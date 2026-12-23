@@ -5,7 +5,7 @@ import {
   getMessageCounts,
   MESSAGE_FILTERS,
   type MessageFilter,
-} from "@/lib/admin/messages";
+} from "@/lib/admin";
 import { isOneOf } from "@/lib/admin/guard";
 import { adminFeatureHref } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";

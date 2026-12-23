@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { getMemberByProfileKey, getSettings } from "@/lib/data";
-import { buildActivityHeatmap, getMemberActivity } from "@/lib/members/activity";
+import { getMemberActivity, getMemberByProfileKey, getSettings } from "@/lib/data";
+import { buildActivityHeatmap } from "@/lib/members/activity-shared";
 import { memberProfilePath } from "@/lib/members/slug";
 import { getContentLabels, toDisplayLabel } from "@/lib/site-config";
 import { absoluteUrl, buildPageMetadata, MEMBER_OG_CARD_PATH, plainText } from "@/lib/seo";

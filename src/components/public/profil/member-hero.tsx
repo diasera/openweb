@@ -10,7 +10,7 @@ import { KineticWords, SharedMorph, blurDelay } from "@/components/motion";
 import { getContentLabels, toDisplayLabel } from "@/lib/site-config";
 import { formatSiteDate } from "@/lib/utils/time";
 import { cn } from "@/lib/utils/cn";
-import type { MemberRow, SiteSettingsRow } from "@/lib/types/database";
+import type { MemberRow, SiteSettingsRow } from "@/lib/db/rows";
 
 /**
  * Kartu identitas anggota: banner mesh warna tema, avatar besar bercincin

@@ -2,7 +2,7 @@
 
 import { ASSIGNABLE_FEATURES } from "@/lib/constants";
 import { createAdmin, updateAdmin } from "@/app/profil/(admin)/admin/actions";
-import type { AdminAccount } from "@/lib/types/database";
+import type { AdminAccount } from "@/lib/db/rows";
 import { AdminFormDialog } from "../admin-form-dialog";
 import { ADMIN_FEATURE_PRESENTATION, adminFeatureLabel } from "../features";
 import { ChoiceChip, PasswordField, SwitchField, TextField } from "../form-controls";

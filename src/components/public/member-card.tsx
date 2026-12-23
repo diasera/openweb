@@ -1,7 +1,7 @@
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { cardClass } from "@/components/ui/card";
-import type { MemberRow } from "@/lib/types/database";
+import type { MemberRow } from "@/lib/db/rows";
 import { MotionLink, SharedMorph } from "@/components/motion";
 import { memberProfilePath } from "@/lib/members/slug";
 

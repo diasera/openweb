@@ -1,17 +1,14 @@
 import { Bell, BellRing, Eye, ShieldBan, Smartphone } from "lucide-react";
 import { requireFeature } from "@/lib/auth";
 import {
-  getBannedIpCount,
   getBannedIps,
-  getBellCount,
-  getPushDeviceCount,
   getQuickNotificationTargets,
   getSentNotifications,
-  getTotalVisitorCount,
+  getVisitorCounts,
   getVisitors,
   parseVisitorFilter,
-} from "@/lib/admin/visitors";
-import { getVapidConfig } from "@/lib/push/vapid";
+} from "@/lib/admin";
+import { pushPublicKey } from "@/lib/push/vapid";
 import { adminFeatureHref } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { deviceLabel } from "@/lib/utils/request";
@@ -60,19 +57,13 @@ export default async function PengunjungPage({
   const [
     visitorPage,
     bannedPage,
-    totalVisitors,
-    bellCount,
-    bannedCount,
-    pushCount,
+    { all: totalVisitors, bell: bellCount, banned: bannedCount, devices: pushCount },
     notifications,
     quickTargets,
   ] = await Promise.all([
     filter === "banned" ? Promise.resolve(null) : getVisitors(pageNumber, filter),
     filter === "banned" ? getBannedIps(pageNumber) : Promise.resolve(null),
-    getTotalVisitorCount(),
-    getBellCount(),
-    getBannedIpCount(),
-    getPushDeviceCount(),
+    getVisitorCounts(),
     getSentNotifications(),
     getQuickNotificationTargets(),
   ]);
@@ -85,7 +76,7 @@ export default async function PengunjungPage({
       ? (bannedPage?.totalPages ?? 1)
       : (visitorPage?.totalPages ?? 1);
 
-  const vapidReady = Boolean(getVapidConfig());
+  const pushReady = (await pushPublicKey()) !== null;
   const plate = ADMIN_FEATURE_PRESENTATION.pengunjung.plate;
   const tiles = [
     {
@@ -104,7 +95,7 @@ export default async function PengunjungPage({
       label: "Perangkat push",
       value: pushCount,
       icon: Smartphone,
-      hint: vapidReady ? "Kanal VAPID aktif" : "VAPID belum disetel",
+      hint: pushReady ? "Menerima notifikasi langsung" : "Belum aktif",
     },
   ];
 
@@ -148,16 +139,16 @@ export default async function PengunjungPage({
               Kirim notifikasi
             </h2>
             <StatusBadge
-              tone={vapidReady ? "success" : "neutral"}
-              live={vapidReady}
+              tone={pushReady ? "success" : "neutral"}
+              live={pushReady}
             >
-              {vapidReady ? "Web Push VAPID aktif" : "Mode in-app saja"}
+              {pushReady ? "Web Push aktif" : "Mode in-app saja"}
             </StatusBadge>
           </div>
           <p className="text-muted mb-5 text-sm">
             Terlihat oleh {bellCount} pengunjung yang menyalakan lonceng (serta
             tampil di Kapsul Atas)
-            {vapidReady && pushCount > 0
+            {pushReady && pushCount > 0
               ? ` dan terkirim langsung ke ${pushCount} perangkat push.`
               : "."}
           </p>
@@ -165,7 +156,7 @@ export default async function PengunjungPage({
             quickTargets={quickTargets}
             bellCount={bellCount}
             pushCount={pushCount}
-            vapidReady={vapidReady}
+            pushReady={pushReady}
           />
         </section>
 

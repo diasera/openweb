@@ -3,7 +3,7 @@ import {
   ADMIN_FEATURE_META,
   type AdminFeature,
 } from "@/lib/constants";
-import type { AdminRole, FeaturePermissions } from "@/lib/types/database";
+import type { AdminRole, FeaturePermissions } from "@/lib/db/rows";
 
 /**
  * Inti model izin (pure, tanpa side-effect) — dipakai ulang oleh menu sidebar,

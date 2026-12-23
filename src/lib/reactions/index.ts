@@ -1,4 +1,4 @@
-/** Daftar kunci reaksi yang diizinkan (sinkron dengan CHECK constraint schema.sql). */
+/** Daftar kunci reaksi yang diizinkan (sama dengan constraint `emoji` di database). */
 export const REACTION_KEYS = ["heart", "fire", "clap", "laugh", "wow"] as const;
 
 export type ReactionKey = (typeof REACTION_KEYS)[number];

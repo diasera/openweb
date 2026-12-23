@@ -14,7 +14,7 @@ import { MotionLink, useAppMotion } from "@/components/motion";
 import { iconButtonClass } from "@/components/ui/icon-button";
 import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { Skeleton, SkeletonScreen, skeletonWave } from "@/components/ui/skeleton";
-import { ApiError, requestJson } from "@/lib/api/client";
+import { requestJson } from "@/lib/api/client";
 import { isAppPathActive, type AppQuickLink } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
 import type { SiteSearchResult } from "@/lib/data";
@@ -169,9 +169,7 @@ export function ExpandedRouteView({
         if (controller.signal.aborted) return;
         setResults([]);
         setSearchError(
-          error instanceof ApiError
-            ? error.message
-            : "Tidak dapat terhubung. Periksa koneksi lalu coba lagi.",
+          error instanceof Error ? error.message : "Pencarian gagal. Coba lagi sebentar.",
         );
       }
       setResultsFor(trimmed);

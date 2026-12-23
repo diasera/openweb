@@ -1,4 +1,4 @@
-import type { MediaRow } from "@/lib/types/database";
+import type { MediaRow } from "@/lib/db/rows";
 import type { MediaSlide } from "./slides";
 
 /** Kolom ringkas yang cukup untuk menyusun urutan geser. */

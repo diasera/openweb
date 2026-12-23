@@ -1,19 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { STORAGE_BUCKETS } from "@/lib/constants";
 import { resolveUploaderName } from "@/lib/media/metadata";
-import { uploadFile } from "@/lib/uploads/client";
-import { validateUploadDescriptor } from "@/lib/uploads/policy";
+import { createUploadUrl } from "@/lib/storage";
 import {
-  signedResumableUploadEndpoint,
   STORAGE_BUSY,
   STORAGE_FULL,
   STORAGE_REJECTED,
   STORAGE_TOO_LARGE,
   UPLOAD_INTERRUPTED,
   uploadProblem,
-} from "@/lib/uploads/storage";
+} from "@/lib/uploads/answer";
+import { uploadFile } from "@/lib/uploads/client";
+import { validateUploadDescriptor } from "@/lib/uploads/policy";
+import type { UploadTicketPayload } from "@/lib/uploads/ticket";
+import { verifyUpload } from "@/lib/uploads/verify";
 import { mapWithConcurrency } from "@/lib/utils/concurrency";
+import { SAMPLE_BYTES, sampleFile, SECRET_KEY, storage, storageFetch } from "../mocks/storage";
 
 const MB = 1024 * 1024;
+const { mediaInbox, musicInbox } = STORAGE_BUCKETS;
 
 /** Pilihan yang diberikan ke pustaka unggah bertahap, dan cara mengakhirinya. */
 interface ResumableUpload {
@@ -40,48 +45,33 @@ vi.mock("tus-js-client", () => ({
   },
 }));
 
-/**
- * Nasib tiap pengiriman, berurutan; sesudahnya selalu sampai. "lost" =
- * berkasnya sampai tetapi jawabannya hilang, "silent" = tidak pernah dijawab.
- */
-type Fate = "offline" | "lost" | "silent" | number;
-let fates: Fate[];
-let stored: string[];
-let requests: Array<{ url: string; headers: Record<string, string> }>;
-
-/** XMLHttpRequest secukupnya, dengan layanan Storage tiruan di baliknya. */
+/** XMLHttpRequest secukupnya; permintaannya diteruskan ke layanan Storage tiruan. */
 class BrowserRequest extends EventTarget {
   status = 0;
   responseText = "";
   readonly upload = new EventTarget();
   private url = "";
-  private readonly headers: Record<string, string> = {};
+  private aborted = false;
   open(_method: string, url: string) {
     this.url = url;
   }
-  setRequestHeader(name: string, value: string) {
-    this.headers[name] = value;
-  }
   abort() {
+    this.aborted = true;
     this.dispatchEvent(new Event("loadend"));
   }
-  async send() {
-    requests.push({ url: this.url, headers: this.headers });
+  async send(body: FormData) {
     this.dispatchEvent(new Event("loadstart"));
-    this.upload.dispatchEvent(
-      Object.assign(new Event("progress"), { lengthComputable: true, loaded: 1, total: 2 }),
+    this.upload.dispatchEvent(Object.assign(new Event("progress"), { lengthComputable: true, loaded: 1, total: 2 }));
+    const outcome = await storageFetch(this.url, { method: "PUT", body }).then(
+      async (answer) => {
+        this.status = answer.status;
+        this.responseText = await answer.text();
+        return "load";
+      },
+      () => "error",
     );
-    await Promise.resolve();
-    const fate = fates.shift();
-    if (typeof fate === "number") this.status = fate;
-    else if (fate !== "offline") {
-      this.status = stored.includes(this.url) ? 400 : 200;
-      this.responseText =
-        this.status === 200 ? "" : '{"statusCode":"409","message":"The resource already exists"}';
-      if (this.status === 200) stored.push(this.url);
-    }
-    if (fate === "silent") return;
-    this.dispatchEvent(new Event(fate === "offline" || fate === "lost" ? "error" : "load"));
+    if (this.aborted) return;
+    this.dispatchEvent(new Event(outcome));
     this.dispatchEvent(new Event("loadend"));
   }
 }
@@ -92,6 +82,22 @@ function skipDelays(work: () => void, delay: number): void {
   if (delay === 60_000) stalled = work;
   else queueMicrotask(work);
 }
+
+beforeEach(() => {
+  storage.reset();
+  resumable.length = 0;
+  vi.stubGlobal("setTimeout", skipDelays);
+  vi.stubGlobal("fetch", storageFetch);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://proyek.supabase.co");
+  vi.stubEnv("SUPABASE_SECRET_KEY", SECRET_KEY);
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  return () => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  };
+});
 
 describe("arti jawaban Storage atas unggahan", () => {
   const refusal = (statusCode: string, message: string) => JSON.stringify({ statusCode, message });
@@ -130,17 +136,47 @@ describe("arti jawaban Storage atas unggahan", () => {
   });
 });
 
-describe("Unggahan besar (TUS) ke Supabase Storage", () => {
-  it("memakai endpoint resumable bertanda tangan di host storage langsung", () => {
-    expect(signedResumableUploadEndpoint("https://abcd1234.supabase.co")).toBe(
-      "https://abcd1234.storage.supabase.co/storage/v1/upload/resumable/sign",
-    );
+describe("mencocokkan berkas dengan tiketnya", () => {
+  const ticket = (over: Partial<UploadTicketPayload> = {}): UploadTicketPayload => ({
+    kind: "media",
+    bucket: mediaInbox,
+    path: "public/a.webp",
+    mime: "image/webp",
+    size: SAMPLE_BYTES,
+    source: "public",
+    ...over,
+  });
+  const verify = (payload: UploadTicketPayload) => {
+    const policy = validateUploadDescriptor({ ...payload, name: payload.path, type: payload.mime });
+    if (!policy.ok) throw new Error(policy.error);
+    return verifyUpload(payload, policy.format);
+  };
+  beforeEach(() => storage.put(mediaInbox, "public/a.webp"));
+
+  it("yang cocok diterima, dengan dua permintaan sekaligus", async () => {
+    expect(await verify(ticket())).toEqual({ ok: true, mimeType: "image/webp" });
+    expect(storage.requests()).toHaveLength(2);
+    storage.put(musicInbox, "tracks/a.mp3");
+    expect(
+      await verify(ticket({ kind: "pin-music", bucket: musicInbox, path: "tracks/a.mp3", mime: "audio/mpeg" })),
+    ).toEqual({ ok: true, mimeType: "audio/mpeg" });
   });
 
-  it("tetap memakai host yang sama untuk Supabase self-hosted", () => {
-    expect(signedResumableUploadEndpoint("http://127.0.0.1:54321/")).toBe(
-      "http://127.0.0.1:54321/storage/v1/upload/resumable/sign",
-    );
+  it("ukuran, jenis, atau isi yang berubah ditolak", async () => {
+    expect(await verify(ticket({ size: SAMPLE_BYTES + 1 }))).toEqual({ ok: false, reason: "invalid" });
+    storage.replace(mediaInbox, "public/a.webp", { type: "image/png" });
+    expect(await verify(ticket())).toEqual({ ok: false, reason: "invalid" });
+    storage.replace(mediaInbox, "public/a.webp", { type: "image/webp", bytes: new Uint8Array(SAMPLE_BYTES) });
+    expect(await verify(ticket())).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("yang tidak pernah sampai ditolak, supaya formulir mengunggah ulang", async () => {
+    expect(await verify(ticket({ path: "public/hilang.webp" }))).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("layanan yang bermasalah tidak dianggap berkas yang salah", async () => {
+    storage.outage(() => true);
+    expect(await verify(ticket())).toEqual({ ok: false, reason: "unavailable" });
   });
 });
 
@@ -148,65 +184,54 @@ describe("mengunggah dari peramban", () => {
   let permits: number;
   beforeEach(() => {
     permits = 0;
-    fates = [];
-    stored = [];
-    requests = [];
-    resumable.length = 0;
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://proyek.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "kunci-publik");
-    vi.stubGlobal("setTimeout", skipDelays);
     vi.stubGlobal("XMLHttpRequest", BrowserRequest);
-    vi.stubGlobal("fetch", async () => {
+    vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
+      if (input !== "/api/uploads/sign") return storageFetch(input, init);
       permits += 1;
+      const { name } = JSON.parse(init.body as string);
+      const path = `public/${permits}${name.slice(name.lastIndexOf("."))}`;
+      const permit = await createUploadUrl(mediaInbox, path);
       return Response.json({
-        bucket: "media-inbox",
-        path: `public/${permits}`,
-        signedUrl: `https://proyek.supabase.co/tempat/${permits}`,
-        uploadToken: `tanda-${permits}`,
+        bucket: mediaInbox,
+        path,
+        signedUrl: permit!.signedUrl,
+        uploadToken: permit!.token,
         ticket: `tiket-${permits}`,
       });
     });
-    return () => {
-      vi.restoreAllMocks();
-      vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
-    };
   });
   /** Percobaan pertama ditambah lima ulangannya. */
-  const OFFLINE = Array<Fate>(6).fill("offline");
-  const photo = () => new File(["isi"], "a.webp", { type: "image/webp" });
+  const OFFLINE = Array<"offline">(6).fill("offline");
   /** Berkas yang dianggap lebih besar dari satu potongan, tanpa benar-benar memakan memori. */
   const bigVideo = () =>
-    Object.defineProperty(new File(["isi"], "a.mp4", { type: "video/mp4" }), "size", { value: 20 * MB });
+    Object.defineProperty(new File([sampleFile("a.mp4")], "a.mp4", { type: "video/mp4" }), "size", { value: 20 * MB });
 
-  it("berkas kecil dikirim sekali jalan ke tempat yang diizinkan, dengan kemajuannya", async () => {
+  it("tidak pernah mengirim kunci apa pun", async () => {
     const progress: number[] = [];
-    const signed = await uploadFile("media", photo(), ({ percentage }) => progress.push(percentage));
+    const signed = await uploadFile("media", sampleFile("a.webp"), ({ percentage }) => progress.push(percentage));
     expect(signed.ticket).toBe("tiket-1");
+    expect(storage.files()).toEqual([`${mediaInbox}/public/1.webp`]);
     expect(progress).toEqual([0, 50, 100]);
-    expect(requests).toEqual([
-      {
-        url: "https://proyek.supabase.co/tempat/1",
-        headers: { apikey: "kunci-publik", authorization: "Bearer kunci-publik", "x-upsert": "false" },
-      },
-    ]);
+    const { headers } = storage.requests().at(-1)!;
+    expect([headers.get("apikey"), headers.get("authorization")]).toEqual([null, null]);
   });
 
   it("jawaban yang hilang di jalan dicoba lagi tanpa membuat berkas kedua", async () => {
-    fates = ["lost"];
-    expect((await uploadFile("media", photo())).ticket).toBe("tiket-1");
-    expect(requests).toHaveLength(2);
-    expect(stored).toHaveLength(1);
+    const sent = uploadFile("media", sampleFile("a.webp"));
+    await vi.waitFor(() => expect(permits).toBe(1));
+    storage.disturb("lost");
+    await sent;
+    expect(storage.files()).toHaveLength(1);
     expect(permits).toBe(1);
   });
 
   it("sambungan yang diam dianggap putus, bukan ditunggu selamanya", async () => {
-    fates = ["silent"];
-    const sent = uploadFile("media", photo());
-    await vi.waitFor(() => expect(stored).toHaveLength(1));
+    storage.disturb("fine", "silent");
+    const sent = uploadFile("media", sampleFile("a.webp"));
+    await vi.waitFor(() => expect(storage.files()).toHaveLength(1));
     stalled();
     expect((await sent).ticket).toBe("tiket-1");
-    expect(stored).toHaveLength(1);
+    expect(storage.files()).toHaveLength(1);
 
     void uploadFile("media", bigVideo());
     await vi.waitFor(() => expect(resumable).toHaveLength(1));
@@ -220,38 +245,38 @@ describe("mengunggah dari peramban", () => {
   });
 
   it("terputus sampai semua percobaan habis: percobaan berikutnya memakai izin yang sama", async () => {
-    const file = photo();
-    fates = [...OFFLINE];
-    await expect(uploadFile("media", file)).rejects.toThrow(UPLOAD_INTERRUPTED);
-    expect(stored).toEqual([]);
-    expect((await uploadFile("media", file)).ticket).toBe("tiket-1");
+    const photo = sampleFile("a.webp");
+    storage.disturb("fine", ...OFFLINE);
+    await expect(uploadFile("media", photo)).rejects.toThrow(UPLOAD_INTERRUPTED);
+    expect(storage.files()).toEqual([]);
+    expect((await uploadFile("media", photo)).ticket).toBe("tiket-1");
     expect(permits).toBe(1);
   });
 
   it("panggilan kedua menunggu pengiriman yang masih berjalan, bukan berebut tempat", async () => {
-    const file = photo();
+    const photo = sampleFile("a.webp");
     const progress: string[] = [];
     const [first, second] = [
-      uploadFile("media", file, () => progress.push("pertama")),
-      uploadFile("media", file, () => progress.push("kedua")),
+      uploadFile("media", photo, () => progress.push("pertama")),
+      uploadFile("media", photo, () => progress.push("kedua")),
     ];
     expect(await second).toBe(await first);
     expect(permits).toBe(1);
-    expect(requests).toHaveLength(1);
+    expect(storage.requests().filter(({ method }) => method === "PUT")).toHaveLength(1);
     // Kemajuannya mengikuti layar yang terakhir memintanya.
     expect(new Set(progress)).toEqual(new Set(["kedua"]));
-    expect((await uploadFile("media", file)).ticket).toBe("tiket-2");
+    expect((await uploadFile("media", photo)).ticket).toBe("tiket-2");
   });
 
   it("izin yang ditolak atau sudah tua tidak dipakai lagi", async () => {
-    const file = photo();
-    fates = [413];
-    await expect(uploadFile("media", file)).rejects.toThrow(STORAGE_TOO_LARGE);
-    fates = [...OFFLINE];
-    await expect(uploadFile("media", file)).rejects.toThrow(UPLOAD_INTERRUPTED);
+    const photo = sampleFile("a.webp");
+    storage.disturb("fine", 413);
+    await expect(uploadFile("media", photo)).rejects.toThrow(STORAGE_TOO_LARGE);
+    storage.disturb("fine", ...OFFLINE);
+    await expect(uploadFile("media", photo)).rejects.toThrow(UPLOAD_INTERRUPTED);
     expect(permits).toBe(2);
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * 60 * 60 * 1000);
-    expect((await uploadFile("media", file)).ticket).toBe("tiket-3");
+    expect((await uploadFile("media", photo)).ticket).toBe("tiket-3");
   });
 
   it("berkas besar dilanjutkan dari potongan terakhir, bukan dari nol", async () => {
@@ -263,8 +288,8 @@ describe("mengunggah dari peramban", () => {
       endpoint: "https://proyek.storage.supabase.co/storage/v1/upload/resumable/sign",
       uploadUrl: null,
       chunkSize: 6 * MB,
-      headers: { apikey: "kunci-publik", "x-signature": "tanda-1" },
     });
+    expect(Object.keys(upload.options.headers as object)).toEqual(["x-signature"]);
     upload.url = "https://proyek.storage.supabase.co/storage/v1/upload/resumable/sign/abc";
     upload.options.onUploadUrlAvailable();
     upload.options.onError(new Error("putus"));
@@ -283,9 +308,7 @@ describe("mengunggah dari peramban", () => {
     void uploadFile("media", bigVideo());
     await vi.waitFor(() => expect(resumable).toHaveLength(1));
     const answer = (status: number, body: string) =>
-      Object.assign(new Error("tus"), {
-        originalResponse: { getStatus: () => status, getBody: () => body },
-      });
+      Object.assign(new Error("tus"), { originalResponse: { getStatus: () => status, getBody: () => body } });
     const { onShouldRetry } = resumable[0].options;
     expect(onShouldRetry(new Error("putus"))).toBe(true);
     expect(onShouldRetry(answer(429, ""))).toBe(true);

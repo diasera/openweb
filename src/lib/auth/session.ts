@@ -1,12 +1,11 @@
 import { SignJWT, jwtVerify } from "jose";
-import { requiredSecret } from "@/lib/env";
+import { signingKey } from "@/lib/secrets";
 import { isUuid } from "@/lib/utils/id";
-import type { AdminRole } from "@/lib/types/database";
+import type { AdminRole } from "@/lib/db/rows";
 
 /**
- * Tanda tangan & verifikasi token sesi (JWT HS256 via jose).
- * Pure — TIDAK memakai next/headers, jadi bisa dipakai di Edge middleware
- * maupun Node server action. Rahasia dari AUTH_SECRET.
+ * Tanda tangan & verifikasi token sesi (JWT HS256 via jose). Tidak menyentuh
+ * cookie; itu tugas `src/lib/auth/index.ts`.
  */
 export interface SessionPayload {
   sub: string; // id admin
@@ -26,13 +25,6 @@ const VISITOR_AUDIENCE = "visitor-id";
 export const DEVICE_MAX_AGE = 60 * 60 * 24 * 180; // 180 hari
 export const VISITOR_MAX_AGE = 60 * 60 * 24 * 365; // 1 tahun
 
-/** Kunci pusat untuk JWT sesi dan tiket internal dengan audience terpisah. */
-export function getAuthSecretKey(): Uint8Array {
-  return new TextEncoder().encode(
-    requiredSecret("AUTH_SECRET", process.env.AUTH_SECRET),
-  );
-}
-
 export async function signSession(payload: SessionPayload): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
@@ -40,14 +32,14 @@ export async function signSession(payload: SessionPayload): Promise<string> {
     .setAudience(SESSION_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_SECONDS}s`)
-    .sign(getAuthSecretKey());
+    .sign(await signingKey());
 }
 
 export async function verifySession(
   token: string,
 ): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getAuthSecretKey(), {
+    const { payload } = await jwtVerify(token, await signingKey(), {
       algorithms: ["HS256"],
       issuer: SESSION_ISSUER,
       audience: SESSION_AUDIENCE,
@@ -89,7 +81,7 @@ export async function signDeviceToken(username: string): Promise<string> {
     .setAudience(DEVICE_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime(`${DEVICE_MAX_AGE}s`)
-    .sign(getAuthSecretKey());
+    .sign(await signingKey());
 }
 
 /** Verifikasi token perangkat & kembalikan kunci unik perangkat (atau null). */
@@ -99,7 +91,7 @@ export async function verifyDeviceToken(
 ): Promise<string | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, getAuthSecretKey(), {
+    const { payload } = await jwtVerify(token, await signingKey(), {
       algorithms: ["HS256"],
       issuer: SESSION_ISSUER,
       audience: DEVICE_AUDIENCE,
@@ -127,7 +119,7 @@ export async function signVisitorToken(visitorId: string): Promise<string | null
       .setAudience(VISITOR_AUDIENCE)
       .setIssuedAt()
       .setExpirationTime(`${VISITOR_MAX_AGE}s`)
-      .sign(getAuthSecretKey());
+      .sign(await signingKey());
   } catch {
     return null;
   }
@@ -138,7 +130,7 @@ export async function verifyVisitorToken(
 ): Promise<string | null> {
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, getAuthSecretKey(), {
+    const { payload } = await jwtVerify(token, await signingKey(), {
       algorithms: ["HS256"],
       issuer: SESSION_ISSUER,
       audience: VISITOR_AUDIENCE,

@@ -7,9 +7,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { RelativeTime } from "@/components/ui/relative-time";
-import type { getComments, getContentReactions, PublicAlbum } from "@/lib/data";
+import type { ContentReactions, getComments, PublicAlbum, PublicMedia } from "@/lib/data";
 import type { PinMusic } from "@/lib/music/types";
-import type { MediaRow, MemberRow, SiteSettingsRow } from "@/lib/types/database";
+import type { MemberRow, SiteSettingsRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 import { formatSiteDate } from "@/lib/utils/time";
 import { buildQueryHref } from "@/lib/utils/url";
@@ -26,13 +26,13 @@ export function PinPanel({
   comments,
   settings,
 }: {
-  media: MediaRow;
+  media: PublicMedia;
   /** Judul turunan untuk h1; hanya tampil bila admin memberi judul. */
   title: string;
   album: PublicAlbum | null;
   music: PinMusic | null;
   members: readonly MemberRow[];
-  reactions: Awaited<ReturnType<typeof getContentReactions>>;
+  reactions: ContentReactions;
   comments: Awaited<ReturnType<typeof getComments>>;
   settings: SiteSettingsRow;
 }) {

@@ -1,5 +1,5 @@
 import { requireFeature } from "@/lib/auth";
-import { getAdminMusicTracks } from "@/lib/admin/music";
+import { getAdminMusicTracks } from "@/lib/admin";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { AdminPage } from "@/components/admin/admin-page";
 import { MusicManager } from "@/components/admin/music/music-manager";

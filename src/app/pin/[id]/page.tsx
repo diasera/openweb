@@ -6,7 +6,9 @@ import {
   getContentReactions,
   getMediaById,
   getMediaSlides,
+  getMentionedMembersForMedia,
   getPinAlbum,
+  getPinMusic,
   getPinNeighbors,
   getSettings,
 } from "@/lib/data";
@@ -15,8 +17,6 @@ import { PageActions } from "@/components/public/page-actions";
 import { MediaGrid } from "@/components/public/media-grid";
 import { PinPanel } from "@/components/public/pin/pin-panel";
 import { PinStage } from "@/components/public/pin/pin-stage";
-import { getPinMusic } from "@/lib/data/music";
-import { getMentionedMembersForMedia } from "@/lib/members/activity";
 import { slidePreviewUrl } from "@/lib/media/slides";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildPageMetadata } from "@/lib/seo";

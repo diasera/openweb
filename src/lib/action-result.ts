@@ -1,5 +1,17 @@
+import type { Attempt } from "@/lib/store/job";
+
 /** Kontrak hasil aksi yang dipakai bersama Server Action dan komponen klien. */
 export type ActionResult = { error?: string };
+
+/** Akhiri sebuah aksi: teruskan pesan gagalnya, atau segarkan halaman yang berubah. */
+export function finishAction<Result>(
+  done: Attempt<Result>,
+  refresh: (result: Result) => void,
+): ActionResult {
+  if (!done.ok) return { error: done.error };
+  refresh(done.data);
+  return {};
+}
 
 type ValidationFailure = {
   error: { issues: ReadonlyArray<{ message?: string }> };

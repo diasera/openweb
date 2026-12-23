@@ -2,8 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useDynamicIsland } from "./dynamic-island";
+import { usePushKey } from "./push-key";
 import { postJson } from "@/lib/api/client";
-import { isEnvConfigured } from "@/lib/env";
 import {
   ensureServiceWorker,
   supportsServiceWorker,
@@ -17,11 +17,6 @@ type PushEnroll =
   | "unsupported"
   | "ios-needs-install"
   | "failed";
-
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-const PUSH_PUBLIC_KEY = isEnvConfigured(VAPID_PUBLIC_KEY)
-  ? VAPID_PUBLIC_KEY
-  : undefined;
 
 function pushCapable(): boolean {
   return (
@@ -39,9 +34,9 @@ export type DevicePushStatus =
   | "unconfigured";
 
 /** Status kanal Web Push perangkat saat ini (aman dipanggil pasca-hidrasi). */
-export function getDevicePushStatus(): DevicePushStatus {
+export function getDevicePushStatus(pushKey: string | null): DevicePushStatus {
   if (typeof window === "undefined") return "unsupported";
-  if (!PUSH_PUBLIC_KEY) return "unconfigured";
+  if (!pushKey) return "unconfigured";
   if (!pushCapable()) return "unsupported";
   if (Notification.permission === "granted") return "granted";
   if (Notification.permission === "denied") return "denied";
@@ -64,8 +59,10 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
  * menolak permintaan di luar aktivasi pengguna, padahal request jaringan
  * lonceng bisa memakan waktu. Jadi diminta lebih dulu, hasilnya ditunggu nanti.
  */
-function requestPushPermission(): Promise<NotificationPermission> | null {
-  if (!pushCapable() || !PUSH_PUBLIC_KEY) return null;
+function requestPushPermission(
+  pushKey: string | null,
+): Promise<NotificationPermission> | null {
+  if (!pushCapable() || !pushKey) return null;
   try {
     const request = Promise.resolve(Notification.requestPermission());
     // Bisa tidak pernah ditunggu (lonceng gagal disimpan): jangan jadi
@@ -79,8 +76,9 @@ function requestPushPermission(): Promise<NotificationPermission> | null {
 
 async function enrollPushDevice(
   permissionRequest: Promise<NotificationPermission> | null,
+  pushKey: string | null,
 ): Promise<PushEnroll> {
-  if (!permissionRequest || !PUSH_PUBLIC_KEY) return "unsupported";
+  if (!permissionRequest || !pushKey) return "unsupported";
   try {
     const permission = await permissionRequest;
     if (permission !== "granted") return "denied";
@@ -92,7 +90,7 @@ async function enrollPushDevice(
       existing ??
       (await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(PUSH_PUBLIC_KEY),
+        applicationServerKey: urlBase64ToUint8Array(pushKey),
       }));
 
     const payload = subscription.toJSON();
@@ -158,6 +156,7 @@ export function useBellSubscription(initialEnabled: boolean) {
   // Ref menahan klik ganda dalam satu frame, sebelum state `pending` ter-render.
   const pendingRef = useRef(false);
   const { showNotice, updateNotice } = useDynamicIsland();
+  const pushKey = usePushKey();
 
   const setEnabled = useCallback(
     async (nextEnabled: boolean) => {
@@ -165,7 +164,7 @@ export function useBellSubscription(initialEnabled: boolean) {
       pendingRef.current = true;
       setPending(true);
       // Sebelum `await` pertama agar masih di dalam aktivasi pengguna.
-      const permissionRequest = nextEnabled ? requestPushPermission() : null;
+      const permissionRequest = nextEnabled ? requestPushPermission(pushKey) : null;
       const noticeId = showNotice({
         status: "loading",
         title: nextEnabled
@@ -189,7 +188,7 @@ export function useBellSubscription(initialEnabled: boolean) {
         if (saved) {
           writeStorage(STORAGE_KEYS.notificationPrompt, "1");
           // Lonceng berhasil menyala — tautkan perangkat ini ke kanal push.
-          const enroll = await enrollPushDevice(permissionRequest);
+          const enroll = await enrollPushDevice(permissionRequest, pushKey);
           const notice =
             enroll === "failed"
               ? {
@@ -228,7 +227,7 @@ export function useBellSubscription(initialEnabled: boolean) {
         setPending(false);
       }
     },
-    [showNotice, updateNotice],
+    [pushKey, showNotice, updateNotice],
   );
 
   return { enabled, pending, setEnabled };

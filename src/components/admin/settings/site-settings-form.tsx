@@ -5,13 +5,14 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { SITE_SETTINGS_TABS, type SiteSettingsTabId } from "@/lib/site-config/client";
 import { adminFeatureHref } from "@/lib/constants";
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 import { ConfirmSheet } from "../admin-actions";
 import { AdminTabs } from "../admin-tabs";
 import { ContactSection } from "./contact-section";
 import { HomeSection } from "./home-section";
 import { IdentitySection } from "./identity-section";
 import { SeoSection } from "./seo-section";
+import { UploadsSection, type UploadSettings } from "./uploads-section";
 
 const TAB_PATH = adminFeatureHref("setting");
 
@@ -23,11 +24,13 @@ const TAB_PATH = adminFeatureHref("setting");
 export function SiteSettingsForm({
   settings,
   siteUrl,
+  uploads,
   activeTab,
 }: {
   settings: SiteSettingsRow;
   /** Origin kanonis hasil server (getSiteOrigin); jangan dihitung ulang di klien. */
   siteUrl: string;
+  uploads: UploadSettings;
   activeTab: SiteSettingsTabId;
 }) {
   const router = useRouter();
@@ -70,6 +73,9 @@ export function SiteSettingsForm({
       )}
       {activeTab === "contact" && (
         <ContactSection settings={settings} siteUrl={siteUrl} onDirtyChange={onDirtyChange} />
+      )}
+      {activeTab === "uploads" && (
+        <UploadsSection uploads={uploads} onDirtyChange={onDirtyChange} />
       )}
 
       <ConfirmSheet

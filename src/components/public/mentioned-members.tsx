@@ -5,7 +5,7 @@ import { cardClass } from "@/components/ui/card";
 import { summarizeNames } from "@/lib/members/names";
 import { memberProfilePath } from "@/lib/members/slug";
 import { getContentLabels, toDisplayLabel } from "@/lib/site-config";
-import type { MemberRow, SiteSettingsRow } from "@/lib/types/database";
+import type { MemberRow, SiteSettingsRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 
 /** Avatar yang bertumpuk di baris ringkas; sisanya cukup disebut jumlahnya. */

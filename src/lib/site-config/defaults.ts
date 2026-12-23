@@ -5,7 +5,7 @@ import {
 import type {
   ContentLabels,
   SiteSettingsRow,
-} from "@/lib/types/database";
+} from "@/lib/db/rows";
 
 const DEFAULT_SITE_NAME = "Ruang Bersama";
 export const DEFAULT_SITE_DESCRIPTION =
@@ -65,7 +65,7 @@ export function toDisplayLabel(value: string, locale = "id-ID") {
   return `${first?.toLocaleUpperCase(locale) ?? ""}${rest.join("")}`;
 }
 
-/** Melindungi render saat aplikasi di-deploy sesaat sebelum migrasi database dijalankan. */
+/** Melengkapi pengaturan dari simpanan versi sebelumnya, yang belum mengenal kolom baru. */
 export function normalizeSiteSettings(settings: SiteSettingsRow): SiteSettingsRow {
   const legacy = settings as Partial<SiteSettingsRow>;
   return {

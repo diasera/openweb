@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { requestJson } from "@/lib/api/client";
 import {
   setMediaSessionAction,
   setMediaSessionMetadata,
@@ -240,10 +241,12 @@ export function MusicProvider({
     setStatus("loading");
     setError(null);
     const promise = (async () => {
-      const { fetchPublicMusicTracks } = await loadOnDemand(
-        () => import("@/lib/music/browser-library"),
+      const playlist = await requestJson<{ tracks: PublicMusicTrack[] }>(
+        "/api/music",
+        {},
+        "Playlist belum bisa dimuat.",
       );
-      const nextTracks = compatibleAudioTracks(await fetchPublicMusicTracks());
+      const nextTracks = compatibleAudioTracks(playlist.tracks);
       setTracks(nextTracks);
       setStatus(nextTracks.length > 0 ? "ready" : "empty");
       if (nextTracks.length > 0) {

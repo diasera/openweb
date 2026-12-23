@@ -1,7 +1,7 @@
 "use client";
 
 import { saveEvent } from "@/app/profil/(admin)/agenda/actions";
-import type { EventRow } from "@/lib/types/database";
+import type { EventRow } from "@/lib/db/rows";
 import { AdminFormDialog } from "../admin-form-dialog";
 import { SwitchField, TextAreaField, TextField } from "../form-controls";
 

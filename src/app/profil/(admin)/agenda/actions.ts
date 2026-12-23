@@ -2,17 +2,18 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
-import { requireFeature } from "@/lib/auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { checkedMutation } from "@/lib/database/mutation";
-import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
-import { adminFeatureHref } from "@/lib/constants";
-import { normalizeNotificationHref } from "@/lib/utils/url";
-import { zonedInputToDate } from "@/lib/utils/time";
 import {
-  validationErrorMessage,
   type ActionResult,
+  finishAction,
+  validationErrorMessage,
 } from "@/lib/action-result";
+import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
+import { requireFeature } from "@/lib/auth";
+import { adminFeatureHref } from "@/lib/constants";
+import * as content from "@/lib/store/content";
+import { attempt } from "@/lib/store/job";
+import { zonedInputToDate } from "@/lib/utils/time";
+import { normalizeNotificationHref } from "@/lib/utils/url";
 
 const localDateTime = z
   .string()
@@ -79,38 +80,28 @@ export async function saveEvent(formData: FormData): Promise<ActionResult> {
     ends_local: formData.get("ends_local") ?? "",
   });
   if (!parsed.success) return { error: validationErrorMessage(parsed) };
-  const data = parsed.data;
-  const payload = {
-    title: data.title,
-    description: data.description || null,
-    location: data.location || null,
-    url: normalizeNotificationHref(data.url),
-    starts_at: data.startsAt.toISOString(),
-    ends_at: data.endsAt?.toISOString() ?? null,
+  const { id, title, description, location, url, startsAt, endsAt } = parsed.data;
+  const fallback = id ? "Gagal memperbarui acara." : "Gagal membuat acara.";
+  const event: content.EventDraft = {
+    title,
+    description: description || null,
+    location: location || null,
+    url: normalizeNotificationHref(url),
+    starts_at: startsAt.toISOString(),
+    ends_at: endsAt?.toISOString() ?? null,
     is_published: formData.get("is_published") === "on",
   };
-  const sb = createAdminSupabase();
-  const saved = await checkedMutation(
-    data.id ? "events.update" : "events.create",
-    data.id ? "Gagal memperbarui acara." : "Gagal membuat acara.",
-    data.id
-      ? sb.from("events").update(payload).eq("id", data.id).select("id").maybeSingle()
-      : sb.from("events").insert({ ...payload, created_by: admin.id }).select("id").maybeSingle(),
+  const saved = await attempt("events:save", fallback, () =>
+    content.saveEvent(id || null, event, admin.id),
   );
-  if (!saved.ok) return { error: saved.error };
-  revalidateAgenda();
-  return {};
+  return finishAction(saved, revalidateAgenda);
 }
 
 export async function deleteEvent(id: string): Promise<ActionResult> {
   await requireFeature("agenda");
   if (!isValidId(id)) return INVALID_INPUT;
-  const deleted = await checkedMutation(
-    "events.delete",
-    "Gagal menghapus acara.",
-    createAdminSupabase().from("events").delete().eq("id", id).select("id").maybeSingle(),
+  const deleted = await attempt("events:delete", "Gagal menghapus acara.", () =>
+    content.deleteEvent(id),
   );
-  if (!deleted.ok) return { error: deleted.error };
-  revalidateAgenda();
-  return {};
+  return finishAction(deleted, revalidateAgenda);
 }

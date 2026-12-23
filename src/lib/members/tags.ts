@@ -1,4 +1,4 @@
-import type { MemberRow } from "@/lib/types/database";
+import type { MemberRow } from "@/lib/db/rows";
 import { matchesSearchText } from "@/lib/utils/search-text";
 import { textMentionsMember } from "./name-match";
 

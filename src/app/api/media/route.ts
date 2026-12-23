@@ -1,44 +1,40 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { mutationPrerequisiteResponse } from "@/lib/api/public-mutation";
-import { invalidJsonResponse } from "@/lib/api/responses";
 import { readJsonBody } from "@/lib/api/request";
+import { failureResponse } from "@/lib/api/responses";
 import { UPLOAD_LIMITS } from "@/lib/constants";
 import {
-  cleanupRejectedMediaFinalization,
-  finalizeMediaUpload,
-  finalizePinMusicUpload,
-  mediaFinalizeErrorResponse,
-  sentMediaStatus,
+  discardRejectedUploads,
+  finalizeFailureResponse,
+  finalizeNewPin,
+  finalizePinSong,
+  sentPinStatus,
 } from "@/lib/media/finalize";
-import {
-  revalidateMediaAdminPages,
-  revalidateMediaPages,
-} from "@/lib/media/revalidate";
-import { saveMediaRecord } from "@/lib/media/upload";
+import { songFileUrl } from "@/lib/media/files";
 import { resolveUploaderName } from "@/lib/media/metadata";
 import {
+  mediaMetadataFields,
   MEMBER_TAG_IDS_MAX_BYTES,
+  memberTagIdsSchema,
   PIN_MUSIC_MAX_BYTES,
   PIN_MUSIC_UPLOAD_MAX_BYTES,
-  mediaMetadataFields,
-  memberTagIdsSchema,
   pinMusicSchema,
   pinMusicUploadSchema,
+  pinUploadSchema,
 } from "@/lib/media/metadata-schema";
-
-const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
+import { createPin } from "@/lib/media/pins";
+import { revalidateMediaAdminPages, revalidateMediaPages } from "@/lib/media/revalidate";
+import { attempt } from "@/lib/store/job";
+import type { NewPin } from "@/lib/store/pins";
 
 const schema = z.object({
   /** Item carousel berurutan; item pertama menjadi sampul pin. */
-  items: z
-    .array(z.object({ ticket: z.string().min(1).max(4096), width: dimension, height: dimension }))
-    .min(1)
-    .max(UPLOAD_LIMITS.mediaPerPost),
-  title: mediaMetadataFields.title.nullable().optional(),
-  category: mediaMetadataFields.category.nullable().optional(),
-  caption: mediaMetadataFields.caption.nullable().optional(),
-  uploader_name: mediaMetadataFields.uploader_name.nullable().optional(),
+  items: z.array(pinUploadSchema).min(1).max(UPLOAD_LIMITS.mediaPerPost),
+  title: mediaMetadataFields.title.nullish(),
+  category: mediaMetadataFields.category.nullish(),
+  caption: mediaMetadataFields.caption.nullish(),
+  uploader_name: mediaMetadataFields.uploader_name.nullish(),
   allow_comments: z.boolean(),
   /** Tab lama yang belum dimuat ulang tidak mengirim tag. */
   member_ids: memberTagIdsSchema.optional(),
@@ -56,7 +52,7 @@ const MAX_BODY_BYTES =
   UPLOAD_LIMITS.mediaPerPost * 4608;
 
 /** Tab lama yang belum dimuat ulang masih mengirim bentuk satu tiket. */
-function withLegacySingleItem(input: unknown): unknown {
+function asCarousel(input: unknown): unknown {
   if (!input || typeof input !== "object" || Array.isArray(input) || "items" in input) {
     return input;
   }
@@ -64,100 +60,78 @@ function withLegacySingleItem(input: unknown): unknown {
   return { ...rest, items: [{ ticket, width, height }] };
 }
 
-/** Finalisasi metadata kecil setelah browser selesai mengirim file ke Storage. */
+/** Simpan Pin setelah peramban selesai mengirim berkasnya ke Storage. */
 export async function POST(request: Request) {
   const prerequisite = mutationPrerequisiteResponse(request);
   if (prerequisite) return prerequisite;
 
   const body = await readJsonBody(request, MAX_BODY_BYTES);
-  if (!body.ok) return invalidJsonResponse(body);
-  const parsed = schema.safeParse(withLegacySingleItem(body.data));
+  if (!body.ok) return failureResponse(body);
+  const parsed = schema.safeParse(asCarousel(body.data));
   if (!parsed.success) {
-    await cleanupRejectedMediaFinalization(body.data, { mode: "create" });
-    return NextResponse.json({ error: "Data media tidak valid." }, { status: 400 });
+    await discardRejectedUploads(body.data);
+    return failureResponse({ error: "Data media tidak valid.", status: 400 });
   }
-  const tokens = parsed.data.items.map((item) => item.ticket);
-  const response = await save(request, tokens, parsed.data);
+  const response = await save(request, body.data, parsed.data);
   if (response.status !== 409) return response;
   // Berkasnya bentrok: mungkin karena kiriman yang sama sudah tersimpan.
-  const status = await sentMediaStatus(tokens);
-  return status
-    ? NextResponse.json({ ok: true, approved: status === "approved" })
+  const sent = await attempt("media:repeat", "", () => sentPinStatus(parsed.data.items));
+  return sent.ok && sent.data
+    ? NextResponse.json({ ok: true, approved: sent.data === "approved" })
     : response;
 }
 
 /** Periksa berkasnya, lalu simpan Pin-nya. */
 async function save(
   request: Request,
-  tokens: readonly string[],
-  input: z.infer<typeof schema>,
+  body: unknown,
+  { items, music: choice, music_upload: upload, ...input }: z.infer<typeof schema>,
 ): Promise<Response> {
-  const finalized = await finalizeMediaUpload({ mode: "create", request, tokens });
-  if (!finalized.ok) {
-    return mediaFinalizeErrorResponse(finalized, "finalisasi");
-  }
+  const finalized = await finalizeNewPin(request, items);
+  if (!finalized.ok) return finalizeFailureResponse(finalized, "finalisasi");
+  const { files, admin, ip } = finalized;
 
-  const songInput = input.music_upload;
-  const song = songInput
-    ? await finalizePinMusicUpload(songInput.ticket, {
-        source: finalized.source,
-        adminId: finalized.admin?.id ?? null,
-      })
+  let music: NewPin["music"] = choice?.track_id
+    ? { trackId: choice.track_id, startSeconds: choice.start_seconds }
     : null;
-  if (song && !song.ok) {
-    // Gangguan Storage menyimpan semua berkas agar kiriman bisa diulang.
-    if (song.reason !== "stored-unavailable") {
-      await cleanupRejectedMediaFinalization(input, { mode: "create" });
+  if (upload) {
+    const song = await finalizePinSong(upload.ticket, admin);
+    if (!song.ok) {
+      // Gangguan Storage menyimpan semua berkas agar kiriman bisa diulang.
+      if (song.reason !== "stored-unavailable") await discardRejectedUploads(body);
+      return finalizeFailureResponse(song, "finalisasi");
     }
-    return mediaFinalizeErrorResponse(song, "finalisasi");
+    music = {
+      title: upload.title,
+      artist: upload.artist || null,
+      path: song.path,
+      url: songFileUrl(song.path),
+      mimeType: song.mimeType,
+      durationSeconds: upload.duration_seconds,
+      contentHash: upload.content_hash,
+      startSeconds: upload.start_seconds,
+    };
   }
 
-  const approved = finalized.source === "admin";
-  const { error } = await saveMediaRecord({
-    items: finalized.items.map((item, index) => ({
-      path: item.ticket.path,
-      mediaType: item.mediaType,
-      mimeType: item.mimeType,
-      width: input.items[index].width,
-      height: input.items[index].height,
-    })),
-    title: input.title || null,
-    category: input.category || null,
-    caption: input.caption || null,
-    uploaderName: resolveUploaderName(
-      input.uploader_name,
-      approved ? finalized.admin?.name : null,
-    ),
-    allowComments: input.allow_comments,
+  const created = await createPin({
+    files,
+    details: {
+      title: input.title || null,
+      category: input.category || null,
+      caption: input.caption || null,
+      uploader_name: resolveUploaderName(input.uploader_name, admin?.name),
+      allow_comments: input.allow_comments,
+    },
     memberIds: input.member_ids ?? [],
-    music: input.music?.track_id
-      ? { trackId: input.music.track_id, startSeconds: input.music.start_seconds }
-      : null,
-    musicUpload:
-      song && songInput
-        ? {
-            path: song.path,
-            mimeType: song.mimeType,
-            title: songInput.title,
-            artist: songInput.artist,
-            durationSeconds: songInput.duration_seconds,
-            contentHash: songInput.content_hash,
-            startSeconds: songInput.start_seconds,
-          }
-        : null,
-    status: approved ? "approved" : "pending",
-    source: approved ? "admin" : "public",
-    ip: finalized.publicIp,
-    reviewedBy: approved ? finalized.admin?.id ?? null : null,
+    music,
+    ip,
+    adminId: admin?.id ?? null,
   });
-  if (error) {
-    // Berkasnya sudah dibersihkan, jadi tiket lama tidak bisa dipakai ulang:
-    // 409 membuat form mengunggah ulang saat dikirim lagi.
-    return NextResponse.json({ error }, { status: 409 });
-  }
+  if (!created.ok) return failureResponse(created);
 
   // Kiriman publik masih pending: belum ada halaman publik yang berubah, jadi
   // pengunjung anonim tidak bisa memicu invalidasi cache seluruh situs.
+  const { approved } = created.data;
   if (approved) revalidateMediaPages();
   else revalidateMediaAdminPages();
   return NextResponse.json({ ok: true, approved });

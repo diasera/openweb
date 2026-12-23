@@ -10,7 +10,7 @@ import { Chip } from "@/components/ui/chip";
 import { CopyButton } from "@/components/ui/copy-button";
 import { hasReadableText } from "@/lib/site-config/client";
 import { normalizeVerificationCode } from "@/lib/site-config/external-identifiers";
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 
 type CheckState = "ok" | "warn" | "info";

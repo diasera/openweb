@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { getNotifications, getSettings } from "@/lib/data";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
+import { getNotifications, getSettings, hasDatabase } from "@/lib/data";
 import { getBellState } from "@/lib/visitors";
 import { PageShell } from "@/components/public/page-shell";
 import { BellToggle } from "@/components/public/bell-toggle";
@@ -17,11 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NotifikasiPage() {
-  const configured = isSupabaseConfigured();
-  const [notifications, bell] = await Promise.all([
-    getNotifications(),
-    configured ? getBellState() : Promise.resolve(false),
-  ]);
+  const configured = hasDatabase();
+  const [notifications, bell] = await Promise.all([getNotifications(), getBellState()]);
 
   return (
     <PageShell>

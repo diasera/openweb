@@ -31,7 +31,7 @@ export function PasswordInput({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex w-full min-w-0 items-center gap-2">
       <input
         {...props}
         type={visible ? "text" : "password"}

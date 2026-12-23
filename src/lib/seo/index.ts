@@ -5,7 +5,7 @@ import {
   getSiteOrigin,
   toAbsoluteSiteUrl,
 } from "@/lib/site-config";
-import type { SiteSettingsRow, SocialLinks } from "@/lib/types/database";
+import type { SiteSettingsRow, SocialLinks } from "@/lib/db/rows";
 import { plainText } from "@/lib/utils/reading-time";
 
 export { plainText };

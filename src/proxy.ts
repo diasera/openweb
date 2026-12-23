@@ -1,3 +1,4 @@
+import { decodeJwt } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   ADMIN_AUTH_PATHS,
@@ -5,24 +6,31 @@ import {
   isAdminAuthRoute,
   isAdminProfileRoute,
 } from "@/lib/constants";
-import { verifySession } from "@/lib/auth/session";
 
 /**
  * Proxy (dulu "middleware") — guard route pengelolaan di bawah profil. Di Next.js 16
  * file ini bernama
- * proxy.ts dan berjalan di runtime Node.js. Hanya memverifikasi cookie sesi
- * (tanpa query DB agar cepat); keputusan owner-ada-atau-belum diserahkan ke
- * halaman login/setup yang bisa akses database.
+ * proxy.ts dan berjalan di runtime Node.js. Tugasnya hanya mengantar yang belum
+ * masuk ke halaman login sambil mengingat tujuannya, jadi cukup melihat apakah
+ * ada sesi yang belum kedaluwarsa. Keaslian dan izinnya diperiksa di server oleh
+ * layout, halaman, dan setiap action; proxy tidak pernah menjadi pagarnya.
  */
-export async function proxy(req: NextRequest) {
+function hasOpenSession(token: string | undefined): boolean {
+  if (!token) return false;
+  try {
+    return (decodeJwt(token).exp ?? 0) * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // /profil dan /profil/[id] tetap publik; tidak perlu verifikasi sesi.
   if (!isAdminProfileRoute(pathname)) return NextResponse.next();
 
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
-  const session = token ? await verifySession(token) : null;
-
+  const session = hasOpenSession(req.cookies.get(SESSION_COOKIE)?.value);
   const isPublic = isAdminAuthRoute(pathname);
 
   // Belum login dan bukan halaman auth -> ke login sambil menyimpan tujuan.

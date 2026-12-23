@@ -16,7 +16,7 @@ import { StoryShareButton } from "@/components/public/story-share-button";
 import { MotionLink, SharedMorph, listReveal } from "@/components/motion";
 import { memberProfilePath } from "@/lib/members/slug";
 import { toDisplayLabel } from "@/lib/site-config/client";
-import type { ContentLabels, MemberRow } from "@/lib/types/database";
+import type { ContentLabels, MemberRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 import { formatSiteDate } from "@/lib/utils/time";
 

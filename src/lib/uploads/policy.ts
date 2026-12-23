@@ -11,6 +11,7 @@ import {
 import {
   resolveMediaFormat,
   storageFormatForMime,
+  type MediaFormatDefinition,
   type MediaFormatKind,
 } from "@/lib/media-formats/registry";
 import type { DirectUploadKind, UploadDescriptor } from "./types";
@@ -26,10 +27,22 @@ export type UploadPolicyResult =
   | {
       ok: true;
       bucket: string;
+      format: MediaFormatDefinition;
       extension: string;
       mediaType?: "photo" | "video";
     }
   | { ok: false; error: string };
+
+/** Path acak yang belum pernah dipakai, di folder sesuai jenis dan pengunggahnya. */
+export function newUploadPath(
+  kind: DirectUploadKind,
+  extension: string,
+  source: "public" | "admin",
+): string {
+  const name = `${crypto.randomUUID()}.${extension}`;
+  if (isManagedImageKind(kind)) return `${MANAGED_IMAGE_SPECS[kind].prefix}${name}`;
+  return `${kind === "media" ? source : "tracks"}/${name}`;
+}
 
 /** Batas lagu: menu Musik admin lebih longgar daripada lagu kiriman di Buat Pin. */
 export function musicSizeError(kind: "music" | "pin-music", size: number): string | null {
@@ -62,6 +75,7 @@ export function validateUploadDescriptor(
       // Lagu kiriman menunggu di inbox privat sampai pinnya disetujui.
       bucket:
         descriptor.kind === "pin-music" ? STORAGE_BUCKETS.musicInbox : STORAGE_BUCKETS.music,
+      format,
       extension: format.storageExtension,
     };
   }
@@ -86,6 +100,7 @@ export function validateUploadDescriptor(
     return {
       ok: true,
       bucket: MANAGED_IMAGE_SPECS[descriptor.kind].bucket,
+      format,
       extension: format.storageExtension,
       mediaType: "photo",
     };
@@ -114,6 +129,7 @@ export function validateUploadDescriptor(
     // Direct upload media selalu mendarat di inbox privat; publikasi terjadi
     // saat moderasi/finalisasi admin memindahkannya ke bucket publik.
     bucket: STORAGE_BUCKETS.mediaInbox,
+    format,
     extension: format.storageExtension,
     mediaType: isVideo ? "video" : "photo",
   };

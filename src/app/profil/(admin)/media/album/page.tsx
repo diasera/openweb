@@ -1,8 +1,6 @@
 import { ExternalLink, FolderOpen } from "lucide-react";
 import { canAccess, requireFeature } from "@/lib/auth";
-import { getAdminAlbums } from "@/lib/admin/albums";
-import { getAdminEventOptions } from "@/lib/admin/events";
-import { isSchemaOutdatedError, SCHEMA_OUTDATED_MESSAGE } from "@/lib/database/errors";
+import { getAdminAlbums, getAdminEventOptions } from "@/lib/admin";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { formatEventSchedule } from "@/lib/utils/time";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,7 +15,7 @@ export const metadata = buildAdminPageMetadata("Album");
 export default async function AlbumAdminPage() {
   const admin = await requireFeature("media");
   const canReadAgendaDrafts = canAccess(admin, "agenda");
-  const [{ albums, error }, events] = await Promise.all([
+  const [albums, events] = await Promise.all([
     getAdminAlbums({ includeDraftEvents: canReadAgendaDrafts }),
     getAdminEventOptions({ includeDrafts: canReadAgendaDrafts }),
   ]);
@@ -34,17 +32,7 @@ export default async function AlbumAdminPage() {
       actions={<AlbumDialog events={eventOptions} />}
       width="wide"
     >
-      {error ? (
-        <EmptyState
-          icon={<FolderOpen className="size-8" />}
-          title="Album belum aktif"
-          description={
-            isSchemaOutdatedError(error)
-              ? SCHEMA_OUTDATED_MESSAGE
-              : "Daftar album gagal dimuat. Coba muat ulang."
-          }
-        />
-      ) : albums.length === 0 ? (
+      {albums.length === 0 ? (
         <EmptyState
           icon={<FolderOpen className="size-8" />}
           title="Belum ada album"

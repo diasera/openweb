@@ -7,8 +7,7 @@ import {
   getSettings,
 } from "@/lib/data";
 import { allowedFeatures, getCurrentAdmin } from "@/lib/auth";
-import { getAdminDashboard } from "@/lib/admin/dashboard";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
+import { getAdminDashboard } from "@/lib/admin";
 import { getClientIp } from "@/lib/utils/request";
 import { getBellState } from "@/lib/visitors";
 import { buildPageMetadata, normalizeVerificationCode, PUBLIC_PAGE_SEO } from "@/lib/seo";
@@ -59,7 +58,7 @@ export default async function ProfilPage() {
     getMemberCount(),
     getApprovedMediaCount(),
     getPublishedPostCount(),
-    isSupabaseConfigured() ? getBellState() : Promise.resolve(false),
+    getBellState(),
   ]);
   const labels = getContentLabels(settings);
 

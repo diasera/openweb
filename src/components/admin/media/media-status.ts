@@ -1,4 +1,4 @@
-import type { MediaStatus } from "@/lib/types/database";
+import type { MediaStatus } from "@/lib/db/rows";
 
 /** Label + warna pil status moderasi kaca cair; satu sumber untuk kartu dan editor. */
 export const MEDIA_STATUS: Record<MediaStatus, { label: string; className: string }> = {

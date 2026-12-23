@@ -1,5 +1,6 @@
 "use client";
 
+import { delay } from "@/lib/utils/concurrency";
 import { saveBlob } from "@/lib/utils/save-file";
 import type { CommunityWrappedData } from "@/lib/wrapped";
 
@@ -338,7 +339,7 @@ export async function exportWrappedVideoRecap({
   for (let frame = 0; frame < TOTAL_FRAMES; frame += 1) {
     drawFrame(frame);
     onProgress?.((frame + 1) / TOTAL_FRAMES);
-    await new Promise((resolve) => setTimeout(resolve, frameDurationMs));
+    await delay(frameDurationMs);
   }
 
   recorder.stop();

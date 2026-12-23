@@ -93,6 +93,9 @@ describe("URL sanitizers", () => {
     expect(normalizeNotificationHref("javascript:void(0)")).toBeNull();
     expect(normalizeNotificationHref("//evil.example")).toBeNull();
     expect(normalizeNotificationHref("https://user:secret@example.com/a")).toBeNull();
+    expect(normalizeNotificationHref("/a/..//evil.example/x")).toBeNull();
+    expect(normalizeNotificationHref("https://komunitas.example:8443/")).toBeNull();
+    expect(normalizeNotificationHref(`/${"é".repeat(299)}`)).toBeNull();
   });
 });
 

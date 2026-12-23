@@ -8,9 +8,11 @@ import {
   SESSION_COOKIE,
   type AdminFeature,
 } from "@/lib/constants";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
-import type { AdminAccount } from "@/lib/types/database";
+import { getAdminAccount, hasOwner } from "@/lib/admin";
+import { hasDatabase } from "@/lib/db";
+import type { AdminAccount } from "@/lib/db/rows";
+import { revokeSessions } from "@/lib/store/accounts";
+import { attempt } from "@/lib/store/job";
 import { canAccess } from "./permissions";
 import {
   DEVICE_MAX_AGE,
@@ -23,13 +25,6 @@ import {
 } from "./session";
 
 export * from "./permissions";
-
-/**
- * Kolom akun yang boleh dibaca di luar verifikasi password. `password_hash`
- * sengaja tidak ada agar tidak pernah ikut terserialisasi ke komponen klien.
- */
-export const ADMIN_ACCOUNT_COLUMNS =
-  "id, name, username, role, permissions, avatar_url, is_active, last_login_at, session_version, created_at" as const;
 
 const AUTH_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -67,11 +62,6 @@ export async function startAdminSession(
   });
 }
 
-export async function clearSessionCookie(): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
-}
-
 /**
  * Akhiri sesi admin secara tuntas: naikkan `session_version` di server agar
  * salinan JWT lama langsung tidak berlaku, lalu bersihkan cookie sesi.
@@ -79,24 +69,9 @@ export async function clearSessionCookie(): Promise<void> {
  * pola OWASP agar serangan brute-force eksternal tidak mengunci pemilik akun.
  */
 export async function endAdminSession(): Promise<void> {
-  if (isSupabaseConfigured()) {
-    const session = await getSession();
-    if (session) {
-      const supabase = createAdminSupabase();
-      const { error } = await supabase
-        .from("admins")
-        .update({ session_version: session.ver + 1 })
-        .eq("id", session.sub)
-        .eq("session_version", session.ver);
-      if (error) {
-        console.warn("[auth:logout] gagal mencabut versi sesi di server", {
-          code: error.code,
-          message: error.message,
-        });
-      }
-    }
-  }
-  await clearSessionCookie();
+  const session = await getSession();
+  if (session) await attempt("auth:logout", "", () => revokeSessions(session.sub, session.ver));
+  (await cookies()).delete(SESSION_COOKIE);
 }
 
 /** Kunci kuota terisolasi bagi perangkat tepercaya yang valid untuk username ini. */
@@ -117,48 +92,29 @@ async function getSession(): Promise<SessionPayload | null> {
 /**
  * Ambil akun admin dari DB sesuai sesi (deduplikasi per-request via React.cache).
  * null bila belum login, nonaktif, atau sesinya sudah dicabut (versi sesi tertinggal).
+ * Database yang tidak bisa dihubungi melempar galat, bukan dianggap belum login.
  */
 export const getCurrentAdmin = cache(async (): Promise<AdminAccount | null> => {
-  if (!isSupabaseConfigured()) return null;
+  if (!hasDatabase()) return null;
   const session = await getSession();
   if (!session) return null;
-  const supabase = createAdminSupabase();
-  const { data, error } = await supabase
-    .from("admins")
-    .select(ADMIN_ACCOUNT_COLUMNS)
-    .eq("id", session.sub)
-    .maybeSingle();
-  if (error) {
-    console.error("[auth:session] akun admin tidak dapat dibaca", {
-      code: error.code,
-      message: error.message,
-    });
-    return null;
-  }
-  if (!data || !data.is_active || data.session_version !== session.ver) {
-    return null;
-  }
-  return data;
+  const account = await getAdminAccount(session.sub);
+  return account?.is_active && account.session_version === session.ver ? account : null;
 });
 
 export type OwnerSetupState = "exists" | "missing" | "unavailable";
 
 /** Periksa status keberadaan owner secara eksplisit agar error DB tidak dianggap instalasi kosong. */
 export async function getOwnerSetupState(): Promise<OwnerSetupState> {
-  if (!isSupabaseConfigured()) return "missing";
-  const supabase = createAdminSupabase();
-  const { count, error } = await supabase
-    .from("admins")
-    .select("id", { count: "exact", head: true })
-    .eq("role", "owner");
-  if (error) {
+  if (!hasDatabase()) return "missing";
+  try {
+    return (await hasOwner()) ? "exists" : "missing";
+  } catch (error) {
     console.error("[auth:owner-check] gagal memeriksa status owner", {
-      code: error.code,
-      message: error.message,
+      message: error instanceof Error ? error.message : String(error),
     });
     return "unavailable";
   }
-  return (count ?? 0) > 0 ? "exists" : "missing";
 }
 
 /** Apakah owner sudah pernah dibuat? Menentukan alur setup vs login. */

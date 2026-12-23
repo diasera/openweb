@@ -20,6 +20,7 @@ import {
   resolveAppChrome,
   type AppTabSlot,
 } from "@/lib/navigation/app-routes";
+import { PushKeyContext } from "./push-key";
 import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
@@ -103,6 +104,7 @@ export function AppChromeProvider({
   nextEvent = null,
   latestAnnouncement = null,
   canSubscribePush = true,
+  pushKey = null,
   children,
 }: {
   siteName: string;
@@ -115,6 +117,8 @@ export function AppChromeProvider({
   nextEvent?: IslandEvent | null;
   latestAnnouncement?: IslandAnnouncement | null;
   canSubscribePush?: boolean;
+  /** Kunci publik Web Push; tanpa itu lonceng tetap jalan di dalam situs. */
+  pushKey?: string | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -251,33 +255,35 @@ export function AppChromeProvider({
   );
 
   return (
-    <DynamicIslandContext value={context}>
-      <ToastProvider showNotice={showNotice} dismissNotice={dismissNotice}>
-        {visible && (
-          <>
-            <div className="scroll-edge-top" aria-hidden="true" />
-            <DynamicIslandViewport
-              route={islandRoute}
-              notice={notice}
-              brand={brand}
-              tabs={tabs}
-              quickLinks={quickLinks}
-              event={nextEvent}
-              announcement={latestAnnouncement}
-            />
-          </>
-        )}
-        {children}
-        {visible && page.tabBarVisible && (
-          <>
-            <div className="scroll-edge-bottom lg:hidden" aria-hidden="true" />
-            <TabBar tabs={tabs} />
-          </>
-        )}
-        {visible && canSubscribePush && page.notificationPromptVisible && (
-          <NotifPrompt siteName={siteName} whenFailed={null} />
-        )}
-      </ToastProvider>
-    </DynamicIslandContext>
+    <PushKeyContext value={pushKey}>
+      <DynamicIslandContext value={context}>
+        <ToastProvider showNotice={showNotice} dismissNotice={dismissNotice}>
+          {visible && (
+            <>
+              <div className="scroll-edge-top" aria-hidden="true" />
+              <DynamicIslandViewport
+                route={islandRoute}
+                notice={notice}
+                brand={brand}
+                tabs={tabs}
+                quickLinks={quickLinks}
+                event={nextEvent}
+                announcement={latestAnnouncement}
+              />
+            </>
+          )}
+          {children}
+          {visible && page.tabBarVisible && (
+            <>
+              <div className="scroll-edge-bottom lg:hidden" aria-hidden="true" />
+              <TabBar tabs={tabs} />
+            </>
+          )}
+          {visible && canSubscribePush && page.notificationPromptVisible && (
+            <NotifPrompt siteName={siteName} whenFailed={null} />
+          )}
+        </ToastProvider>
+      </DynamicIslandContext>
+    </PushKeyContext>
   );
 }

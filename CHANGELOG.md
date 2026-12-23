@@ -9,6 +9,11 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Diubah
 
+- **Perlu tindakan saat memperbarui.** Situs kini membaca dan menyimpan data langsung ke PostgreSQL, menggantikan Data API. Isi `DATABASE_URL` sebelum memperbarui, lalu pasang kunci unggahan di **Pengaturan → Unggahan**. `NEXT_PUBLIC_SUPABASE_ANON_KEY` dan `SUPABASE_SERVICE_ROLE_KEY` tidak dipakai lagi. Database yang sudah berisi tetap dipakai apa adanya. Ikuti [cara pindah dari versi 1.5](./README.md#pindah-dari-versi-15-ke-bawah).
+- Struktur database berasal dari folder `database/` dan tidak perlu lagi disalin ke SQL Editor. `npm run db:migrate` menyiapkan database kosong, mengadopsi database versi lama, atau menerapkan yang baru saja, semuanya dalam satu transaksi. Di Vercel, build situs yang tayang menjalankannya sendiri. Lihat [penjelasannya](./docs/ARCHITECTURE.md#8-database).
+- Setup cukup satu baris, `DATABASE_URL`. Alamat penyimpanan berkas dibaca dari sana, rahasia sesi dan kunci notifikasi perangkat dibuat sendiri, dan database yang masih kosong langsung disiapkan oleh `npm run dev` maupun `npm run build`. Pengaturan lama tetap berlaku bila diisi; semuanya kini opsional dan dijelaskan di [`docs/CONFIGURATION.md`](./docs/CONFIGURATION.md).
+- Berkas contohnya kini bernama `.env.example`, disalin menjadi `.env`. Berkas `.env.local` yang sudah ada tetap dibaca.
+- Situs versi lama yang belum mengisi `DATABASE_URL` menolak dibangun dan menyebut yang kurang. Sebelumnya situs yang pengaturannya kurang tayang dengan isi contoh.
 - Avatar dan foto galeri kini memiliki pilihan lebar tambahan untuk layar berkepadatan tinggi. Gambar asli di penyimpanan tetap utuh.
 - Enam kartu media pertama mempertahankan animasi masuk di desktop. Kartu selanjutnya langsung terlihat saat digulir. Penanda pengumuman dan acara berhenti berdenyut setelah dua kali.
 - Bilah bawah memakai kaca navigasi dengan gradasi di belakang teks. Ikon aktif tetap memakai warna tema.
@@ -18,7 +23,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Memperbarui `next` dan `eslint-config-next` ke 16.5.1 serta `motion` ke 15.0.2.
 - Memperbarui `domutils` ke 4.1.2 dan `dom-serializer` ke 3.2.0, paket pendukung pembersih HTML artikel, untuk menutup celah beban CPU pada HTML yang bersarang sangat dalam. Situs tidak memakai fungsi yang terdampak.
 - Beranda layar sentuh memakai latar CSS statis dan memusatkan efek kaca pada navigasi. Dekorasi 3D desktop menunggu keberhasilan gambar latar.
-- Batas unggah foto, video, dan audio kini 50 MB, sama dengan batas ukuran file penyimpanan paket gratis. File yang lebih besar ditolak sebelum diunggah dengan pesan yang jelas. Untuk batas lebih besar, naikkan `UPLOAD_LIMITS` di `src/lib/constants.ts` bersama `file_size_limit` bucket di `supabase/schema.sql`, `SHARE_MAX_FILE_BYTES` di `public/sw.js`, dan batas global penyimpanan.
+- Batas unggah foto, video, dan audio kini 50 MB, sama dengan batas ukuran file penyimpanan paket gratis. File yang lebih besar ditolak sebelum diunggah dengan pesan yang jelas. Untuk batas lebih besar, naikkan `UPLOAD_LIMITS` di `src/lib/constants.ts` bersama `file_size_limit` bucket di `database/definitions/30_storage.sql`, `SHARE_MAX_FILE_BYTES` di `public/sw.js`, dan batas global penyimpanan.
 - Isian Unggah sebagai kini juga berlaku untuk admin. Admin yang mengosongkannya tercatat dengan namanya sendiri.
 - Pin tanpa judul atau caption mendapat judul dan deskripsi unik: urutan di album (misalnya Foto ke-3 · Nama Album), atau kategori, pengunggah, tanggal, dan jam. Halaman, kartu sosial, data terstruktur, dan sitemap memakai judul yang sama.
 - `robots.txt` mengizinkan `/api/og` agar kartu pratinjau tautan dapat diambil mesin pencari dan layanan pratinjau tautan.
@@ -37,6 +42,15 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Tampilan layar penuh di ponsel memakai seluruh layar. Satu ketukan menyembunyikan atau menampilkan semua tombolnya; foto yang dibuka dari halaman Pin langsung tampil tanpa tombol.
 - Halaman Pin kini disimpan setelah dibuka pertama kali, tidak lagi dirender ulang di setiap kunjungan. Isinya disegarkan saat Pin, album, anggota, reaksi, atau komentarnya berubah. Menunjuk kartu Pin dengan tetikus menyiapkan halamannya lebih dulu.
 - Ajakan mengaktifkan notifikasi tidak lagi melayang di halaman Pin. Beranda, Galeri, dan halaman lain tetap menampilkannya.
+- Node.js minimal kini 22.18, karena skrip database membaca berkas TypeScript secara langsung.
+- Isi satu halaman diambil dengan jauh lebih sedikit perjalanan ke database: kartu moderasi beserta slide, tag, dan lagunya cukup satu kueri, begitu juga galeri dengan semua hitungannya.
+- Setiap aksi tersimpan utuh atau tidak sama sekali. Contohnya Pin beserta slide, tag, dan lagunya, atau blokir IP beserta penghapusan komentarnya.
+- Pin kiriman admin disetujui lewat jalur yang sama dengan tombol Setujui. Bila penyimpanan berkasnya sedang bermasalah, Pin itu menunggu di antrean moderasi; sebelumnya kirimannya dibatalkan dan harus diunggah ulang.
+- Urutan lagu baru dihitung server, jadi dua lagu yang ditambahkan bersamaan tidak mendapat nomor yang sama.
+- Database yang tidak bisa dihubungi kini menampilkan halaman "Halaman belum bisa dimuat" dengan tombol coba lagi. Sebelumnya admin yang sedang masuk dianggap belum masuk.
+- Playlist yang dimuat ulang di peramban kini lewat `/api/music`, sehingga peramban tidak lagi mengunduh klien database.
+- Peramban tidak lagi memegang kunci apa pun saat mengunggah. Izin yang ditandatangani server untuk satu berkas sudah cukup.
+- Berkas foto, video, dan lagu kini diurus satu modul server yang memakai kunci rahasia baru Supabase (`sb_secret_…`). Kunci `service_role` lama dihapus Supabase awal 2027.
 
 ### Diperbaiki
 
@@ -46,8 +60,7 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Foto Pin tetap tampil saat pengoptimal gambar gagal, misalnya karena koneksi server lambat atau kuotanya habis. Halaman Pin dan tampilan layar penuh memuat berkas aslinya, dan foto kecil menjadi gradien, bukan ikon rusak.
 - Navigasi dan filter hanya menggandakan isi saat lensa pembesar tampil. Pil langsung pindah ke pilihan terdekat saat pengurangan gerak aktif. Geser di tepi kategori kini menggulir wadah daftar yang sesuai.
 - Pengukuran awal kontrol dan daftar horizontal mengikuti tata letak dari peramban. Kartu hitung mundur di beranda tampil tanpa kemiringan awal agar pil aktif tepat menutupi satuan waktu yang dipilih.
-- Pemeriksaan slug anggota mengikuti daftar rute admin di `src/lib/navigation/admin-routes.ts` dan memeriksa kesesuaiannya dengan skema.
-- Galeri menyaring seluruh koleksi sebelum membagi hasil per halaman. Pencarian, kategori, jenis, dan bentuk media tetap selaras dengan URL saat kontrol diketuk berurutan atau pengunjung kembali ke halaman sebelumnya.
+- Galeri menyaring [seluruh koleksi](./docs/ARCHITECTURE.md#pencarian-dan-paginasi-galeri) sebelum membagi hasil per halaman. Pencarian, kategori, jenis, dan bentuk media tetap selaras dengan URL saat kontrol diketuk berurutan atau pengunjung kembali ke halaman sebelumnya.
 - Pengunjung tetap dapat membuka pin, berpindah kartu, dan menampilkan kode QR ketika WebGL2 tidak tersedia.
 - Pil aktif navigasi mengikuti posisi dan lebar tab hingga pecahan piksel setelah digeser.
 - Unggahan di atas 6 MB tidak lagi gagal dengan pesan koneksi terputus. Unggahan bertahap memakai alamat unggah bertanda tangan (`/storage/v1/upload/resumable/sign`), dan pesan galat membedakan file terlalu besar, penolakan penyimpanan, dan koneksi yang benar-benar terputus.
@@ -66,29 +79,50 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Setelah memilih item di menu kalender, fokus keyboard kembali ke tombol pemicu alih-alih hilang ke awal halaman.
 - Peramban yang belum punya encoder WebP untuk canvas tidak lagi menyimpan hasil edit atau normalisasi foto sebagai PNG lossless berukuran besar. Sumber JPEG kini disimpan sebagai JPEG, sedangkan sumber yang bisa transparan tetap PNG.
 - Kiriman Pin yang gagal disimpan server kini mengunggah ulang berkasnya saat dicoba lagi, tidak lagi terus gagal karena memakai tiket yang berkasnya sudah dibersihkan.
+- Gangguan sesaat saat membaca playlist, pustaka lagu, pengumuman, acara terdekat, atau bahan Kilas Balik tidak lagi tersimpan di cache sebagai isi kosong.
+- Berkat penyimpanan langsung ke PostgreSQL:
+  - Gangguan database sesaat ketika mengirim atau mengedit Pin tidak lagi membuang berkas yang sudah terunggah. Kiriman yang sama bisa langsung dicoba lagi tanpa mengunggah ulang.
+  - Lagu yang gagal disimpan di menu Musik karena gangguan sesaat bisa dicoba lagi. Sebelumnya berkasnya sudah dihapus server, jadi percobaan berikutnya selalu gagal sampai berkasnya dipilih ulang.
+  - Tag anggota atau musik Pin yang gagal disimpan kini membatalkan penyimpanannya dan memberi tahu pengguna. Sebelumnya Pin tetap tersimpan tanpa tag atau musiknya, dan hanya tercatat di log.
+  - Dua admin yang menyetujui, menolak, mengedit, atau menghapus Pin yang sama bersamaan tidak lagi bisa meninggalkan berkasnya di tempat yang salah.
+  - Album, artikel, dan anggota berjudul sama yang disimpan bersamaan mendapat alamat berbeda, tidak lagi gagal karena alamatnya sudah dipakai.
+  - Mendaftarkan perangkat notifikasi keenam tidak lagi bisa melepas perangkat yang baru saja didaftarkan.
+  - Gangguan sesaat di penyimpanan berkas dicoba lagi otomatis, dan permintaan yang tidak dijawab dibatasi waktunya. Sebelumnya tombol Setujui bisa menunggu tanpa akhir.
+  - Pin yang sudah tersimpan tetapi jawabannya hilang di jalan tidak lagi tersimpan dua kali saat dikirim ulang.
+  - Kiriman yang berkasnya tidak pernah sampai kini meminta unggah ulang. Sebelumnya dijawab "coba lagi" terus-menerus sampai izinnya kedaluwarsa.
+- Nomor urut Pin tidak lagi berhenti di Pin ke-120 sebuah album, kategori galeri mencakup semua Pin (bukan 200 yang terbaru), dan daftar panjang tidak terpotong di 1.000 baris.
+- Kategori dan tab yang sedang dipilih selalu terlihat di relnya. Sebelumnya, membuka tautan kategori Galeri atau tab Pengaturan di ponsel bisa menyembunyikan pilihannya di luar layar.
+- Tombol lihat sandi berada di ujung kolomnya, juga di formulir akun admin.
+- Tautan pengumuman dan acara yang akan ditolak database, misalnya HTTPS dengan nomor port, kini dijelaskan di formulirnya. Sebelumnya hanya muncul pesan gagal menyimpan. Path yang diam-diam mengarah ke situs lain, seperti `/a/..//situs-lain`, juga ditolak.
 
 ### Ditambahkan
 
 - Geser antar-Pin. Setelah foto terakhir, geseran berikutnya langsung masuk ke Pin lain; geser balik kembali ke foto terakhir Pin sebelumnya. Urutannya Pin dalam album yang sama, lalu Pin terbaru. Alamat, lagu, dan komentar mengikuti Pin yang terlihat, dan tombol Kembali langsung ke halaman asal. Di laptop tersedia tombol panah, panah keyboard ← →, dan seretan tetikus. Kartu Berikutnya selalu terlihat walau fotonya banyak.
 - "Unduh foto ini" di menu ⋯ halaman Pin menyimpan berkas asli foto atau video yang sedang dilihat.
 - Mode grafis ringan otomatis untuk penghemat data, keterbatasan grafis, dan gulir yang tersendat berulang. Pengunjung juga dapat menonaktifkan Tampilan Spasial di Profil.
-- Fungsi baca `gallery_media_page` di `supabase/schema.sql` menghitung hasil dan mengirim satu halaman kartu publik. Instalasi yang belum memiliki fungsi ini memakai pembacaan bertahap. Lihat [alur galeri](./docs/ARCHITECTURE.md#pencarian-dan-paginasi-galeri).
 - Kartu sosial Pin di `/api/og/pin/[id]`. Kartu ini menjadi gambar pratinjau Pin video serta thumbnail data terstruktur `VideoObject`.
-- Sitemap memuat entri video untuk Pin video. `<lastmod>` Pin memakai kolom baru `media.updated_at` yang hanya berubah saat isi Pin berubah, bukan saat Pin disematkan. Jalankan ulang `supabase/schema.sql` untuk menambahkan kolom ini; sebelum itu sitemap memakai tanggal unggah.
-- Admin dapat memilih tab ke-4 bilah navigasi (Blog, Agenda, Album, atau Anggota) di **Pengaturan → Identitas**. Jalankan ulang `supabase/schema.sql` untuk menambahkan kolom `site_settings.nav_tab`; sebelum itu situs memakai Blog, dan menyimpan bagian Identitas akan meminta pembaruan skema.
+- Sitemap memuat entri video untuk Pin video. `<lastmod>` Pin memakai kolom baru `media.updated_at` yang hanya berubah saat isi Pin berubah, bukan saat Pin disematkan.
+- Admin dapat memilih tab ke-4 bilah navigasi (Blog, Agenda, Album, atau Anggota) di **Pengaturan → Identitas**. Bawaannya tetap Blog.
 - Menu ⋯ di kapsul atas halaman Pin, artikel, dan profil anggota berisi Bagikan tautan dan Kartu Story 9:16. Halaman dengan satu aksi tetap menampilkan tombol biasa.
 - Sakelar Mode gelap di Preferensi Profil, melengkapi tombol tema di panel cepat.
 - Ubin Notifikasi di panel cepat dengan titik penanda saat ada pengumuman baru.
-- Tandai anggota saat membuat Pin. Baris "Tandai anggota" di bawah Caption menampilkan anggota terpilih sebagai chip dan membuka sheet kaca berisi pencarian serta grid avatar (maksimal 20 anggota). Nama yang disebut di judul atau caption muncul sebagai saran sekali ketuk. Tag tampil di bagian "Anggota terkait" halaman Pin, riwayat profil anggota, dan Kilas Balik. Tag kiriman pengunjung baru tampil setelah Pin disetujui; admin melihatnya di kartu moderasi dan dapat mengubahnya di Edit postingan. Tidak perlu menjalankan ulang `supabase/schema.sql`.
-- Musik Pin. Baris "Musik" di bawah Tandai anggota membuka sheet kaca untuk mencari lagu di pustaka, mendengarkan pratinjau, memilih satu lagu, dan menggeser titik mulainya. Musik menyala otomatis saat halaman Pin dibuka, berulang dari titik mulainya, dan berhenti saat pengunjung pindah halaman; pindah ke Pin sebelumnya/berikutnya langsung mengganti lagu. Playlist latar dijeda selama itu dan dilanjutkan dari posisi semula hanya bila tadinya sedang diputar. Kapsul "♪ Judul — Artis" menjadi tombol jeda/suara. Bila peramban belum mengizinkan suara (pengunjung datang langsung dari tautan), kapsul menampilkan "Ketuk untuk suara" dan lagu mulai pada sentuhan pertama. Mode hemat data dan suara yang dibisukan tidak memutar otomatis. Video di Pin bermusik mulai tanpa suara, dan lagu dijeda saat suara video dinyalakan. Admin dapat mendengar lagu di kartu moderasi serta mengganti atau melepasnya di Edit postingan. Perlu menjalankan ulang `supabase/schema.sql`; sebelum itu baris Musik tidak tampil dan playlist berjalan seperti biasa.
-- Unggah lagu sendiri saat membuat Pin. Sheet musik kini punya tab "Unggah": pilih satu lagu dari perangkat (maksimal 10 MB), dengarkan, beri judul dan artis, lalu geser titik mulainya. Berkas baru dikirim saat Pin dibagikan. Lagu kiriman disimpan di bucket privat `music-inbox` dan ditinjau bersama Pin-nya. Bila Pin disetujui, lagu masuk pustaka sebagai "Khusus Pin". Bila Pin ditolak, lagu tetap privat dan terhapus bersama Pin. Berkas yang sudah ada di pustaka langsung dipakai tanpa diunggah ulang, juga di menu Musik admin. Pengunjung dapat mengunggah lima lagu per jam. Perlu menjalankan ulang `supabase/schema.sql`; sebelum itu tab Unggah tidak tampil dan pemilihan lagu dari pustaka tetap berjalan.
+- Tandai anggota saat membuat Pin. Baris "Tandai anggota" di bawah Caption menampilkan anggota terpilih sebagai chip dan membuka sheet kaca berisi pencarian serta grid avatar (maksimal 20 anggota). Nama yang disebut di judul atau caption muncul sebagai saran sekali ketuk. Tag tampil di bagian "Anggota terkait" halaman Pin, riwayat profil anggota, dan Kilas Balik. Tag kiriman pengunjung baru tampil setelah Pin disetujui; admin melihatnya di kartu moderasi dan dapat mengubahnya di Edit postingan.
+- Musik Pin. Baris "Musik" di bawah Tandai anggota membuka sheet kaca untuk mencari lagu di pustaka, mendengarkan pratinjau, memilih satu lagu, dan menggeser titik mulainya. Musik menyala otomatis saat halaman Pin dibuka, berulang dari titik mulainya, dan berhenti saat pengunjung pindah halaman; pindah ke Pin sebelumnya/berikutnya langsung mengganti lagu. Playlist latar dijeda selama itu dan dilanjutkan dari posisi semula hanya bila tadinya sedang diputar. Kapsul "♪ Judul — Artis" menjadi tombol jeda/suara. Bila peramban belum mengizinkan suara (pengunjung datang langsung dari tautan), kapsul menampilkan "Ketuk untuk suara" dan lagu mulai pada sentuhan pertama. Mode hemat data dan suara yang dibisukan tidak memutar otomatis. Video di Pin bermusik mulai tanpa suara, dan lagu dijeda saat suara video dinyalakan. Admin dapat mendengar lagu di kartu moderasi serta mengganti atau melepasnya di Edit postingan.
+- Unggah lagu sendiri saat membuat Pin. Sheet musik kini punya tab "Unggah": pilih satu lagu dari perangkat (maksimal 10 MB), dengarkan, beri judul dan artis, lalu geser titik mulainya. Berkas baru dikirim saat Pin dibagikan. Lagu kiriman disimpan di bucket privat `music-inbox` dan ditinjau bersama Pin-nya. Bila Pin disetujui, lagu masuk pustaka sebagai "Khusus Pin". Bila Pin ditolak, lagu tetap privat dan terhapus bersama Pin. Berkas yang sudah ada di pustaka langsung dipakai tanpa diunggah ulang, juga di menu Musik admin. Pengunjung dapat mengunggah lima lagu per jam.
 - Pustaka musik. Lagu yang diunggah admin di menu Musik bisa dipakai ulang oleh Pin mana pun. Sakelar baru "Keluarkan dari playlist situs" menjadikan lagu "Khusus Pin": tetap bisa dipilih untuk Pin tanpa ikut diputar sebagai musik latar. Lagu lama tetap di playlist. Menghapus lagu hanya melepas musik dari Pin yang memakainya.
+- Cadangan database. `npm run db:backup` menyimpan seluruh tabel ke folder `cadangan/`, dan `-- --photos` menambahkan foto, video, serta lagunya, termasuk kiriman yang belum disetujui. Unduhan yang terputus dilanjutkan dari titik terakhirnya. `npm run db:restore` memulihkannya setelah memeriksa setiap baris. Lihat [cara mencadangkan](./README.md#mencadangkan-database).
+- Dua akun database dengan hak terbatas, dibuat otomatis. Akun halaman publik hanya bisa membaca kolom publik dari isi yang sudah terbit; akun server mengubah isi, tetapi tidak strukturnya. Sandi keduanya mengikuti sandi database. Setelah sandi itu diganti, jalankan `npm run db:migrate -- --apply --new-password`; di Vercel, deploy ulang sudah cukup.
+- Tab **Unggahan** di Pengaturan untuk memasang kunci Supabase Storage. Kuncinya diperiksa dulu ke Supabase, langsung berlaku tanpa menyalakan ulang situs, dan tidak pernah ditampilkan lagi. Dasbor menunjukkan langkah ini kepada Owner sampai selesai, dan formulir unggah menjelaskan alasannya selama kuncinya belum terpasang.
+- `npm run db:migrate -- --apply --new-secret` mengganti rahasia sesi, sehingga semua orang keluar.
+- Tombol deploy ke Vercel di README. Alamat database yang dipasang integrasi Supabase (`POSTGRES_URL`) dikenali, jadi tidak ada yang perlu diisi.
 
 ### Dihapus
 
 - Tombol Media asli serta kartu Sebelumnya/Berikutnya khusus album di halaman Pin, diganti "Unduh foto ini" dan geser antar-Pin.
 - Kode yang tidak lagi dipakai: komponen `Emblem3D` beserta `LazyEmblem3D`, hook `useMotionPresence`, konstanta `SPRING_SMOOTH` dan `SPRING_BOUNCY`, fungsi `clearDeviceCookie`, `isTrustedDeviceFor`, dan `takeSharedFiles`, serta ekspor ulang `ADMIN_LEGACY_PATHS` dari `src/lib/constants.ts`.
 - Fitur Simpan beserta seluruh kodenya: tombol Simpan dan ketuk dua kali untuk menyimpan di carousel, halaman `/tersimpan`, API `/api/tersimpan`, hook `useSavedItems` (termasuk impor/ekspor JSON), fungsi baca `getMediaByIds` dan `getPublishedPostsByIds`, batas `SAVED_ITEM_LIMITS`, serta komponen `PinMedia`. `share-save.tsx` menjadi `share-button.tsx` dan hanya berisi tombol Bagikan.
+- Seluruh jalur Data API beserta paket `@supabase/supabase-js` dan `@supabase/ssr`. `supabase/schema.sql` pindah menjadi `database/legacy-schema.sql`, dan hanya dipakai sekali saat mengadopsi database versi lama.
+- Perintah `npm run check:schema` dan `npm run check:member-slugs`. Isinya kini diuji langsung di PostgreSQL lewat `npm run test:unit`.
 - Orb aksi cepat di pojok desktop. Tombol Buat kini ada di rel navigasi kapsul atas, dan pintasan lainnya di panel cepat.
 
 ## [1.5.0] - 2026-12-07

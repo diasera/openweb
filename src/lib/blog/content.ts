@@ -152,7 +152,7 @@ function normalizeArticleJsonNode(
 }
 
 /** JSON TipTap ikut dinormalisasi & divalidasi sebagai dokumen ProseMirror sah. */
-export function normalizeArticleJson(value: unknown): unknown {
+export function normalizeArticleJson(value: unknown): object | null {
   if (!isProseMirrorDoc(value)) return null;
   const normalized = normalizeArticleJsonNode(value);
   return isProseMirrorDoc(normalized) ? normalized : null;

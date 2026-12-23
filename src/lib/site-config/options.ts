@@ -1,4 +1,4 @@
-import type { SiteType } from "@/lib/types/database";
+import type { SiteType } from "@/lib/db/rows";
 
 export const SITE_TYPE_OPTIONS: ReadonlyArray<{
   value: SiteType;
@@ -75,12 +75,13 @@ export const SITE_CONFIG_LIMITS = {
   socialUrl: 500,
 } as const;
 
-/** Tab panel Setting = section server action; id dipakai sebagai ?tab= di URL. */
+/** Tab panel Setting; id dipakai sebagai ?tab= di URL. */
 export const SITE_SETTINGS_TABS = [
   { id: "identity", label: "Identitas" },
   { id: "home", label: "Beranda" },
   { id: "seo", label: "SEO" },
   { id: "contact", label: "Kontak & Integrasi" },
+  { id: "uploads", label: "Unggahan" },
 ] as const;
 
 export type SiteSettingsTabId = (typeof SITE_SETTINGS_TABS)[number]["id"];

@@ -1,22 +1,17 @@
 import "server-only";
-
-import { NextResponse } from "next/server";
-import { getPublicInteractionAccess } from "@/lib/security/moderation";
-import type { RateLimitPolicy } from "@/lib/security/rate-limit";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
-import { validateMutationOrigin } from "./request";
-import {
-  databaseUnavailableResponse,
-  invalidMutationResponse,
-  rateLimitResponse,
-} from "./responses";
+import type { z } from "zod";
+import { validationErrorMessage } from "@/lib/action-result";
+import { hasDatabase } from "@/lib/db";
+import { checkPublicAccess, type RateLimitPolicy } from "@/lib/security/rate-limit";
+import { readJsonBody, validateMutationOrigin } from "./request";
+import { databaseUnavailableResponse, failureResponse, rateLimitResponse } from "./responses";
 
 /** Pemeriksaan awal bersama untuk seluruh endpoint mutasi berbasis database. */
 export function mutationPrerequisiteResponse(request: Request) {
-  if (!isSupabaseConfigured()) return databaseUnavailableResponse();
+  if (!hasDatabase()) return databaseUnavailableResponse();
 
   const originError = validateMutationOrigin(request);
-  return originError ? invalidMutationResponse(originError) : null;
+  return originError ? failureResponse({ error: originError, status: 403 }) : null;
 }
 
 /**
@@ -29,40 +24,41 @@ export async function guardPublicInteraction(
   policy: RateLimitPolicy,
   blockedMessage: string,
 ) {
-  const access = await getPublicInteractionAccess(request.headers, policy);
-  if (access.rateLimit && (!access.rateLimit.ok || !access.rateLimit.allowed)) {
-    return {
-      ok: false as const,
-      retryable: true,
-      response: rateLimitResponse(access.rateLimit),
-    };
+  const { limit, blocked } = await checkPublicAccess(policy, request.headers);
+  if (!limit.ok || !limit.allowed) {
+    return { ok: false as const, retryable: true, response: rateLimitResponse(limit) };
   }
-  if (access.error) {
-    return {
-      ok: false as const,
-      retryable: true,
-      response: NextResponse.json({ error: access.error }, { status: 503 }),
-    };
+  if (blocked) {
+    const response = failureResponse({ error: blockedMessage, status: 403 });
+    return { ok: false as const, retryable: false, response };
   }
-  if (access.blocked) {
-    return {
-      ok: false as const,
-      retryable: false,
-      response: NextResponse.json({ error: blockedMessage }, { status: 403 }),
-    };
-  }
-  return { ok: true as const, access };
+  return { ok: true as const };
 }
 
-/** Satu pintu untuk endpoint yang seluruh mutasinya merupakan aksi publik. */
-export async function guardPublicMutation(
+interface PublicMutationRules<Schema extends z.ZodType> {
+  policy: RateLimitPolicy;
+  /** Pesan untuk IP yang diblokir admin. */
+  blocked: string;
+  schema: Schema;
+  /** Pengganti pesan validasi bawaan skema. */
+  invalid?: string;
+  maxBytes?: number;
+}
+
+/** Satu pintu aksi publik: asal permintaan, kuota, blokir IP, lalu isinya. */
+export async function readPublicMutation<Schema extends z.ZodType>(
   request: Request,
-  policy: RateLimitPolicy,
-  blockedMessage: string,
+  { policy, blocked, schema, invalid, maxBytes = 1024 }: PublicMutationRules<Schema>,
 ) {
   const prerequisite = mutationPrerequisiteResponse(request);
-  if (prerequisite) {
-    return { ok: false as const, retryable: false, response: prerequisite };
-  }
-  return guardPublicInteraction(request, policy, blockedMessage);
+  if (prerequisite) return { ok: false as const, response: prerequisite };
+  const guarded = await guardPublicInteraction(request, policy, blocked);
+  if (!guarded.ok) return { ok: false as const, response: guarded.response };
+
+  const body = await readJsonBody(request, maxBytes);
+  if (!body.ok) return { ok: false as const, response: failureResponse(body) };
+  const parsed = schema.safeParse(body.data);
+  if (parsed.success) return { ok: true as const, data: parsed.data };
+  const error = invalid ?? validationErrorMessage(parsed);
+  return { ok: false as const, response: failureResponse({ error, status: 400 }) };
 }

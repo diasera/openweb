@@ -12,7 +12,7 @@ import { cardClass } from "@/components/ui/card";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SectionHeader } from "@/components/ui/section-header";
 import { adminFeatureHref } from "@/lib/constants";
-import type { DashboardMessage } from "@/lib/admin/dashboard";
+import type { DashboardMessage } from "@/lib/admin";
 import { parseSongfessContent } from "@/lib/messages/songfess";
 import { cn } from "@/lib/utils/cn";
 import { useAdminAction } from "../use-admin-action";

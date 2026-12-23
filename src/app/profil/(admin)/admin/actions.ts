@@ -2,26 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import {
+  type ActionResult,
+  finishAction,
+  validationErrorMessage,
+} from "@/lib/action-result";
+import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
 import { requireFeature } from "@/lib/auth";
-import { hashPassword } from "@/lib/auth/password";
 import {
   adminNameSchema,
   adminPasswordSchema,
   adminUsernameSchema,
   optionalAdminPasswordSchema,
 } from "@/lib/auth/credentials";
-import { createAdminSupabase } from "@/lib/supabase/admin";
+import { hashPassword } from "@/lib/auth/password";
 import { adminFeatureHref, ASSIGNABLE_FEATURES } from "@/lib/constants";
-import { checkedMutation } from "@/lib/database/mutation";
-import { INVALID_INPUT, isValidId } from "@/lib/admin/guard";
-import type { AdminRow } from "@/lib/types/database";
-import {
-  validationErrorMessage,
-  type ActionResult,
-} from "@/lib/action-result";
+import type { FeaturePermissions } from "@/lib/db/rows";
+import * as accounts from "@/lib/store/accounts";
+import { attempt } from "@/lib/store/job";
 
 /** Centang izin dari form -> peta { fitur: boolean } (hanya fitur yang boleh diberikan). */
-function permissionsFromForm(formData: FormData): Record<string, boolean> {
+function permissionsFromForm(formData: FormData): FeaturePermissions {
   return Object.fromEntries(
     ASSIGNABLE_FEATURES.map((feature) => [feature, formData.get(`perm_${feature}`) === "on"]),
   );
@@ -29,7 +30,7 @@ function permissionsFromForm(formData: FormData): Record<string, boolean> {
 
 const createSchema = z.object({
   name: adminNameSchema,
-  username: adminUsernameSchema,
+  username: adminUsernameSchema.toLowerCase(),
   password: adminPasswordSchema,
 });
 
@@ -53,26 +54,13 @@ export async function createAdmin(formData: FormData): Promise<ActionResult> {
   });
   if (!parsed.success) return { error: validationErrorMessage(parsed) };
 
-  const created = await checkedMutation(
-    "admins.create",
-    "Gagal membuat admin.",
-    createAdminSupabase()
-      .from("admins")
-      .insert({
-        name: parsed.data.name,
-        username: parsed.data.username.toLowerCase(),
-        password_hash: await hashPassword(parsed.data.password),
-        role: "admin",
-        permissions: permissionsFromForm(formData),
-        is_active: true,
-      })
-      .select("id")
-      .maybeSingle(),
-    { duplicateMessage: "Username sudah dipakai." },
+  const { password, ...account } = parsed.data;
+  const passwordHash = await hashPassword(password);
+  const permissions = permissionsFromForm(formData);
+  const created = await attempt("admins:create", "Gagal membuat admin.", () =>
+    accounts.createAdmin({ ...account, passwordHash, permissions }),
   );
-  if (!created.ok) return { error: created.error };
-  revalidateAdmins();
-  return {};
+  return finishAction(created, revalidateAdmins);
 }
 
 export async function updateAdmin(formData: FormData): Promise<ActionResult> {
@@ -84,49 +72,24 @@ export async function updateAdmin(formData: FormData): Promise<ActionResult> {
   });
   if (!parsed.success) return { error: validationErrorMessage(parsed) };
 
-  const patch: Partial<AdminRow> = {
-    name: parsed.data.name,
-    permissions: permissionsFromForm(formData),
-    is_active: formData.get("is_active") === "on",
-  };
-  if (parsed.data.password) {
-    patch.password_hash = await hashPassword(parsed.data.password);
-  }
-
-  // Filter role=admin: akun owner tidak pernah bisa diubah lewat jalur ini.
-  const updated = await checkedMutation(
-    "admins.update",
-    "Gagal memperbarui admin.",
-    createAdminSupabase()
-      .from("admins")
-      .update(patch)
-      .eq("id", parsed.data.id)
-      .eq("role", "admin")
-      .select("id")
-      .maybeSingle(),
-    { notFoundMessage: "Admin tidak ditemukan atau akun owner dipilih." },
+  const { id, name, password } = parsed.data;
+  const passwordHash = password ? await hashPassword(password) : undefined;
+  const updated = await attempt("admins:update", "Gagal memperbarui admin.", () =>
+    accounts.updateAdmin(id, {
+      name,
+      passwordHash,
+      permissions: permissionsFromForm(formData),
+      is_active: formData.get("is_active") === "on",
+    }),
   );
-  if (!updated.ok) return { error: updated.error };
-  revalidateAdmins();
-  return {};
+  return finishAction(updated, revalidateAdmins);
 }
 
 export async function deleteAdmin(id: string): Promise<ActionResult> {
   await requireFeature("admin");
   if (!isValidId(id)) return INVALID_INPUT;
-  const deleted = await checkedMutation(
-    "admins.delete",
-    "Gagal menghapus admin.",
-    createAdminSupabase()
-      .from("admins")
-      .delete()
-      .eq("id", id)
-      .eq("role", "admin")
-      .select("id")
-      .maybeSingle(),
-    { notFoundMessage: "Admin tidak ditemukan atau akun owner dipilih." },
+  const deleted = await attempt("admins:delete", "Gagal menghapus admin.", () =>
+    accounts.deleteAdmin(id),
   );
-  if (!deleted.ok) return { error: deleted.error };
-  revalidateAdmins();
-  return {};
+  return finishAction(deleted, revalidateAdmins);
 }

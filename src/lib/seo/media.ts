@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import type { MediaRow, SiteSettingsRow } from "@/lib/types/database";
+import type { MediaRow, SiteSettingsRow } from "@/lib/db/rows";
 import { namedUploader } from "@/lib/media/metadata";
 import { shortName } from "@/lib/members/names";
 import { plainText } from "@/lib/utils/reading-time";

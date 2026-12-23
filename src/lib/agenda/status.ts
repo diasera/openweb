@@ -1,4 +1,4 @@
-import type { EventRow } from "@/lib/types/database";
+import type { EventRow } from "@/lib/db/rows";
 import { calendarDaysBetween, countdownParts } from "@/lib/utils/time";
 
 export type EventTiming = Pick<EventRow, "starts_at" | "ends_at">;

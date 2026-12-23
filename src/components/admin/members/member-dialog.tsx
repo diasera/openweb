@@ -2,7 +2,7 @@
 
 import { saveMember } from "@/app/profil/(admin)/anggota/actions";
 import { DEFAULT_CONTENT_LABELS, toDisplayLabel } from "@/lib/site-config/client";
-import type { ContentLabels, MemberRow } from "@/lib/types/database";
+import type { ContentLabels, MemberRow } from "@/lib/db/rows";
 import { AdminFormDialog } from "../admin-form-dialog";
 import { SwitchField, TextAreaField, TextField } from "../form-controls";
 import { ImageField } from "../image-field";

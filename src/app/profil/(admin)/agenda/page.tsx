@@ -1,7 +1,6 @@
 import { CalendarDays, ExternalLink } from "lucide-react";
 import { requireFeature } from "@/lib/auth";
-import { getAdminEvents } from "@/lib/admin/events";
-import { isSchemaOutdatedError, SCHEMA_OUTDATED_MESSAGE } from "@/lib/database/errors";
+import { getAdminEvents } from "@/lib/admin";
 import { eventPhase } from "@/lib/agenda/status";
 import { eventPagePath } from "@/lib/agenda/calendar";
 import { adminFeatureHref } from "@/lib/constants";
@@ -42,7 +41,7 @@ export default async function AgendaAdminPage({
 }) {
   await requireFeature("agenda");
   const { page } = await searchParams;
-  const { result, error, fetchedAt } = await getAdminEvents(parsePageParam(page));
+  const { result, fetchedAt } = await getAdminEvents(parsePageParam(page));
   const zone = timeZoneLabel();
 
   return (
@@ -53,15 +52,7 @@ export default async function AgendaAdminPage({
       actions={<EventDialog zoneLabel={zone} />}
       width="wide"
     >
-      {error ? (
-        <EmptyState
-          icon={<CalendarDays className="size-8" />}
-          title="Agenda belum aktif"
-          description={
-            isSchemaOutdatedError(error) ? SCHEMA_OUTDATED_MESSAGE : "Agenda gagal dimuat. Coba muat ulang."
-          }
-        />
-      ) : result.rows.length === 0 ? (
+      {result.rows.length === 0 ? (
         <EmptyState
           icon={<CalendarDays className="size-8" />}
           title="Belum ada acara"

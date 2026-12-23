@@ -1,11 +1,6 @@
 import { memberProfilePath } from "@/lib/members/slug";
-import type {
-  BlogPostRow,
-  EventRow,
-  MediaRow,
-  MemberRow,
-  SiteSettingsRow,
-} from "@/lib/types/database";
+import type { PublicMedia, PublicPost } from "@/lib/data/shapes";
+import type { EventRow, MemberRow, SiteSettingsRow } from "@/lib/db/rows";
 import { eventEndMs } from "@/lib/agenda/status";
 import { eventPagePath } from "@/lib/agenda/calendar";
 import {
@@ -113,7 +108,7 @@ export function eventsStructuredData(
 
 export function articleStructuredData(
   settings: SiteSettingsRow,
-  post: BlogPostRow,
+  post: PublicPost,
 ): Schema {
   const description =
     post.excerpt || plainText(post.content_html, 170) || post.title;
@@ -168,7 +163,7 @@ export function profileStructuredData(
 
 export function mediaStructuredData(
   settings: SiteSettingsRow,
-  media: MediaRow,
+  media: PublicMedia,
   context: MediaSeoContext = {},
 ): Schema | null {
   if (!media.url) return null;

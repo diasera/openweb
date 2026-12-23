@@ -2,24 +2,11 @@
 
 import type { Route } from "next";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
+import { type ActionResult, validationErrorMessage } from "@/lib/action-result";
 import {
-  DUMMY_PASSWORD_HASH,
-  hashPassword,
-  verifyPassword,
-} from "@/lib/auth/password";
-import {
-  adminNameSchema,
-  adminPasswordSchema,
-  adminUsernameSchema,
-  optionalAdminPasswordSchema,
-} from "@/lib/auth/credentials";
-import {
-  ADMIN_ACCOUNT_COLUMNS,
   endAdminSession,
   getOwnerSetupState,
   requireAdmin,
@@ -27,25 +14,23 @@ import {
   trustedDeviceKeyFor,
 } from "@/lib/auth";
 import {
-  validationErrorMessage,
-  type ActionResult,
-} from "@/lib/action-result";
-import { checkedMutation } from "@/lib/database/mutation";
-import {
-  isSchemaOutdatedError,
-  SCHEMA_OUTDATED_MESSAGE,
-} from "@/lib/database/errors";
-import {
-  ADMIN_FEATURES,
-  isAdminAuthRoute,
-  isAdminProfileRoute,
-} from "@/lib/constants";
+  adminNameSchema,
+  adminPasswordSchema,
+  adminUsernameSchema,
+  optionalAdminPasswordSchema,
+} from "@/lib/auth/credentials";
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from "@/lib/auth/password";
+import { ADMIN_FEATURES, isAdminAuthRoute, isAdminProfileRoute } from "@/lib/constants";
+import { hasDatabase } from "@/lib/db";
 import {
   consumeRateLimit,
+  consumeRateLimits,
   RATE_LIMITS,
+  rateLimitError,
   requestRateLimitIdentity,
-  type RateLimitResult,
 } from "@/lib/security/rate-limit";
+import * as accounts from "@/lib/store/accounts";
+import { attempt } from "@/lib/store/job";
 
 type AuthEchoField = "name" | "username";
 
@@ -61,7 +46,8 @@ export interface AuthState {
 }
 
 const NO_DB: AuthState = {
-  error: "Database Supabase belum terhubung. Isi .env.local lalu jalankan schema.sql.",
+  error:
+    "Database belum terhubung. Isi DATABASE_URL di .env, lalu nyalakan ulang situsnya.",
 };
 
 const ECHO_MAX_LENGTH = 120;
@@ -81,23 +67,10 @@ function echoFields(
   );
 }
 
-/** Error pertama dari sekumpulan kuota, atau detik tunggu terpanjang bila habis. */
-function rateLimitFailure(
-  results: ReadonlyArray<RateLimitResult | null>,
-): { error: string } | { retryAfter: number } | null {
-  let retryAfter = 0;
-  for (const result of results) {
-    if (!result) continue;
-    if (!result.ok) return { error: result.error };
-    if (!result.allowed) retryAfter = Math.max(retryAfter, result.retryAfterSeconds);
-  }
-  return retryAfter > 0 ? { retryAfter } : null;
-}
-
 const setupSchema = z
   .object({
     name: adminNameSchema,
-    username: adminUsernameSchema,
+    username: adminUsernameSchema.toLowerCase(),
     password: adminPasswordSchema,
     confirm: z.string(),
   })
@@ -116,7 +89,7 @@ export async function setupOwnerAction(
 }
 
 async function setupOwner(formData: FormData): Promise<AuthState> {
-  if (!isSupabaseConfigured()) return NO_DB;
+  if (!hasDatabase()) return NO_DB;
   const parsed = setupSchema.safeParse({
     name: formData.get("name"),
     username: formData.get("username"),
@@ -127,17 +100,11 @@ async function setupOwner(formData: FormData): Promise<AuthState> {
     return { error: validationErrorMessage(parsed) };
   }
 
-  const requestHeaders = await headers();
-  const limited = await consumeRateLimit(
-    RATE_LIMITS.ownerSetup,
-    requestRateLimitIdentity(requestHeaders),
+  const limited = rateLimitError(
+    await consumeRateLimit(RATE_LIMITS.ownerSetup, requestRateLimitIdentity(await headers())),
+    "Terlalu banyak percobaan setup.",
   );
-  if (!limited.ok) return { error: limited.error };
-  if (!limited.allowed) {
-    return {
-      error: `Terlalu banyak percobaan setup. Coba lagi dalam ${limited.retryAfterSeconds} detik.`,
-    };
-  }
+  if (limited) return { error: limited };
 
   // Cegah pembuatan owner kedua (idempoten & aman).
   const ownerState = await getOwnerSetupState();
@@ -148,46 +115,17 @@ async function setupOwner(formData: FormData): Promise<AuthState> {
     return { error: "Database belum dapat dihubungi. Periksa konfigurasi server." };
   }
 
-  const supabase = createAdminSupabase();
-  const password_hash = await hashPassword(parsed.data.password);
-  const permissions = Object.fromEntries(
-    ADMIN_FEATURES.map((feature) => [feature, true]),
+  const { name, username, password } = parsed.data;
+  const passwordHash = await hashPassword(password);
+  const permissions = Object.fromEntries(ADMIN_FEATURES.map((feature) => [feature, true]));
+  const owner = await attempt(
+    "auth:setup-owner",
+    "Gagal membuat owner. Periksa log server dan konfigurasi database.",
+    () => accounts.createOwner({ name, username, passwordHash, permissions }),
   );
+  if (!owner.ok) return { error: owner.error };
 
-  const { data, error } = await supabase
-    .from("admins")
-    .insert({
-      name: parsed.data.name,
-      username: parsed.data.username.toLowerCase(),
-      password_hash,
-      role: "owner",
-      permissions,
-    })
-    .select("id, name, username, role, session_version")
-    .single();
-
-  if (error || !data) {
-    if (error?.code === "23505") {
-      return { error: "Owner sudah dibuat oleh permintaan lain. Silakan login." };
-    }
-    if (error && isSchemaOutdatedError(error)) {
-      return { error: SCHEMA_OUTDATED_MESSAGE };
-    }
-    const message = error?.message ?? "respons kosong";
-    console.error("[auth:setup-owner] pembuatan owner gagal", {
-      code: error?.code,
-      message,
-    });
-    const networkFailure =
-      /fetch failed|network|ENOTFOUND|ECONNREFUSED|ETIMEDOUT/i.test(message);
-    return {
-      error: networkFailure
-        ? "Database belum dapat dihubungi. Periksa konfigurasi server."
-        : "Gagal membuat owner. Periksa log server dan konfigurasi database.",
-    };
-  }
-
-  await startAdminSession(data);
+  await startAdminSession(owner.data);
   redirect("/profil");
 }
 
@@ -196,7 +134,8 @@ const loginSchema = z.object({
     .string()
     .trim()
     .min(1, "Username wajib diisi")
-    .max(30, "Username tidak valid"),
+    .max(30, "Username tidak valid")
+    .toLowerCase(),
   password: z
     .string()
     .min(1, "Password wajib diisi")
@@ -213,7 +152,7 @@ export async function loginAction(
 }
 
 async function login(formData: FormData): Promise<AuthState> {
-  if (!isSupabaseConfigured()) return NO_DB;
+  if (!hasDatabase()) return NO_DB;
   const parsed = loginSchema.safeParse({
     username: formData.get("username"),
     password: formData.get("password"),
@@ -222,65 +161,37 @@ async function login(formData: FormData): Promise<AuthState> {
     return { error: validationErrorMessage(parsed) };
   }
 
-  const normalizedUsername = parsed.data.username.toLowerCase();
-  const requestHeaders = await headers();
-  const identity = requestRateLimitIdentity(requestHeaders);
+  const { username, password } = parsed.data;
+  const identity = requestRateLimitIdentity(await headers());
   // Perangkat yang pernah login sukses memakai kuota terisolasi per-perangkat,
   // sehingga serangan dari luar pada IP/NAT bersama tidak bisa mengunci pemilik akun.
-  const trustedDeviceKey = await trustedDeviceKeyFor(normalizedUsername);
-  const limits = trustedDeviceKey
-    ? [
-        await consumeRateLimit(RATE_LIMITS.loginTrustedDevice, [
-          trustedDeviceKey,
-          normalizedUsername,
-        ]),
-      ]
-    : await Promise.all([
-        consumeRateLimit(RATE_LIMITS.loginPair, [
-          ...identity,
-          normalizedUsername,
-        ]),
-        consumeRateLimit(RATE_LIMITS.loginAccount, [normalizedUsername]),
-        consumeRateLimit(RATE_LIMITS.loginIp, identity),
-      ]);
-  const limited = rateLimitFailure(limits);
-  if (limited && "error" in limited) return { error: limited.error };
-  if (limited) {
-    return {
-      error: `Terlalu banyak percobaan login. Coba lagi dalam ${limited.retryAfter} detik.`,
-    };
-  }
-
-  const supabase = createAdminSupabase();
-  const { data: admin, error: lookupError } = await supabase
-    .from("admins")
-    .select(`${ADMIN_ACCOUNT_COLUMNS}, password_hash`)
-    .eq("username", normalizedUsername)
-    .maybeSingle();
-  if (lookupError) {
-    console.error("[auth:login] akun tidak dapat dibaca", {
-      code: lookupError.code,
-      message: lookupError.message,
-    });
-    return {
-      error: isSchemaOutdatedError(lookupError)
-        ? SCHEMA_OUTDATED_MESSAGE
-        : "Layanan login sedang bermasalah. Coba lagi sebentar.",
-    };
-  }
-
-  const invalid: AuthState = { error: "Username atau password salah" };
-  const ok = await verifyPassword(
-    parsed.data.password,
-    admin?.password_hash ?? DUMMY_PASSWORD_HASH,
+  const trustedDeviceKey = await trustedDeviceKeyFor(username);
+  const limited = rateLimitError(
+    await consumeRateLimits(
+      trustedDeviceKey
+        ? [[RATE_LIMITS.loginTrustedDevice, [trustedDeviceKey, username]]]
+        : [
+            [RATE_LIMITS.loginPair, [...identity, username]],
+            [RATE_LIMITS.loginAccount, [username]],
+            [RATE_LIMITS.loginIp, identity],
+          ],
+    ),
+    "Terlalu banyak percobaan login.",
   );
-  if (!admin || !admin.is_active || !ok) return invalid;
+  if (limited) return { error: limited };
 
-  await supabase
-    .from("admins")
-    .update({ last_login_at: new Date().toISOString() })
-    .eq("id", admin.id);
+  const found = await attempt(
+    "auth:login",
+    "Layanan login sedang bermasalah. Coba lagi sebentar.",
+    () => accounts.findSignInAccount(username),
+  );
+  if (!found.ok) return { error: found.error };
 
+  const { account: admin = null, passwordHash = DUMMY_PASSWORD_HASH } = found.data ?? {};
+  const passwordOk = await verifyPassword(password, passwordHash);
+  if (!admin?.is_active || !passwordOk) return { error: "Username atau password salah" };
+
+  await attempt("auth:last-login", "", () => accounts.recordSignIn(admin.id));
   await startAdminSession(admin);
 
   // Cegah open redirect & loop ke halaman auth: hanya izinkan route kelola profil kanonis.
@@ -335,47 +246,24 @@ export async function updateOwnAccountAction(
     return { error: validationErrorMessage(parsed) };
   }
 
-  const limited = rateLimitFailure([
+  const limited = rateLimitError(
     await consumeRateLimit(RATE_LIMITS.accountUpdate, [admin.id]),
-  ]);
-  if (limited && "error" in limited) return { error: limited.error };
-  if (limited) {
-    return {
-      error: `Terlalu banyak percobaan. Coba lagi dalam ${limited.retryAfter} detik.`,
-    };
+    "Terlalu banyak percobaan.",
+  );
+  if (limited) return { error: limited };
+
+  const { name, currentPassword, newPassword } = parsed.data;
+  const current = await attempt("auth:own-password", "Gagal memverifikasi akun.", () =>
+    accounts.getPasswordHash(admin.id),
+  );
+  if (!current.ok) return { error: current.error };
+  if (!(await verifyPassword(currentPassword, current.data))) {
+    return { error: "Password saat ini salah." };
   }
 
-  const supabase = createAdminSupabase();
-  const credentials = await checkedMutation(
-    "admins.load-own-credentials",
-    "Gagal memverifikasi akun.",
-    supabase
-      .from("admins")
-      .select("password_hash")
-      .eq("id", admin.id)
-      .maybeSingle(),
-  );
-  if (!credentials.ok) return { error: credentials.error };
-  const passwordOk = await verifyPassword(
-    parsed.data.currentPassword,
-    credentials.data.password_hash,
-  );
-  if (!passwordOk) return { error: "Password saat ini salah." };
-
-  const updated = await checkedMutation(
-    "admins.update-own",
-    "Gagal menyimpan akun.",
-    supabase
-      .from("admins")
-      .update({
-        name: parsed.data.name,
-        ...(parsed.data.newPassword
-          ? { password_hash: await hashPassword(parsed.data.newPassword) }
-          : {}),
-      })
-      .eq("id", admin.id)
-      .select(ADMIN_ACCOUNT_COLUMNS)
-      .maybeSingle(),
+  const passwordHash = newPassword ? await hashPassword(newPassword) : undefined;
+  const updated = await attempt("auth:own-account", "Gagal menyimpan akun.", () =>
+    accounts.updateOwnAccount(admin.id, { name, passwordHash }),
   );
   if (!updated.ok) return { error: updated.error };
 

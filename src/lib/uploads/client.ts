@@ -2,19 +2,14 @@
 
 import type { DetailedError } from "tus-js-client";
 import { postJson } from "@/lib/api/client";
-import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/env";
+import { resumableUploadUrl } from "@/lib/storage/address.mts";
 import { delay } from "@/lib/utils/concurrency";
+import { UPLOAD_INTERRUPTED, type UploadProblem, uploadProblem } from "./answer";
 import {
   descriptorFromFile,
   PUBLIC_UPLOAD_CACHE_CONTROL,
   validateUploadDescriptor,
 } from "./policy";
-import {
-  signedResumableUploadEndpoint,
-  UPLOAD_INTERRUPTED,
-  type UploadProblem,
-  uploadProblem,
-} from "./storage";
 import type { DirectUploadKind, DirectUploadProgress, SignedUpload } from "./types";
 
 /** Supabase mewajibkan potongan TUS tepat 6 MB; berkas sampai sebesar itu dikirim sekali jalan. */
@@ -105,11 +100,7 @@ function put(file: File, url: string, onSent: ReportSent) {
           : uploadProblem(request.status, request.responseText),
       ),
     );
-    const anonKey = getSupabaseAnonKey();
     request.open("PUT", url);
-    request.setRequestHeader("apikey", anonKey);
-    request.setRequestHeader("authorization", `Bearer ${anonKey}`);
-    request.setRequestHeader("x-upsert", "false");
     request.send(body);
   });
 }
@@ -138,14 +129,13 @@ async function sendInChunks(file: File, permit: Permit, onSent: ReportSent): Pro
 
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(file, {
-      endpoint: signedResumableUploadEndpoint(getSupabaseUrl()),
+      endpoint: resumableUploadUrl(signed.signedUrl),
       uploadUrl: permit.resumeUrl,
       chunkSize: CHUNK_BYTES,
       retryDelays: RETRY_DELAYS_MS,
       uploadDataDuringCreation: true,
       storeFingerprintForResuming: false,
-      // Izin unggah ada di token `x-signature`; jalur `/sign` tidak membaca JWT.
-      headers: { apikey: getSupabaseAnonKey(), "x-signature": signed.uploadToken },
+      headers: { "x-signature": signed.uploadToken },
       metadata: {
         bucketName: signed.bucket,
         objectName: signed.path,
@@ -191,6 +181,7 @@ async function send(file: File, upload: FileUpload): Promise<SignedUpload> {
 
 /**
  * Unggah satu berkas langsung ke penyimpanan, tanpa melewati server situs.
+ * Peramban hanya memegang izin untuk satu path itu, bukan kunci.
  *
  * Panggilan berikutnya untuk berkas yang sama melanjutkan unggahan yang
  * terputus, atau ikut menunggu bila masih berjalan.

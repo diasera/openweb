@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireFeature } from "@/lib/auth";
-import { getAdminEditableMedia } from "@/lib/admin/media";
-import { getAdminAlbumOptions } from "@/lib/admin/albums";
+import { getAdminAlbumOptions, getAdminEditableMedia } from "@/lib/admin";
 import { getPinFormOptions } from "@/lib/media/pin-form-options";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { AdminPage } from "@/components/admin/admin-page";

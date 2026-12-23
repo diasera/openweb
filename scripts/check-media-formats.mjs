@@ -8,8 +8,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const registryPath = join(root, "src/lib/media-formats/registry.ts");
 const sniffPath = join(root, "src/lib/media-formats/sniff.ts");
 const binaryPath = join(root, "src/lib/media/binary.ts");
-const schemaPath = join(root, "supabase/schema.sql");
-const constantsPath = join(root, "src/lib/constants.ts");
 const nextConfigPath = join(root, "next.config.ts");
 const proxyPath = join(root, "src/proxy.ts");
 const MEGABYTE = 1024 * 1024;
@@ -55,15 +53,12 @@ async function importTypeScriptModule(path, dependencies) {
 }
 
 const binaryUrl = await typeScriptModuleUrl(binaryPath);
-const [schema, constantsSource, nextConfigSource, proxySource, registry, sniff] =
-  await Promise.all([
-    readFile(schemaPath, "utf8"),
-    readFile(constantsPath, "utf8"),
-    readFile(nextConfigPath, "utf8"),
-    readFile(proxyPath, "utf8"),
-    importTypeScriptModule(registryPath),
-    importTypeScriptModule(sniffPath, { "@/lib/media/binary": binaryUrl }),
-  ]);
+const [nextConfigSource, proxySource, registry, sniff] = await Promise.all([
+  readFile(nextConfigPath, "utf8"),
+  readFile(proxyPath, "utf8"),
+  importTypeScriptModule(registryPath),
+  importTypeScriptModule(sniffPath, { "@/lib/media/binary": binaryUrl }),
+]);
 
 const {
   AUDIO_STORAGE_MIME_TYPES,
@@ -73,54 +68,6 @@ const {
   resolveMediaFormat,
 } = registry;
 const { headerMatchesFormat, inspectMediaHeader } = sniff;
-
-function valuesFromSql(source) {
-  return [...source.matchAll(/'([^']+)'/g)].map((match) => match[1]);
-}
-
-function assertSetEqual(actualValues, expectedValues, label) {
-  const actual = [...new Set(actualValues)].sort();
-  const expected = [...new Set(expectedValues)].sort();
-  assert.deepEqual(actual, expected, `${label} tidak sinkron dengan registry.`);
-}
-
-function storageBucketsFromSql(source) {
-  const buckets = new Map();
-  const storageUpdatePattern = new RegExp(
-    String.raw`update\s+storage\.buckets\s+set[\s\S]*?` +
-      String.raw`file_size_limit\s*=\s*(\d+)[\s\S]*?` +
-      String.raw`allowed_mime_types\s*=\s*array\[([\s\S]*?)\]` +
-      String.raw`[\s\S]*?where\s+` +
-      String.raw`(id\s*=\s*'[^']+'|id\s+in\s*\([\s\S]*?\))\s*;`,
-    "gi",
-  );
-  const updates = source.matchAll(storageUpdatePattern);
-  for (const update of updates) {
-    const sizeLimit = Number(update[1]);
-    const mimes = valuesFromSql(update[2]);
-    const bucketIds = valuesFromSql(update[3]);
-    for (const bucketId of bucketIds) buckets.set(bucketId, { mimes, sizeLimit });
-  }
-  return buckets;
-}
-
-/** UPLOAD_LIMITS ditulis `<angka> * 1024 * 1024` agar terbaca tanpa transpile. */
-function uploadLimitFromConstants(source, key) {
-  const match = source.match(
-    new RegExp(String.raw`${key}:\s*(\d+)\s*\*\s*1024\s*\*\s*1024`),
-  );
-  assert(match, `UPLOAD_LIMITS.${key} harus berbentuk <angka> * 1024 * 1024.`);
-  return Number(match[1]) * MEGABYTE;
-}
-
-function uploadLimits(source) {
-  return {
-    image: uploadLimitFromConstants(source, "imageMaxBytes"),
-    video: uploadLimitFromConstants(source, "videoMaxBytes"),
-    audio: uploadLimitFromConstants(source, "audioMaxBytes"),
-    pinAudio: uploadLimitFromConstants(source, "pinAudioMaxBytes"),
-  };
-}
 
 /** Body Server Action tetap ramping (<= 2 MB) karena seluruh media & gambar pakai direct upload. */
 function validateServerActionBodyLimit(source) {
@@ -154,55 +101,6 @@ function validateProxyPassesActionBodies(proxySource, nextConfig) {
     "src/proxy.ts: kecualikan Server Action (header next-action) dari matcher, " +
       "atau set experimental.proxyClientMaxBodySize ≥ bodySizeLimit; tanpa itu " +
       "body unggahan > 10 MB terpotong.",
-  );
-}
-
-function constraintSql(source, name) {
-  const start = source.toLowerCase().indexOf(`add constraint ${name} check`);
-  assert.notEqual(start, -1, `Constraint ${name} tidak ditemukan.`);
-  const end = source.indexOf(";", start);
-  assert.notEqual(end, -1, `Constraint ${name} tidak ditutup dengan semicolon.`);
-  return source.slice(start, end);
-}
-
-function constraintMimes(source, name) {
-  return valuesFromSql(constraintSql(source, name)).filter((value) =>
-    value.includes("/"),
-  );
-}
-
-function functionSql(source, name) {
-  const start = source
-    .toLowerCase()
-    .indexOf(`create or replace function public.${name}(`);
-  assert.notEqual(start, -1, `Fungsi ${name} tidak ditemukan.`);
-  const end = source.indexOf("$$;", start);
-  assert.notEqual(end, -1, `Fungsi ${name} tidak ditutup dengan $$;.`);
-  return source.slice(start, end);
-}
-
-/** MIME media per tipe dipusatkan di satu fungsi SQL yang dipakai semua tabel media. */
-const MEDIA_MIME_FUNCTION = "media_mime_matches_type";
-const MEDIA_MIME_CONSTRAINTS = [
-  "media_mime_type_matches_type",
-  "media_slides_mime_type_matches_type",
-];
-
-function typedFunctionMimes(source, name, mediaType) {
-  const body = functionSql(source, name);
-  const typeBranch = body.match(
-    new RegExp(
-      String.raw`p_type\s*=\s*'${mediaType}'\s+and\s+p_mime\s+in\s*\(([\s\S]*?)\)`,
-      "i",
-    ),
-  );
-  assert(typeBranch, `Fungsi ${name} tidak memiliki cabang ${mediaType}.`);
-  return valuesFromSql(typeBranch[1]).filter((value) => value.includes("/"));
-}
-
-function directFormats(kind) {
-  return MEDIA_FORMATS.filter(
-    (format) => format.kind === kind && format.preparation === "direct",
   );
 }
 
@@ -286,64 +184,6 @@ function validateRegistry() {
       }
     }
   }
-}
-
-function validateSql(source, label, limits) {
-  const buckets = storageBucketsFromSql(source);
-  const mediaMimes = [...IMAGE_STORAGE_MIME_TYPES, ...VIDEO_STORAGE_MIME_TYPES];
-  const mediaLimit = Math.max(limits.image, limits.video);
-  const expectedBuckets = new Map([
-    ["music", { mimes: AUDIO_STORAGE_MIME_TYPES, sizeLimit: limits.audio }],
-    ["music-inbox", { mimes: AUDIO_STORAGE_MIME_TYPES, sizeLimit: limits.pinAudio }],
-    ["media", { mimes: mediaMimes, sizeLimit: mediaLimit }],
-    ["media-inbox", { mimes: mediaMimes, sizeLimit: mediaLimit }],
-    ["members", { mimes: IMAGE_STORAGE_MIME_TYPES, sizeLimit: limits.image }],
-    ["blog", { mimes: IMAGE_STORAGE_MIME_TYPES, sizeLimit: limits.image }],
-    ["site", { mimes: IMAGE_STORAGE_MIME_TYPES, sizeLimit: limits.image }],
-  ]);
-  for (const [bucket, expected] of expectedBuckets) {
-    assert(buckets.has(bucket), `${label}: bucket ${bucket} tidak dikonfigurasi.`);
-    const actual = buckets.get(bucket);
-    assertSetEqual(actual.mimes, expected.mimes, `${label}: bucket ${bucket}`);
-    assert.equal(
-      actual.sizeLimit,
-      expected.sizeLimit,
-      `${label}: file_size_limit bucket ${bucket} harus ${expected.sizeLimit} ` +
-        "byte sesuai UPLOAD_LIMITS di src/lib/constants.ts.",
-    );
-  }
-
-  const imageCanonicalMimes = directFormats("image").map(
-    (format) => format.canonicalMime,
-  );
-  const videoCanonicalMimes = directFormats("video").map(
-    (format) => format.canonicalMime,
-  );
-  const audioCanonicalMimes = directFormats("audio").map(
-    (format) => format.canonicalMime,
-  );
-  assertSetEqual(
-    typedFunctionMimes(source, MEDIA_MIME_FUNCTION, "photo"),
-    imageCanonicalMimes,
-    `${label}: MIME foto canonical`,
-  );
-  assertSetEqual(
-    typedFunctionMimes(source, MEDIA_MIME_FUNCTION, "video"),
-    videoCanonicalMimes,
-    `${label}: MIME video canonical`,
-  );
-  for (const name of MEDIA_MIME_CONSTRAINTS) {
-    assert.match(
-      constraintSql(source, name),
-      new RegExp(String.raw`public\.${MEDIA_MIME_FUNCTION}\(\s*type\s*,\s*mime_type\s*\)`),
-      `${label}: constraint ${name} harus memakai fungsi ${MEDIA_MIME_FUNCTION}.`,
-    );
-  }
-  assertSetEqual(
-    constraintMimes(source, "music_tracks_mime_type_check"),
-    audioCanonicalMimes,
-    `${label}: constraint musik canonical`,
-  );
 }
 
 function expectResolution(name, type, kinds, expectedId) {
@@ -484,10 +324,7 @@ function validateHeaderFixtures() {
   assert(headerMatchesFormat(formatById("3gp-video"), threeGp));
 }
 
-const limits = uploadLimits(constantsSource);
-
 validateRegistry();
-validateSql(schema, "supabase/schema.sql", limits);
 validateServerActionBodyLimit(nextConfigSource);
 validateProxyPassesActionBodies(proxySource, nextConfigSource);
 validateResolutionFixtures();
@@ -500,6 +337,6 @@ console.log(
       VIDEO_STORAGE_MIME_TYPES.length +
       AUDIO_STORAGE_MIME_TYPES.length
     } MIME storage, ` +
-    "batas ukuran bucket + Server Action + proxy sinkron, " +
+    "batas Server Action + proxy sinkron, " +
     "13 resolusi dan 13 fixture signature diperiksa.",
 );

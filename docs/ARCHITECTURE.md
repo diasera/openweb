@@ -3,7 +3,8 @@
 Dokumen ini menjelaskan arsitektur **Pola Sarang Laba-Laba** yang menjadi fondasi
 **Ruang Bersama**, pemetaan setiap folder di `src/`, alur media, lapisan keamanan,
 dan keputusan teknis utama. Untuk panduan instalasi dan mulai cepat, lihat
-[`README.md`](../README.md).
+[`README.md`](../README.md). Semua pengaturan dijelaskan di
+[`CONFIGURATION.md`](./CONFIGURATION.md).
 
 ---
 
@@ -16,7 +17,7 @@ dan keputusan teknis utama. Untuk panduan instalasi dan mulai cepat, lihat
 - [5. Alur media, format, dan batas ukuran](#5-alur-media-format-dan-batas-ukuran)
 - [6. Keamanan berlapis](#6-keamanan-berlapis)
 - [7. SEO, Feed, dan Open Graph](#7-seo-feed-dan-open-graph)
-- [8. Database & migrasi idempoten](#8-database--migrasi-idempoten)
+- [8. Database](#8-database)
 - [9. Catatan versi dependensi](#9-catatan-versi-dependensi)
 
 ---
@@ -33,12 +34,14 @@ graph TD
   SC --> ADM["Panel Admin (src/app/profil/(admin)/*)"]
   SC --> OG["Kartu OG & Feed (/api/og, /feed.*)"]
 
-  MF["media-formats + uploads + supabase/storage"] --> PIN["Buat & Edit Pin"]
+  MF["media-formats + uploads + storage"] --> PIN["Buat & Edit Pin"]
   MF --> MOD["Moderasi Admin"]
   MF --> MUS["Musik Latar"]
 
-  SEC["security (moderation + rate-limit + maintenance)"] --> API["Route Handlers (src/app/api/*)"]
+  SEC["security (rate-limit + maintenance)"] --> API["Route Handlers (src/app/api/*)"]
   SEC --> ACT["Server Actions"]
+  STORE["store (semua perubahan data)"] --> API
+  STORE --> ACT
 
   MOT["motion + ui primitives + skeleton"] --> PUB
   MOT --> ADM
@@ -48,7 +51,7 @@ Aturan praktis saat menambah atau mengubah fitur:
 
 1. **Cari sebelum membuat** — perluas modul pusat yang sudah ada alih-alih menyalin logika ke komponen baru.
 2. **Satu kontrak validasi** — batas karakter, MIME, dan skema dipakai bersama oleh klien, API/Server Action, dan SQL.
-3. **Folder sesuai kategori** — file di root `src/lib/` hanya untuk primitif lintas-domain murni (`action-result.ts`, `categories.ts`, `constants.ts`, `env.ts`); selebihnya wajib berada di folder kategorinya (`theme/`, `data/`, `uploads/`, dst.).
+3. **Folder sesuai kategori** — file di root `src/lib/` hanya untuk primitif lintas-domain murni (`action-result.ts`, `categories.ts`, `constants.ts`, `env.mts`, `setup.mts`); selebihnya wajib berada di folder kategorinya (`theme/`, `data/`, `uploads/`, dst.).
 
 ---
 
@@ -63,7 +66,7 @@ src/
 │  │  ├─ [slug]/                 # profil publik anggota (kanonis via redirect permanen dari UUID)
 │  │  ├─ (auth)/                 # login & setup owner pertama
 │  │  └─ (admin)/                # dashboard, settings, media, albums, blog, agenda, members, messages, comments, music, visitors, accounts
-│  └─ api/                       # agenda, bell, blog-image, comments, media, og, pesan, push, pwa, reactions, search, track, uploads
+│  └─ api/                       # agenda, bell, blog-image, comments, media, music, og, pesan, push, pwa, reactions, search, track, uploads
 ├─ components/
 │  ├─ ui/                        # primitif desain (Button, Card, Chip, Avatar, HorizontalRail, MediaCarousel, LazyMediaLightbox, Modal <dialog>, LiquidGlassDefs, LiquidGlassSurface, LiquidGlassLens, PrismaticDisplay, PhonePreviewFrame, CountUp, ...)
 │  ├─ motion/                    # motion.css, MotionProvider (LazyMotion/domMax), springs.ts, useLiquidScrub, useLiquidJelly, LayoutPill, SharedMorph (<ViewTransition>), KineticWords, depth pointer, dan RouteSkeleton
@@ -74,44 +77,48 @@ src/
 │  ├─ auth/                      # formulir autentikasi & setup owner
 │  └─ seo/                       # injeksi JSON-LD terstruktur
 ├─ lib/
-│  ├─ action-result.ts           # kontrak hasil Server Action (ok / fail)
+│  ├─ action-result.ts           # kontrak hasil Server Action: pesan gagal, atau segarkan halaman yang berubah
 │  ├─ categories.ts              # daftar kategori & warna kategori terpusat
 │  ├─ constants.ts               # konstanta global (batas unggah, bucket, rute editor, retensi data)
-│  ├─ env.ts                     # pembacaan environment variables aman
+│  ├─ env.mts                    # pembacaan environment variables aman (juga dipakai skrip Node)
+│  ├─ setup.mts                  # memeriksa pengaturan: situs dengan database, mode demo, atau ditolak
 │  ├─ theme/                     # presets.ts (5 preset atmosfer), engine.ts (OKLCH + kontras ganda WCAG/APCA), index.ts
-│  ├─ admin/                     # query berhalaman, guard validasi action, audit/IP ban
+│  ├─ admin/                     # bacaan panel kelola dan sesi admin (satu pintu index.ts, kueri di sql/), daftar berhalaman, guard validasi action
 │  ├─ agenda/                    # kalkulasi fase acara, file .ics, tautan Google/Outlook Calendar & Peta
-│  ├─ api/                       # helper request, origin check, rate-limited public mutation
+│  ├─ api/                       # satu pintu aksi publik (asal, kuota, blokir IP, isi), pembaca body, dan bentuk respons
 │  ├─ assets/                    # spesifikasi & pengelolaan 7 jenis gambar terkelola (logo, favicon, hero, avatar, cover)
 │  ├─ auth/                      # sesi cookie HMAC, scrypt OWASP (N=32768), matriks izin fitur per akun
 │  ├─ blog/                      # sanitasi HTML, ekstensi Callout TipTap, ekstraktor Daftar Isi (TOC) & validator dokumen
-│  ├─ data/                      # modul pembacaan data publik ber-cache per domain (settings, members, media, pins, blog, messages, notifications, search, reactions, albums, events, music) + demo fallback
-│  ├─ database/                  # pembungkus mutasi DB, unique-slug satu-query & pemetaan pesan error ramah pengguna
+│  ├─ data/                      # bacaan publik: index.ts (satu pintu + aturan cache), shapes.ts (kolom yang boleh sampai ke pengunjung), sql/ (kueri), demo/ (isi contoh)
+│  ├─ db/                        # koneksi PostgreSQL, dua akun terbatas, dan tipe hasil migrasi (lihat bagian 8)
 │  ├─ feedback/                  # antrean toast & umpan balik antarmuka
 │  ├─ hooks/                     # React hooks bersama (useDialogFocusTrap, useDraftUploads, useFormDirty, useMediaDrafts, useNow, ...)
-│  ├─ media/                     # kontrak slide carousel, metadata & urutan geser pin, cahaya foto, upload/moderasi, finalisasi terpadu, revalidasi ISR
+│  ├─ media/                     # alur hidup Pin (pins.ts), letak berkasnya (files.ts), finalisasi unggahan, kontrak slide, metadata & urutan geser pin, cahaya foto, revalidasi ISR
 │  ├─ media-editor/              # geometri crop, filter warna, pipeline render ekspor
 │  ├─ media-formats/             # registry tunggal MIME/ekstensi/magic-bytes foto, video, dan audio
 │  ├─ members/                   # pembuatan slug unik anggota & agregasi aktivitas/mention dua arah
 │  ├─ messages/                  # encoder & parser Songfess untuk pesan anonim
-│  ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession, kueri playlist vs pustaka, aturan musik Pin (titik mulai) dan soundtrack konten (putar otomatis, lanjut playlist)
+│  ├─ music/                     # state pemutar musik latar (context waktu terpisah untuk mencegah re-render), antrean Shuffle/Repeat/Mute & MediaSession, aturan musik Pin (titik mulai) dan soundtrack konten (putar otomatis, lanjut playlist)
 │  ├─ navigation/                # registry rute aplikasi & pemetaan layout skeleton
 │  ├─ og/                        # komponen kartu Open Graph 1200×630 (Satori/ImageResponse) + logo situs
-│  ├─ push/                      # langganan (anti-SSRF) & pengiriman Web Push (VAPID)
+│  ├─ push/                      # pemeriksaan langganan (anti-SSRF) & pengiriman Web Push (VAPID)
 │  ├─ pwa/                       # registrasi Service Worker & protokol Web Share Target (file + title/text)
 │  ├─ qr/                        # encoder QR Code Byte-mode offline murni TypeScript (SVG & Canvas, quiet zone 4 modul)
 │  ├─ reactions/                 # definisi kunci reaksi emoji cepat & skema validasi Zod
-│  ├─ security/                  # moderasi IP, rate-limit Postgres atomik, jadwal pembersihan retensi data
+│  ├─ secrets/                   # rahasia situs: dari environment, atau yang dibuat dan disimpan di database
+│  ├─ security/                  # kuota atomik di Postgres & jadwal pembersihan retensi data
 │  ├─ seo/                       # metadata halaman, judul Pin, JSON-LD, feed RSS/JSON (author + cover), escape XML, dan revalidasi sitemap
 │  ├─ site-config/               # skema, normalisasi, defaults, dan resolver hero konfigurasi situs
 │  ├─ story-card/                # generator kanvas Kartu Story 9:16 (PNG untuk pesan, anggota, pin, acara, artikel & kilas balik) + ekspor Video Recap 9:16 MIT (Canvas 2D + MediaRecorder)
-│  ├─ supabase/                  # client publik (RLS), browser, service-role admin, dan operasi Storage
-│  ├─ types/                     # definisi tipe TypeScript selaras supabase/schema.sql
+│  ├─ store/                     # semua perubahan data: satu pekerjaan, satu transaksi (lihat bagian 8)
+│  ├─ storage/                   # satu-satunya pintu ke Supabase Storage: alamat berkas, kunci server, dan operasinya
 │  ├─ uploads/                   # kebijakan ukuran/tipe, tiket tanda tangan unggah, form-images terpadu, finalisasi & penyapuan yatim
 │  ├─ utils/                     # cn (tailwind-merge), warna OKLCH/WCAG/APCA, parser perangkat MIT, format waktu, localStorage aman
+│  ├─ visitors/                  # identitas pengunjung bertanda tangan, pencatatan kunjungan, dan status lonceng
 │  └─ wrapped/                   # agregator data Kilas Balik komunitas ber-cache (tag "wrapped")
 └─ tests/
-   ├─ unit/                      # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug, navigasi tab, cache pengaturan
+   ├─ unit/                      # Vitest: sanitasi XSS/URL, anti-SSRF push, IP proxy, scrypt/JWT, OKLCH contrast, QR, Songfess, slug, navigasi tab, sumber data, kelengkapan pengaturan
+   ├─ database/                  # Vitest di PostgreSQL 17 dan 19: migrasi, hak akses, aturan, cadangan, koneksi, semua bacaan, semua perubahan data, dan endpoint
    └─ e2e/                       # Playwright + @axe-core/playwright: smoke demo-mode, dialog keyboard, audit WCAG 2.2 AA Light/Dark
 ```
 
@@ -122,7 +129,15 @@ src/
 - **Konfigurasi situs (`src/lib/site-config/`)** — Satu sumber kebenaran untuk identitas situs, label istilah anggota, hero beranda (`resolveHeroContent` di `hero.ts`), kontak, dan SEO. Sub-entry `client.ts` mengekspor opsi & batas yang aman dipakai komponen klien tanpa menarik kode khusus server.
 - **Tema & kontras warna (`src/lib/theme/` + `src/lib/utils/color.ts`)** — Konversi perseptual **OKLCH**, token wide-gamut Display P3, serta perhitungan kontras ganda **WCAG 2.2 AA & APCA (`Lc`)** dipusatkan di `utils/color.ts` dan dipakai bersama oleh 5 preset atmosfer tema (`theme/presets.ts` & `theme/engine.ts`), sehingga setiap warna merek yang dipilih admin otomatis menurunkan `--primary-readable` yang nyaman dibaca di mode terang maupun gelap, serta `--primary-on-photo` untuk panel yang latarnya ikut warna foto (`PHOTO_PANEL`).
 - **Registri navigasi (`src/lib/navigation/app-routes.ts`)** — Satu daftar rute memasok bilah bawah ponsel, rel desktop di Kapsul Atas, panel cepat, arah gerak antarhalaman, dan skeleton. Bilah berisi Beranda, Galeri, satu tab pilihan admin (`site_settings.nav_tab`: Blog, Agenda, Album, atau Anggota; bawaan Blog), dan Profil, dengan tombol Buat di tengah. `getAppQuickLinks` menurunkan ubin panel cepat dari sisa rute, jadi tidak ada tujuan yang muncul dua kali.
-- **Pembacaan data & mode demo (`src/lib/data/`)** — Bila variabel Supabase kosong, seluruh fungsi pembacaan otomatis mengembalikan data demo generik sehingga repository dapat langsung dicoba setelah `git clone` tanpa setup eksternal. Pengaturan situs dinormalkan *setelah* dibaca dari cache, karena Data Cache bertahan lintas deploy: entri dari versi sebelumnya tetap mendapat nilai bawaan untuk kolom baru.
+- **Pembacaan data & mode demo (`src/lib/data/`, `src/lib/admin/`)** — Halaman publik membaca lewat `@/lib/data`, panel kelola lewat `@/lib/admin`; tidak ada halaman yang menulis kueri sendiri.
+  - *Kolom.* Daftar kolom di `shapes.ts` dipakai kuerinya sekaligus menjadi tipenya, jadi kolom pribadi tidak bisa ikut terkirim tanpa sengaja.
+  - *Sumber.* Hanya `source.ts` yang menentukan dari mana data publik dibaca. Tanpa database, isinya data demo generik, sehingga repository dapat langsung dicoba setelah `git clone`.
+  - *Kegagalan.* Bacaan yang gagal melempar galat, bukan mengembalikan daftar kosong: halaman yang tersimpan tetap menyajikan versi terakhirnya, dan `error.tsx` menawarkan coba lagi. Hanya bagian opsional (`optionalRead`) yang boleh kosong, dan kegagalannya tidak ikut tersimpan di cache.
+  - *Pengaturan situs* dinormalkan *setelah* dibaca dari cache, karena Data Cache bertahan lintas deploy: entri dari versi sebelumnya tetap mendapat nilai bawaan untuk kolom baru.
+- **Perubahan data (`src/lib/store/`)** — Route Handler dan Server Action memeriksa izin dan isian, lalu memanggil satu fungsi di sini. Tidak ada kueri perubahan di tempat lain; ESLint menolak `writeDb()` di luar lapisan data.
+  - *Satu transaksi.* Satu pekerjaan tersimpan utuh atau tidak sama sekali: Pin bersama slide, tag, dan lagunya; blokir IP bersama penghapusan komentarnya.
+  - *Penolakan dan gangguan dibedakan.* `Rejected` membawa pesan untuk pengguna (data sudah dihapus, berubah di sesi lain, tiket sudah dipakai). Galat lain dicatat di server, dan pengguna mendapat pesan umum. `attempt` mengubah keduanya menjadi hasil yang sama bentuknya.
+  - *Bersamaan.* Baris dikunci dari induk ke isinya dengan urutan yang sama di semua pekerjaan. Slug dan urutan pustaka lagu diberikan bergantian, jadi dua penyimpanan bersamaan tidak berebut alamat atau nomor.
 - **Tag & sebutan anggota dua arah (`src/lib/members/activity.ts`, `tags.ts`)** — Profil anggota menampilkan pin yang menandai mereka dan artikel yang menyebut mereka, sementara halaman pin dan artikel menampilkan chip anggota terkait. Tag pin dipilih langsung di Buat Pin / Edit postingan (`MemberTagPicker`); nama yang disebut di judul/caption hanya muncul sebagai saran sekali ketuk. Tag kiriman pengunjung baru terbaca publik setelah pin disetujui. Halaman pin merangkumnya menjadi satu baris (`MentionedMembers compact`, `summarizeNames`). Artikel tetap dicocokkan otomatis terhadap nama lengkap maupun token nama panggilan ≥ 3 karakter.
 - **Penyimpanan lokal aman (`src/lib/utils/storage.ts`)** — Seluruh kunci `localStorage` didaftarkan di satu tempat dengan penanganan mode privat browser, kuota penuh, dan JSON rusak.
 - **Waktu bebas hydration mismatch (`src/lib/utils/time.ts` + `src/components/ui/relative-time.tsx`)** — Format tanggal, jadwal, ubin agenda, dan singkatan zona waktu Indonesia (`WIB`/`WITA`/`WIT`) dibangun deterministik dari `zonedParts()` tanpa ketergantungan tabel ICU yang berbeda antara Node.js server dan browser klien; `<RelativeTime>` beralih ke waktu relatif (*"5 menit lalu"*) pasca-hidrasi lewat detak bersama `useNow`.
@@ -165,13 +180,23 @@ Setelah mengubah padding `pageMainClass`, celah atau jumlah kolom, periksa `curr
 
 Halaman `/galeri` menyimpan pencarian, jenis, kategori, bentuk, dan tampilan di URL. Kontrol dan tautan halaman memakai `galleryQuery` di `src/lib/media/filter.ts`. Perubahan filter kembali ke halaman pertama. Saat pengguna mengetuk filter sambil mengetik, `GaleriBrowser` mengirim kata kunci terbaru bersama pilihan itu dan membatalkan pencarian yang tertunda.
 
-`getApprovedMediaPage` di `src/lib/data/media.ts` memanggil `public.gallery_media_page`. Fungsi ini membaca media yang disetujui dengan hak pemanggil, menyaring sebelum paginasi, lalu mengurutkan berdasarkan sematan, waktu pembuatan, dan ID secara menurun. Hasil mencakup 24 kartu per halaman secara default, jumlah kecocokan per jenis, dan ketersediaan video di seluruh koleksi. Jumlah slide mencakup sampul. Filter potret dan lanskap mensyaratkan selisih lebih dari 6% terhadap sisi pendek.
+`getApprovedMediaPage` di `src/lib/data/sql/media.ts` menyaring seluruh koleksi sebelum paginasi, lalu mengurutkan berdasarkan sematan, waktu pembuatan, dan ID secara menurun. Kartu dan semua hitungannya diambil dalam satu kueri, jadi angkanya selalu cocok dengan daftarnya. Hasil mencakup 24 kartu per halaman secara default, jumlah kecocokan per jenis, dan ketersediaan video di seluruh koleksi. Jumlah slide mencakup sampul. Filter potret dan lanskap mensyaratkan selisih lebih dari 6% terhadap sisi pendek.
 
-Untuk mengaktifkan fungsi ini pada instalasi lama, terapkan pembaruan [skema](../supabase/schema.sql) sesuai prosedur migrasi. Jika fungsi belum tersedia, server membaca kandidat per kelompok untuk pencarian dan filter bentuk. Jalur ini dapat memerlukan lebih banyak permintaan pada koleksi besar. Mode demo menggunakan aturan yang sama di memori. `npm run check:schema` memeriksa hasil, paginasi, dan kolom publik dengan lebih dari 600 sampul dan 2.000 slide tambahan dalam database sementara.
+Mode demo menggunakan aturan yang sama di memori (`filterMediaCollection` di `src/lib/data/demo/`). Keduanya punya tesnya sendiri: `tests/database/public-reads.suite.ts` dan `tests/unit/media-filter.test.ts`.
 
 ### Satu komposer untuk Buat & Edit
 
-Pembuatan pin publik (`/buat`) dan pengeditan postingan admin memakai komposer carousel yang sama (`src/components/public/media-composer.tsx`), state draf yang sama (`useMediaDrafts`), editor foto non-destruktif yang sama (`DraftPhotoEditor`), serta pipeline unggah yang sama (`useDraftUploads`). Penyimpanan edit menulis susunan slide + metadata secara atomik melalui RPC Postgres `update_media_post` dengan pemeriksaan konkurensi optimis.
+Pembuatan pin publik (`/buat`) dan pengeditan postingan admin memakai komposer carousel yang sama (`src/components/public/media-composer.tsx`), state draf yang sama (`useMediaDrafts`), editor foto non-destruktif yang sama (`DraftPhotoEditor`), serta pipeline unggah yang sama (`useDraftUploads`). Penyimpanan edit menulis susunan slide, detail, tag, dan musiknya dalam satu transaksi (`editPin` di `src/lib/store/pins.ts`), dan ditolak bila postingannya sudah berubah sejak editor dibuka.
+
+### Alur hidup sebuah Pin
+
+`src/lib/media/pins.ts` mengubah baris dan berkas sebuah Pin bersama-sama, dengan satu aturan: berkas hanya berada di bucket publik selama Pin-nya disetujui.
+
+- **Baru.** Setiap Pin mulai sebagai kiriman yang menunggu. Kiriman admin langsung disetujui lewat jalur yang sama dengan tombol Setujui; bila itu gagal, Pin-nya tetap aman di antrean.
+- **Disetujui.** Berkas dibuka lebih dulu, baru barisnya tayang. Lagu kirimannya masuk pustaka, atau diganti lagu pustaka yang berkasnya sama persis.
+- **Ditolak.** Barisnya disembunyikan lebih dulu, baru berkasnya ditarik.
+- **Dikirim ulang.** Bila jawabannya hilang di jalan, formulir mengirim tiket yang sama lagi. Server mengenali Pin yang berkasnya sama persis dan menjawab dengan statusnya, tanpa membuat Pin kedua.
+- **Gagal atau bertabrakan.** Gangguan sesaat di penyimpanan dicoba lagi, dan setiap pemindahan yang dijawab galat dilihat dulu hasilnya di tujuan. Berkas selalu ditaruh ulang menurut status terakhir di database. Penolakan menghapus unggahannya (4xx), sedangkan gangguan sesaat menyimpannya (5xx) supaya kiriman bisa diulang tanpa mengunggah lagi.
 
 ### Format yang didukung (`src/lib/media-formats/`)
 
@@ -181,27 +206,28 @@ Pembuatan pin publik (`/buat`) dan pengeditan postingan admin memakai komposer c
 
 ### Sinkronisasi batas ukuran & direct signed upload
 
-Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gambar terkelola** (logo, favicon, hero, avatar anggota, cover artikel, cover album, dan gambar isi blog) — menggunakan **direct signed upload** langsung dari browser ke Supabase Storage dengan tiket terverifikasi (`src/lib/assets/managed-image-specs.ts`, `src/lib/uploads/form-images.ts`, `/api/uploads/sign`, `/api/blog-image`). Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`: **50 MB** untuk foto, video, dan audio, sama dengan batas paket Supabase Free, serta **10 MB** untuk lagu yang diunggah saat membuat Pin):
+Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gambar terkelola** (logo, favicon, hero, avatar anggota, cover artikel, cover album, dan gambar isi blog) — menggunakan **direct signed upload** langsung dari browser ke Supabase Storage dengan tiket terverifikasi (`src/lib/assets/managed-image-specs.ts`, `src/lib/uploads/form-images.ts`, `/api/uploads/sign`, `/api/blog-image`). Browser hanya memegang izin untuk satu path baru yang berlaku dua jam, bukan kunci. Batas ukuran didefinisikan satu kali di `UPLOAD_LIMITS` (`src/lib/constants.ts`: **50 MB** untuk foto, video, dan audio, sama dengan batas paket Supabase Free, serta **10 MB** untuk lagu yang diunggah saat membuat Pin):
 
-- `file_size_limit` bucket di `supabase/schema.sql` dan batas Web Share Target di `public/sw.js` mengikuti angka yang sama (dicek `npm run check:share-target`).
+- `file_size_limit` bucket di `database/definitions/30_storage.sql` (dicek `npm run test:unit`) dan batas Web Share Target di `public/sw.js` (dicek `npm run check:share-target`) mengikuti angka yang sama.
 - Satu fungsi, `uploadFile` di `src/lib/uploads/client.ts`, mengirim semua berkas. File sampai 6 MB dikirim sekali jalan; yang lebih besar per potongan 6 MB lewat TUS ke endpoint bertanda tangan `/storage/v1/upload/resumable/sign` (header `x-signature`). Keduanya mencoba lagi selama hampir 40 detik, juga saat perangkat sempat offline; sambungan yang diam selama satu menit dianggap putus. Bila tetap putus, percobaan berikutnya memakai izin yang sama dan melanjutkan dari potongan terakhir.
-- Hampir semua penolakan Storage berstatus 400 dengan status aslinya di dalam isi. `uploadProblem` (`src/lib/uploads/storage.ts`) membacanya, sehingga layanan yang sedang sibuk tidak disangka berkas yang salah.
-- Bila jawaban penyimpanan Pin hilang di jalan, formulir mengirim tiket yang sama lagi. Server mengenali Pin yang berkasnya sama persis (`sentMediaStatus`) dan menjawab dengan statusnya, tanpa membuat Pin kedua.
+- Hampir semua penolakan Storage berstatus 400 dengan status aslinya di dalam isi. `src/lib/storage/status.mts` membacanya untuk server, browser, dan skrip cadangan, sehingga layanan yang sedang sibuk tidak disangka berkas yang salah atau hilang.
 - `serverActions.bodySizeLimit` di `next.config.ts` diperketat menjadi **`2mb`** karena Server Actions hanya menerima metadata dan tiket unggah (bukan payload biner besar), sehingga aman dari penyalahgunaan memori dan sepenuhnya kompatibel dengan batas 4,5 MB Vercel Functions.
-- Skrip `npm run check:media-formats` memverifikasi bahwa kode TypeScript, `next.config.ts`, `src/proxy.ts`, dan `supabase/schema.sql` tidak pernah drift.
+- Skrip `npm run check:media-formats` memverifikasi daftar format, `next.config.ts`, dan `src/proxy.ts`. Jenis berkas yang diterima bucket dan tabel dicocokkan dengan daftar yang sama oleh `tests/database/rules.suite.ts`.
 
-> **Catatan batas platform:** Paket Supabase Free membatasi ukuran global 50 MB per file. Di paket Pro, naikkan *Global file size limit* di dasbor Supabase, `UPLOAD_LIMITS`, `file_size_limit` di `schema.sql`, dan `SHARE_MAX_FILE_BYTES` di `public/sw.js` bersama-sama. Karena file biner diunggah langsung ke Storage, batas 4,5 MB Vercel Functions tidak menghalangi foto resolusi tinggi maupun GIF animasi besar.
+> **Catatan batas platform:** Paket Supabase Free membatasi ukuran global 50 MB per file. Di paket Pro, naikkan *Global file size limit* di dasbor Supabase, `UPLOAD_LIMITS`, `file_size_limit` di `database/definitions/30_storage.sql`, dan `SHARE_MAX_FILE_BYTES` di `public/sw.js` bersama-sama. Karena file biner diunggah langsung ke Storage, batas 4,5 MB Vercel Functions tidak menghalangi foto resolusi tinggi maupun GIF animasi besar.
 
 ---
 
 ## 6. Keamanan berlapis
 
-- **Row Level Security (RLS) ketat** — Anon key hanya dapat membaca baris publik yang telah disetujui/terbit. Tabel akun admin, pengunjung, pesan privat, log rate-limit, dan daftar blokir IP tidak memiliki policy tulis dari browser.
-- **Karantina media publik** — Kiriman publik masuk lebih dulu ke bucket privat `media-inbox` dan baru dipindahkan ke bucket publik `media` ketika disetujui moderator (`src/lib/media/upload.ts`). Lagu yang diunggah saat membuat Pin mengikuti pola yang sama: bucket privat `music-inbox` dan `music_tracks.pending_media_id`, lalu pindah ke `music` saat Pin-nya disetujui (`src/lib/media/music.ts`).
-- **Verifikasi magic-bytes** — Signature biner awal setiap objek diverifikasi ulang langsung dari byte di Storage saat finalisasi (`src/lib/uploads/finalize.ts`), tidak mempercayai klaim MIME atau ekstensi dari klien.
-- **Rate-limit atomik di Postgres** — Pembatasan laju permintaan (`src/lib/security/rate-limit.ts`) dijalankan secara atomik di database sehingga konsisten di lingkungan serverless multi-instance, dengan perilaku *fail-closed* bila skema keamanan belum terpasang.
+- **Row Level Security (RLS) ketat** — Peramban tidak pernah membuka database dan tidak memegang kunci apa pun; semua bacaan dan penulisan lewat server. Halaman publik memakai akun `web_reader`, yang hanya dapat membaca kolom publik dari baris yang telah disetujui/terbit. Akun admin, pengunjung, kuota, dan daftar blokir IP tertutup baginya. Peran Data API bawaan Supabase tidak diberi hak di database baru; di database yang diadopsi, haknya dibiarkan seperti semula supaya situs versi lama tetap berjalan selama pembaruan.
+- **Karantina media publik** — Kiriman publik masuk lebih dulu ke bucket privat `media-inbox` dan baru dipindahkan ke bucket publik `media` ketika disetujui moderator. Lagu yang diunggah saat membuat Pin mengikuti pola yang sama: bucket privat `music-inbox` dan `music_tracks.pending_media_id`, lalu pindah ke `music` saat Pin-nya disetujui. Lihat [alur hidup sebuah Pin](#alur-hidup-sebuah-pin).
+- **Verifikasi magic-bytes** — Signature biner awal setiap objek diverifikasi ulang langsung dari byte di Storage saat finalisasi (`src/lib/uploads/verify.ts`), tidak mempercayai klaim MIME atau ekstensi dari klien.
+- **Rate-limit atomik di Postgres** — Pembatasan laju permintaan (`src/lib/security/rate-limit.ts`) dijalankan secara atomik di database sehingga konsisten di lingkungan serverless multi-instance. Aksi publik memeriksa kuota dan blokir IP dalam satu kueri, dan ditolak bila keduanya tidak bisa dipastikan (*fail-closed*).
 - **Content-Security-Policy (CSP) & header keamanan** — `next.config.ts` menetapkan header keamanan ketat termasuk `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, dan `Permissions-Policy`.
-- **Autentikasi & sesi admin** — Password di-hash menggunakan `scrypt` berparameter OWASP (`N=32768, r=8, p=1`) dengan dukungan verifikasi mundur untuk hash lama; `getCurrentAdmin()` di-deduplikasi per request lewat `React.cache()`; sesi disimpan di cookie `HttpOnly`, `Secure`, `SameSite=Lax` bertanda tangan HMAC (`AUTH_SECRET`), sementara `DEVICE_COOKIE` dipertahankan saat logout agar perangkat pemilik tetap terlindungi dari lockout brute-force. Mengganti password atau menonaktifkan akun langsung mencabut sesi aktif di semua perangkat via `session_version`.
+- **Autentikasi & sesi admin** — Password di-hash menggunakan `scrypt` berparameter OWASP (`N=32768, r=8, p=1`) dengan dukungan verifikasi mundur untuk hash lama; `getCurrentAdmin()` di-deduplikasi per request lewat `React.cache()`; sesi disimpan di cookie `HttpOnly`, `Secure`, `SameSite=Lax` bertanda tangan HMAC dengan rahasia sesi, sementara `DEVICE_COOKIE` dipertahankan saat logout agar perangkat pemilik tetap terlindungi dari lockout brute-force. Mengganti password atau menonaktifkan akun langsung mencabut sesi aktif di semua perangkat via `session_version`.
+- **Rahasia situs (`src/lib/secrets/`)**: rahasia sesi dan kunci notifikasi perangkat dibuat acak saat database disiapkan, lalu disimpan di tabel `openweb.secrets`. Pemilik situs tidak perlu membuatnya, dan nilai di environment tetap didahulukan. Hanya akun `web_writer` yang bisa membaca tabel itu.
+- **Kunci unggahan (`src/lib/storage/`)**: dipasang Owner di **Pengaturan → Unggahan**, dan dicoba ke Supabase sebelum disimpan. Panel tidak pernah menampilkannya lagi. Hanya folder ini yang memakainya, dan lint menolak pemakaiannya di tempat lain. Alamat berkas dipisah di `address.mts` tanpa kunci, karena dipakai juga oleh browser dan `next.config.ts`.
 - **Header IP tepercaya (`TRUSTED_PROXY`)** — Pembacaan header proxy pada deployment mandiri hanya aktif bila `TRUSTED_PROXY` dikonfigurasi eksplisit (`cloudflare`, `x-real-ip`, atau `x-forwarded-for`), mencegah pemalsuan IP.
 - **Minimisasi & retensi data (`src/lib/security/maintenance.ts`)** — Alamat IP dan metadata perangkat pada log pengunjung, komentar, pesan, dan media dibersihkan/dianonimkan otomatis setelah **180 hari** (`DATA_RETENTION_DAYS`), serta tiket unggah yatim disapu berkala.
 
@@ -211,27 +237,58 @@ Seluruh unggahan biner — baik media galeri, audio musik, maupun **7 jenis gamb
 
 - **Pusat metadata (`src/lib/seo/index.ts`)** — `buildPageMetadata` menyusun judul, deskripsi, canonical URL, robots, Open Graph, dan Twitter Card secara seragam untuk seluruh halaman.
 - **Kartu sosial otomatis (`src/lib/og/card.tsx` + `/api/og/*`)** — Beranda (`/api/og`), artikel (`/api/og/blog/[slug]`), profil anggota (`/api/og/anggota/[slug]`), album (`/api/og/album/[slug]`), Pin (`/api/og/pin/[id]`, sekaligus thumbnail video), dan Kilas Balik (`/api/og/kilas-balik`) dirender otomatis berukuran `1200×630` menggunakan warna tema serta logo situs. `robots.txt` mengizinkan `/api/og` walau `/api/` diblokir, agar crawler dan pratinjau tautan bisa mengambil kartu ini.
-- **Judul & deskripsi Pin (`src/lib/seo/media.ts`)** — Pin tanpa judul/caption mendapat judul unik: urutan stabil di album (`Foto ke-3 · Nama Album`, dihitung dari yang paling awal diunggah), atau jenis, kategori, pengunggah, tanggal, dan jam. Halaman, metadata, kartu sosial, dan sitemap memakai fungsi yang sama lewat `getPinAlbum` (`src/lib/data/albums.ts`).
+- **Judul & deskripsi Pin (`src/lib/seo/media.ts`)** — Pin tanpa judul/caption mendapat judul unik: urutan stabil di album (`Foto ke-3 · Nama Album`, dihitung dari yang paling awal diunggah), atau jenis, kategori, pengunggah, tanggal, dan jam. Halaman, metadata, kartu sosial, dan sitemap memakai fungsi yang sama lewat `getPinAlbum` (`src/lib/data/sql/albums.ts`).
 - **Structured data (`src/lib/seo/structured-data.ts`)** — Menghasilkan JSON-LD `WebSite`, `Organization`, `Article`, `ProfilePage`, `Event`, `ImageObject`/`VideoObject` (Pin), dan `BreadcrumbList`.
 - **Sitemap Pin** — Pin video punya entri `<video:video>`; `<lastmod>` memakai kolom `media.updated_at` (hanya berubah saat isi pin berubah, bukan saat disematkan). Generator sitemap Next tidak meng-escape nilai, jadi URL dan teks di-escape lewat `src/lib/seo/xml.ts` (dipakai juga oleh `/feed.xml`).
 - **Endpoint otomatis, PWA, & revalidasi** — `/sitemap.xml`, `/robots.txt`, `/feed.xml` (RSS 2.0 lengkap dengan author & cover enclosure), `/feed.json` (JSON Feed 1.1), `/manifest.webmanifest`, dan `/ads.txt` dibuat dinamis dari konfigurasi situs, lalu disegarkan lewat `src/lib/seo/revalidate.ts` setiap konten publik berubah. Service Worker tunggal (`public/sw.js`) melakukan precache `/offline` dan menangani Web Share Target lengkap (`files`, `title`, `text`) langsung ke `/buat`.
 
 ---
 
-## 8. Database & migrasi idempoten
+## 8. Database
 
-Seluruh definisi tabel, indeks pencarian full-text, bucket Storage, fungsi RPC, trigger, dan kebijakan RLS berada di satu file **`supabase/schema.sql`** yang dirancang **100% idempoten**:
+Seluruh struktur database berasal dari folder `database/`, dan situs membacanya langsung lewat PostgreSQL. Berkas foto, video, dan lagu tetap di Supabase Storage.
 
-- Aman dijalankan pada project Supabase kosong maupun dijalankan ulang berkali-kali saat upgrade versi tanpa menghapus data lama.
-- Sebelum admin sempat menjalankan ulang `schema.sql` pada saat upgrade, pembacaan fitur baru mendegradasi secara anggun (menampilkan daftar kosong alih-alih membuat halaman crash).
-- **Optimasi Postgres & FTS** — Kolom turunan `blog_posts.content_text` dan `reading_minutes` dipelihara otomatis oleh trigger `trg_blog_derived_fields` agar daftar kartu blog tidak menarik `content_html` penuh; `search_site()` menggunakan CTE *FTS-first* berbasis indeks GIN sebelum fallback `ILIKE`; `consume_rate_limit()` memindah pembersihan penuh ke retensi berkala (2% probabilistik di hot-path); dan pengurutan trek musik dijalankan atomik melalui RPC `reorder_music_track`.
-- **Kontrak & Pengujian Otomatis** — CI menjalankan verifikasi penuh: `npm run lint`, `npm run typecheck`, `npm run check:member-slugs`, `npm run check:media-formats`, `npm run check:share-target`, `npm run check:schema` (PGlite 2× idempotensi + uji RPC/RLS), `npm run test:unit` (Vitest), `npm run build`, dan `npm run audit:prod`; tersedia pula `npm run test:e2e` (Playwright + `@axe-core/playwright`) untuk audit runtime & WCAG 2.2 AA Light/Dark secara lokal atau pada pipeline E2E.
+| Bagian | Tempat | Isi |
+| :--- | :--- | :--- |
+| Migrasi | `database/migrations/` | Tabel, constraint, dan indeks. Dijalankan berurutan, sekali saja, dan tidak pernah diubah setelah dirilis. |
+| Definisi | `database/definitions/` | Pemicu, hak akses, dan bucket. Boleh ditulis ulang; dijalankan lagi setiap kali isinya berubah. |
+| Jembatan versi lama | `database/legacy-schema.sql` | Skema terakhir sebelum migrasi ada (1.5 ke bawah). Hanya dijalankan sekali, saat mengadopsi database yang sudah berisi. |
+| Mesin | `scripts/database/` | Migrasi, cadangan, pemulihan, dan pembuat tipe. Hanya memakai sesi `query`/`exec`, jadi sama untuk server sungguhan dan database uji. |
+| Koneksi situs | `src/lib/db/` | `readDb()` untuk halaman publik dan `writeDb()` untuk panel kelola dan aksi server, dengan tipe yang dibuat dari migrasinya. |
+| Kueri situs | `src/lib/data/sql/`, `src/lib/admin/sql/` | Bacaan publik dan bacaan panel kelola, ditulis dengan Kysely. |
+| Perubahan data | `src/lib/store/` | Satu fungsi untuk setiap pekerjaan, dijalankan dalam satu transaksi. |
+
+### Menyiapkan dan memperbarui
+
+`npm run db:migrate` menyamakan database dengan foldernya. Database kosong disiapkan dari nol, database versi lama diadopsi, dan yang sudah dikenal hanya menerima yang belum pernah dijalankan.
+
+- **Satu nilai wajib.** `src/lib/setup.mts` berjalan sebelum situs dibangun atau dinyalakan. Tanpa `DATABASE_URL`, situs berjalan di mode demo. Alamat penyimpanan berkasnya dibaca dari nilai itu juga. Situs versi lama yang belum mengisinya ditolak, supaya situs yang sudah berisi tidak tayang dengan data demo.
+- **Database kosong disiapkan sendiri** oleh `npm run dev` dan `npm run build`, karena belum ada yang bisa rusak. Di luar Vercel, database yang sudah berisi tidak pernah diubah tanpa `-- --apply`.
+- **Otomatis di Vercel.** `npm run build` menerapkannya sebelum situs yang tayang dibangun. Tandanya `VERCEL_ENV=production`, yang hanya terbaca bila *Enable access to System Environment Variables* aktif di proyeknya; tanpa itu build hanya memeriksa. Bila gagal, build-nya batal dan versi sebelumnya tetap tayang. Build lain dan `npm run dev` hanya memeriksa, lalu menyebut perintah yang perlu dijalankan.
+- **Satu transaksi.** Semuanya diterapkan atau tidak sama sekali. Tanpa `-- --apply`, hasilnya dibatalkan di akhir.
+- **Database lama diadopsi, bukan dibuat ulang.** Isi setiap tabel diberi sidik sebelum dan sesudah jembatan dijalankan. Kolom yang boleh dirapikan jembatan disebutkan satu per satu; perubahan lain membatalkan semuanya.
+- **Tabel baru wajib dikunci.** Migrasi ditolak bila ada tabel situs tanpa row level security.
+
+### Saat situs berjalan
+
+- **Dua akun terbatas.** `web_reader` hanya membaca kolom publik dari baris yang sudah terbit, jadi kueri yang lupa menyaring status tetap tidak membocorkan apa pun. `web_writer` mengubah isi, tetapi tidak strukturnya. Sandinya diturunkan dari sandi di `DATABASE_URL`, jadi tidak perlu disimpan di mana pun. Setelah sandi itu diganti, kedua akun mengikutinya hanya bila diminta (`--new-password`) atau saat build situs yang tayang di Vercel, karena situs yang masih memakai alamat lama langsung terputus.
+- **Transaksi pendek.** Isinya hanya kueri. Memindahkan berkas, mengirim notifikasi, dan mengunggah dilakukan di luar, supaya baris tidak terkunci menunggu jaringan.
+- **Sambungan untuk fungsi serverless.** `src/lib/db/pool.ts` memakai Transaction pooler, membuang sambungan yang tertidur bersama fungsinya, dan mengulang penyambungan yang gagal. Sertifikat server selalu diperiksa. Bila akunnya ditolak, percobaannya berhenti dua menit, karena pooler dapat memblokir login seluruh project setelah beberapa kegagalan.
+- **Nilai turunan diisi pemicu.** `content_text` dan `reading_minutes` mengikuti isi artikel, sehingga daftar kartu tidak menarik `content_html` penuh. Pencarian memakai indeks kata berbahasa Indonesia lebih dulu, baru potongan kata.
+
+### Yang menjaganya
+
+- **Tes di dua versi.** `tests/database/` menjalankan semuanya di PostgreSQL 17 dan 19 sebagai pemilik tanpa hak superuser, seperti di Supabase. `tests/database/pooler.ts` menirukan Transaction pooler lewat jaringan, lengkap dengan pemeriksaan sandi dan pemblokirannya.
+- **Aturan kembar dicocokkan.** Batas, jenis berkas, dan pilihan yang dijaga database sekaligus kodenya dibandingkan di `tests/database/rules.suite.ts`, jadi isian yang lolos formulir tidak gagal saat disimpan.
+- **Cadangan bisa dipulihkan lintas versi.** Setiap baris dibaca ulang dan dibandingkan sebelum pemulihan disimpan.
+- **CI** menjalankan `npm run lint`, tiga pemeriksaan `check:*`, `npm run test:unit`, `npm run build`, `npm run typecheck`, dan `npm run audit:prod`. `npm run test:e2e` (Playwright + `@axe-core/playwright`) tersedia untuk audit runtime dan WCAG 2.2 AA terang/gelap secara lokal.
 
 ---
 
 ## 9. Catatan versi dependensi
 
-Seluruh paket dijaga pada rilis terbaru yang kompatibel, dengan dua penahanan major yang disengaja demi kestabilan ekosistem:
+Seluruh paket dijaga pada rilis terbaru yang kompatibel, dengan tiga penahanan yang disengaja:
 
-- **TypeScript `6.0.x`** — `typescript-eslint` saat ini mensyaratkan `typescript <6.1.0`, dan skrip pemeriksaan `scripts/check-*.mjs` memakai JavaScript Compiler API (`ts.transpileModule`) yang belum disertakan pada paket native TypeScript 7.
+- **TypeScript `6.0.x`** — `typescript-eslint` saat ini mensyaratkan `typescript <6.1.0`, dan `scripts/check-media-formats.mjs` memakai JavaScript Compiler API (`ts.transpileModule`) yang belum disertakan pada paket native TypeScript 7.
 - **ESLint `9.x`** — `eslint-config-next` 16 masih bergantung pada plugin React/JSX-a11y/Import yang belum merilis dukungan penuh untuk ESLint 10.
+- **`pglite-17` (PGlite `0.4.x`)** — berisi PostgreSQL 17, versi yang dipakai Supabase. Uji database juga berjalan di PGlite terbaru (PostgreSQL 19).

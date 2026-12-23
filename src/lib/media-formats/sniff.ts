@@ -1,7 +1,7 @@
 import type { MediaFormatDefinition } from "./registry";
 import { hasAscii } from "@/lib/media/binary";
 
-export const MEDIA_HEADER_BYTES = 1024 * 1024;
+const MEDIA_HEADER_BYTES = 1024 * 1024;
 
 export type MediaHeaderFamily =
   | "jpeg"

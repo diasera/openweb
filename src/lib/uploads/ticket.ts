@@ -1,7 +1,7 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { isManagedImageKind } from "@/lib/assets/managed-image-specs";
-import { getAuthSecretKey } from "@/lib/auth/session";
+import { signingKey } from "@/lib/secrets";
 import type { DirectUploadKind } from "./types";
 
 const ISSUER = "webkelas-upload";
@@ -28,14 +28,14 @@ export async function signUploadTicket(
     .setAudience(AUDIENCE)
     .setIssuedAt()
     .setExpirationTime(`${UPLOAD_TICKET_TTL_SECONDS}s`)
-    .sign(getAuthSecretKey());
+    .sign(await signingKey());
 }
 
 export async function verifyUploadTicket(
   token: string,
 ): Promise<UploadTicketPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getAuthSecretKey(), {
+    const { payload } = await jwtVerify(token, await signingKey(), {
       algorithms: ["HS256"],
       issuer: ISSUER,
       audience: AUDIENCE,

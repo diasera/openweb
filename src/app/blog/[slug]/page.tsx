@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import {
   getContentReactions,
+  getMentionedMembersForPost,
   getPostBySlug,
   getPublishedPosts,
   getSettings,
@@ -13,7 +14,6 @@ import { MentionedMembers } from "@/components/public/mentioned-members";
 import { PostRow } from "@/components/public/post-row";
 import { ReactionBar } from "@/components/public/reaction-bar";
 import { PageActions } from "@/components/public/page-actions";
-import { getMentionedMembersForPost } from "@/lib/members/activity";
 import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { categoryColor } from "@/lib/categories";

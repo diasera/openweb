@@ -1,28 +1,28 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { mutationPrerequisiteResponse } from "@/lib/api/public-mutation";
-import { invalidJsonResponse } from "@/lib/api/responses";
-import { readJsonBody } from "@/lib/api/request";
 import { validationErrorMessage } from "@/lib/action-result";
 import { isValidId } from "@/lib/admin/guard";
+import { mutationPrerequisiteResponse } from "@/lib/api/public-mutation";
+import { readJsonBody } from "@/lib/api/request";
+import { failureResponse } from "@/lib/api/responses";
 import { UPLOAD_LIMITS } from "@/lib/constants";
 import {
-  cleanupRejectedMediaFinalization,
-  finalizeMediaUpload,
-  getMediaUploadAdmin,
-  mediaFinalizeErrorResponse,
+  discardRejectedUploads,
+  finalizeFailureResponse,
+  finalizePinEdit,
+  getMediaAdmin,
 } from "@/lib/media/finalize";
 import {
-  MEMBER_TAG_IDS_MAX_BYTES,
-  PIN_MUSIC_MAX_BYTES,
   mediaDetailsSchema,
+  MEMBER_TAG_IDS_MAX_BYTES,
   memberTagIdsSchema,
+  PIN_MUSIC_MAX_BYTES,
   pinMusicSchema,
+  pinUploadSchema,
 } from "@/lib/media/metadata-schema";
+import { savePin } from "@/lib/media/pins";
 import { revalidateMediaPages } from "@/lib/media/revalidate";
-import { updateMediaPost, type MediaItemPlan } from "@/lib/media/upload";
 
-const dimension = z.number().int().positive().max(UPLOAD_LIMITS.mediaMaxDimension);
 const storedUrl = z.url().max(2048);
 
 const schema = z.object({
@@ -30,12 +30,7 @@ const schema = z.object({
   expected: z.array(storedUrl).min(1).max(UPLOAD_LIMITS.mediaPerPost),
   /** Susunan baru berurutan (item pertama = sampul); null = media tidak diubah. */
   items: z
-    .array(
-      z.union([
-        z.object({ keep: storedUrl }),
-        z.object({ ticket: z.string().min(1).max(4096), width: dimension, height: dimension }),
-      ]),
-    )
+    .array(z.union([z.object({ keep: storedUrl }), pinUploadSchema]))
     .min(1)
     .max(UPLOAD_LIMITS.mediaPerPost)
     .nullable(),
@@ -55,85 +50,43 @@ const MAX_BODY_BYTES =
 
 /**
  * Simpan "Edit postingan" sebuah pin: susunan media (urutan, sampul, item
- * tambahan/dihapus, foto hasil editor) dan detailnya sekaligus. Byte item
- * baru sudah dikirim langsung ke Storage; route ini memverifikasi tiketnya
- * lalu menulis semuanya dalam satu transaksi.
+ * tambahan/dihapus, foto hasil editor) dan detailnya sekaligus. Byte item baru
+ * sudah dikirim langsung ke Storage; di sini tiketnya diperiksa, lalu semuanya
+ * disimpan dalam satu transaksi.
  */
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ id: string }> },
-) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const prerequisite = mutationPrerequisiteResponse(request);
   if (prerequisite) return prerequisite;
 
-  const admin = await getMediaUploadAdmin();
-  if (!admin) {
-    return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
-  }
+  const admin = await getMediaAdmin();
+  if (!admin) return failureResponse({ error: "Tidak diizinkan.", status: 403 });
 
   const { id } = await context.params;
   const body = await readJsonBody(request, MAX_BODY_BYTES);
-  if (!body.ok) return invalidJsonResponse(body);
+  if (!body.ok) return failureResponse(body);
   const parsed = schema.safeParse(body.data);
   if (!parsed.success || !isValidId(id)) {
-    await cleanupRejectedMediaFinalization(body.data, {
-      mode: "edit",
-      adminId: admin.id,
-    });
-    return NextResponse.json(
-      {
-        error: parsed.success
-          ? "Postingan tidak valid."
-          : validationErrorMessage(parsed, "Data postingan tidak valid."),
-      },
-      { status: 400 },
-    );
+    await discardRejectedUploads(body.data, admin.id);
+    const error = parsed.success
+      ? "Postingan tidak valid."
+      : validationErrorMessage(parsed, "Data postingan tidak valid.");
+    return failureResponse({ error, status: 400 });
   }
+  const { expected, items, details, member_ids: memberIds = null, music } = parsed.data;
 
-  const uploads = (parsed.data.items ?? []).flatMap((item) => ("ticket" in item ? [item] : []));
-  const finalized = await finalizeMediaUpload({
-    mode: "edit",
-    request,
-    tokens: uploads.map((item) => item.ticket),
-    admin,
+  const uploads = (items ?? []).flatMap((item) => ("ticket" in item ? item : []));
+  const finalized = await finalizePinEdit(request, uploads, admin);
+  if (!finalized.ok) return finalizeFailureResponse(finalized, "simpan");
+
+  const added = finalized.files.values();
+  const saved = await savePin(id, {
+    expected,
+    files: items && items.map((item) => ("keep" in item ? item.keep : added.next().value!)),
+    details,
+    memberIds,
+    music: music ? { trackId: music.track_id, startSeconds: music.start_seconds } : null,
   });
-  if (!finalized.ok) {
-    return mediaFinalizeErrorResponse(finalized, "simpan");
-  }
-
-  let uploadIndex = 0;
-  const items: MediaItemPlan[] | null =
-    parsed.data.items?.map((item) => {
-      if ("keep" in item) return { keep: item.keep };
-      const upload = finalized.items[uploadIndex++];
-      return {
-        upload: {
-          path: upload.ticket.path,
-          mediaType: upload.mediaType,
-          mimeType: upload.mimeType,
-          width: item.width,
-          height: item.height,
-        },
-      };
-    }) ?? null;
-
-  const saved = await updateMediaPost({
-    id,
-    expected: parsed.data.expected,
-    items,
-    details: parsed.data.details,
-    memberIds: parsed.data.member_ids ?? null,
-    music: parsed.data.music
-      ? { trackId: parsed.data.music.track_id, startSeconds: parsed.data.music.start_seconds }
-      : null,
-  });
-  if (saved.error) {
-    return NextResponse.json(
-      { error: saved.error },
-      { status: saved.status ?? 409 },
-    );
-  }
-
+  if (!saved.ok) return failureResponse(saved);
   revalidateMediaPages(id);
   return NextResponse.json({ ok: true });
 }

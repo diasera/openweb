@@ -1,7 +1,7 @@
 import { MessageSquareText, Play } from "lucide-react";
 import { MotionLink } from "@/components/motion";
 import { requireFeature } from "@/lib/auth";
-import { getAdminComments } from "@/lib/admin/comments";
+import { getAdminComments } from "@/lib/admin";
 import { MEDIA_ADMIN_SECTIONS } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { deviceLabel } from "@/lib/utils/request";

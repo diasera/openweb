@@ -5,8 +5,7 @@ import { PinMusicButton } from "@/components/public/music/pin-music-button";
 import { MediaCarousel } from "@/components/ui/media-carousel";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { cardClass } from "@/components/ui/card";
-import type { AdminMediaItem } from "@/lib/admin/media";
-import type { AlbumOption } from "@/lib/admin/albums";
+import type { AdminMediaItem, AlbumOption } from "@/lib/admin";
 import { adminMediaEditHref } from "@/lib/constants";
 import { cn } from "@/lib/utils/cn";
 import {

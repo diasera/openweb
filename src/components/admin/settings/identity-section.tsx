@@ -22,7 +22,7 @@ import {
   type ThemePresetId,
 } from "@/lib/theme";
 import { notifyFormChange } from "@/lib/hooks/use-form-dirty";
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 import { cn } from "@/lib/utils/cn";
 import { saveIdentitySettings } from "@/app/profil/(admin)/setting/actions";
 import {

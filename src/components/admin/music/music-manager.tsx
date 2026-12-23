@@ -28,7 +28,7 @@ import { AUDIO_UPLOAD_HELP } from "@/lib/constants";
 import { MUSIC_TEXT_MAX, musicTitleFromFileName } from "@/lib/music/pin-music";
 import { type PreparedMusicFile, prepareMusicFile } from "@/lib/music/prepare-upload";
 import { uploadFile } from "@/lib/uploads/client";
-import type { MusicTrackRow } from "@/lib/types/database";
+import type { MusicTrackRow } from "@/lib/db/rows";
 import { formatClock } from "@/lib/utils/time";
 import { AdminList, AdminRow, StatusBadge } from "../admin-list";
 import { DeleteAction, IconAction } from "../admin-actions";
@@ -69,9 +69,6 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
       return;
     }
 
-    const nextSortOrder =
-      tracks.reduce((max, item) => Math.max(max, item.sort_order), -1) + 1;
-
     setUploading(true);
     setProgress(pendingUploadRef.current?.ticket ? 100 : 0);
     try {
@@ -89,7 +86,6 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
           artist: form.get("artist")?.toString().trim() ?? "",
           durationSeconds: pending.durationSeconds,
           contentHash: pending.contentHash,
-          sortOrder: nextSortOrder,
         }),
       );
       if (error) {

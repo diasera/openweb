@@ -1,63 +1,14 @@
 import type { NextConfig } from "next";
-import type { RemotePattern } from "next/dist/shared/lib/image-config";
+import { checkSetup } from "./src/lib/setup.mts";
+import { publicFilePattern, storageOrigins } from "./src/lib/storage/address.mts";
 
-/**
- * Allowlist `next/image` diturunkan langsung dari proyek Supabase yang aktif
- * (hanya bucket publik `/storage/v1/object/public/**` tanpa query/redirect),
- * sehingga proyek `*.supabase.co` milik pihak luar tidak dapat meminjam
- * endpoint `/_next/image` sebagai open proxy gambar atau membocorkan IP origin.
- */
-function supabaseRemotePatterns(): RemotePattern[] {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  if (!raw || /your[-_]|YOUR-PROJECT-REF/i.test(raw)) return [];
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return [];
-    const protocol = url.protocol.slice(0, -1) as "https" | "http";
-    return [
-      {
-        protocol,
-        hostname: url.hostname,
-        ...(url.port ? { port: url.port } : {}),
-        pathname: "/storage/v1/object/public/**",
-        search: "",
-      },
-    ];
-  } catch {
-    return [];
-  }
-}
-
-function supabaseConnectOrigins(): string[] {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  if (!raw || /your[-_]|YOUR-PROJECT-REF/i.test(raw)) return [];
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return [];
-    const origins = [url.origin];
-    // Endpoint TUS Supabase berada di subdomain `.storage.supabase.*`.
-    if (
-      /\.supabase\.(?:co|in|red)$/i.test(url.hostname) &&
-      !url.hostname.includes(".storage.supabase.")
-    ) {
-      const storageUrl = new URL(url.origin);
-      storageUrl.hostname = url.hostname.replace(
-        ".supabase.",
-        ".storage.supabase.",
-      );
-      origins.push(storageUrl.origin);
-    }
-    return origins;
-  } catch {
-    return [];
-  }
-}
+checkSetup();
 
 function buildContentSecurityPolicy(): string {
   const isDev = process.env.NODE_ENV !== "production";
   const connectSources = [
     "'self'",
-    ...supabaseConnectOrigins(),
+    ...storageOrigins(),
     "https://www.google-analytics.com",
     "https://region1.google-analytics.com",
     "https://pagead2.googlesyndication.com",
@@ -168,13 +119,15 @@ const nextConfig: NextConfig = {
     maximumRedirects: 0,
     contentDispositionType: "attachment",
     contentSecurityPolicy: "default-src 'none'; frame-src 'none'; sandbox;",
-    remotePatterns: supabaseRemotePatterns(),
+    // Hanya berkas publik proyek ini, tanpa query. Proyek orang lain tidak bisa
+    // meminjam `/_next/image` sebagai perantara gambar.
+    remotePatterns: publicFilePattern(),
   },
   experimental: {
     // Native Rust port dari React Compiler di dalam Turbopack (tanpa Babel).
     turbopackRustReactCompiler: true,
     optimizePackageImports: ["lucide-react", "motion", "motion/react"],
-    // Seluruh aset gambar, video, dan audio kini dikirim browser langsung ke
+    // Seluruh aset gambar, video, dan audio dikirim browser langsung ke
     // Supabase Storage (signed URL / TUS) dan Server Action hanya menerima teks
     // + tiket JWT. Batas 2 MB mencegah DoS memori pra-autentikasi dan tetap
     // aman di bawah batas fungsi Vercel (4,5 MB); dicek `npm run check:media-formats`.

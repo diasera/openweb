@@ -2,7 +2,7 @@
 
 import { AtSign, ChartNoAxesColumn, Contact } from "lucide-react";
 import { SITE_CONFIG_LIMITS, SOCIAL_NETWORKS } from "@/lib/site-config/client";
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 import { saveContactSettings } from "@/app/profil/(admin)/setting/actions";
 import { FormSection, SwitchField, TextAreaField, TextField } from "../form-controls";
 import { EndpointRow } from "./seo-health";

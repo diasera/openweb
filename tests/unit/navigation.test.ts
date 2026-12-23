@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getRouteMotion } from "@/components/motion/route-motion";
-import { DEMO_SETTINGS } from "@/lib/data/demo";
+import { DEMO_SETTINGS } from "@/lib/data/demo/content";
 import {
   DEFAULT_APP_TAB_SLOT,
   getActiveAppTabIndex,

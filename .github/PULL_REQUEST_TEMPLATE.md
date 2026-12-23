@@ -7,7 +7,7 @@
 - [ ] 🐞 Perbaikan bug
 - [ ] ✨ Fitur baru
 - [ ] ♻️ Refactor (tanpa perubahan perilaku)
-- [ ] 🗄️ Perubahan database (`supabase/schema.sql`)
+- [ ] 🗄️ Perubahan database (`database/`)
 - [ ] 📝 Dokumentasi
 - [ ] 🔧 Tooling / CI / dependensi
 
@@ -19,7 +19,7 @@
 
 - [ ] Saya sudah mencari dan memakai ulang kode yang ada (Pola Sarang Laba-Laba, lihat `CONTRIBUTING.md` & `docs/ARCHITECTURE.md`).
 - [ ] Tidak ada logika ganda; kode diletakkan di folder sesuai kategorinya.
-- [ ] Perubahan `schema.sql` (bila ada) idempoten dan diuji di `scripts/check-schema.mjs`.
+- [ ] Perubahan database (bila ada) berupa migrasi baru, tipenya diperbarui (`npm run db:types`), dan kuerinya diuji di `tests/database/`.
 - [ ] `npm run lint`, `npm run typecheck`, dan `npm run build` lulus.
 - [ ] Seluruh `npm run check:*` lulus.
 - [ ] Dokumentasi dan entri `[Unreleased]` di `CHANGELOG.md` sudah diperbarui.

@@ -1,4 +1,5 @@
-import type { MediaRow, MediaSlideRow } from "@/lib/types/database";
+import type { PublicMedia } from "@/lib/data/shapes";
+import type { MediaRow, MediaSlideRow } from "@/lib/db/rows";
 
 /**
  * Satu item carousel yang dirender. Sampul (baris `media`) dan slide
@@ -10,12 +11,8 @@ export type MediaSlide = Pick<
   "id" | "type" | "url" | "mime_type" | "width" | "height"
 >;
 
-/** Kolom slide yang boleh dibaca anon (sinkron dengan grant di schema.sql). */
-export const PUBLIC_MEDIA_SLIDE_COLUMNS =
-  "id, media_id, position, type, url, mime_type, width, height" as const;
-
 /** Daftar/kartu cukup tahu jumlah item untuk badge carousel. */
-export type MediaWithSlideCount = MediaRow & { slide_count?: number };
+export type MediaWithSlideCount = PublicMedia & { slide_count?: number };
 
 function coverSlide(
   media: Pick<MediaRow, keyof MediaSlide>,

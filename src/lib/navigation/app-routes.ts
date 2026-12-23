@@ -5,7 +5,7 @@
  * atau database.
  */
 
-import type { AppTabSlot } from "@/lib/types/database";
+import type { AppTabSlot } from "@/lib/db/rows";
 
 export type { AppTabSlot };
 
@@ -20,7 +20,7 @@ export const APP_TAB_SLOTS = [
 /** Blog adalah tab ke-4 sejak awal; instalasi lama tetap tampil sama. */
 export const DEFAULT_APP_TAB_SLOT: AppTabSlot = "blog";
 
-/** Nilai rusak atau kolom yang belum dimigrasi jatuh ke tab bawaan. */
+/** Nilai rusak, atau simpanan yang belum mengenal kolomnya, jatuh ke tab bawaan. */
 export function normalizeAppTabSlot(value: unknown): AppTabSlot {
   return APP_TAB_SLOTS.find((slot) => slot === value) ?? DEFAULT_APP_TAB_SLOT;
 }

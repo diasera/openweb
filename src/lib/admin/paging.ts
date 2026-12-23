@@ -1,3 +1,6 @@
+import type { SelectQueryBuilder } from "kysely";
+import { countRows } from "@/lib/db/count";
+
 /** Kontrak daftar admin berhalaman: semua data bisa dijangkau, bukan dipotong. */
 export interface Paged<T> {
   rows: T[];
@@ -6,27 +9,16 @@ export interface Paged<T> {
   totalPages: number;
 }
 
-function normalizePageNumber(page: number): number {
-  return Number.isSafeInteger(page) && page >= 1 ? page : 1;
-}
-
-export function pageBounds(page: number, size: number) {
-  const safePage = normalizePageNumber(page);
-  const from = (safePage - 1) * size;
-  return { from, to: from + size - 1 };
-}
-
-export function toPaged<T>(
-  rows: T[],
-  total: number | null,
-  page: number,
+/** Satu halaman dari sebuah kueri beserta jumlah seluruh barisnya. */
+export async function readPage<DB, Tables extends keyof DB, Row>(
+  query: SelectQueryBuilder<DB, Tables, Row>,
+  requested: number,
   size: number,
-): Paged<T> {
-  const count = total ?? rows.length;
-  return {
-    rows,
-    total: count,
-    page: normalizePageNumber(page),
-    totalPages: Math.max(1, Math.ceil(count / size)),
-  };
+): Promise<Paged<Row>> {
+  const page = Number.isSafeInteger(requested) && requested >= 1 ? requested : 1;
+  const [rows, total] = await Promise.all([
+    query.limit(size).offset((page - 1) * size).execute(),
+    countRows(query),
+  ]);
+  return { rows: rows as Row[], total, page, totalPages: Math.max(1, Math.ceil(total / size)) };
 }

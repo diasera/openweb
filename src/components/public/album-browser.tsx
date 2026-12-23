@@ -7,7 +7,7 @@ import { listReveal } from "@/components/motion";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SearchInput } from "@/components/ui/search-input";
 import { Segmented } from "@/components/ui/segmented";
-import type { AlbumSummaryRow } from "@/lib/types/database";
+import type { AlbumSummary } from "@/lib/data";
 
 type AlbumSort = "latest" | "count" | "event";
 
@@ -15,7 +15,7 @@ type AlbumSort = "latest" | "count" | "event";
  * Penjelajah daftar Album dengan pencarian real-time dan sortir/filter cepat
  * (Terbaru, Terbanyak, Terhubung Acara).
  */
-export function AlbumBrowser({ albums }: { albums: AlbumSummaryRow[] }) {
+export function AlbumBrowser({ albums }: { albums: AlbumSummary[] }) {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<AlbumSort>("latest");
 

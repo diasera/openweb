@@ -1,13 +1,10 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { getAuthSecretKey } from "@/lib/auth/session";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { getClientIp } from "@/lib/utils/request";
+import { signingKey } from "@/lib/secrets";
 import { UPLOAD_LIMITS } from "@/lib/constants";
-import {
-  isSchemaOutdatedError,
-  SCHEMA_OUTDATED_MESSAGE,
-} from "@/lib/database/errors";
+import { attempt } from "@/lib/store/job";
+import { type Quota, takePublicQuota, takeQuotas } from "@/lib/store/limits";
+import { getClientIp } from "@/lib/utils/request";
 
 export interface RateLimitPolicy {
   scope: string;
@@ -88,20 +85,19 @@ export const RATE_LIMITS = {
 
 export type RateLimitResult =
   | { ok: true; allowed: boolean; retryAfterSeconds: number }
-  | { ok: false; error: string; migrationRequired: boolean };
+  | { ok: false; error: string };
 
-function hashRateLimitKey(scope: string, parts: readonly string[]): string {
-  return createHmac("sha256", getAuthSecretKey())
-    .update(JSON.stringify([scope, ...parts]))
-    .digest("hex");
-}
+const UNAVAILABLE = "Layanan perlindungan permintaan sedang tidak tersedia.";
 
-/** Hash dapat diteruskan ke RPC gabungan tanpa menyimpan IP mentah. */
-export function rateLimitKeyHash(
+/** Jatah satu identitas; IP dan ID pengunjung hanya tersimpan sebagai hash. */
+export async function quotaFor(
   policy: RateLimitPolicy,
-  identityParts: readonly string[],
-): string {
-  return hashRateLimitKey(policy.scope, identityParts);
+  identity: readonly string[],
+): Promise<Quota> {
+  const keyHash = createHmac("sha256", await signingKey())
+    .update(JSON.stringify([policy.scope, ...identity]))
+    .digest("hex");
+  return { ...policy, keyHash };
 }
 
 /** Identitas IP tervalidasi; nilai unknown sengaja berbagi satu kuota aman. */
@@ -112,79 +108,55 @@ export function requestRateLimitIdentity(
   return [getClientIp(headers) ?? "unknown", ...discriminators];
 }
 
+const toResult = (wait: number): RateLimitResult => ({
+  ok: true,
+  allowed: wait === 0,
+  retryAfterSeconds: wait,
+});
+
 /**
- * Pembatas laju atomik di Postgres. Tidak memakai Map proses karena instance
- * serverless dapat berganti dan berjalan paralel.
+ * Pakai satu jatah dari tiap kuota sekaligus; ditolak bila salah satunya habis.
+ * Hitungannya di PostgreSQL, bukan di memori proses, karena instance serverless
+ * dapat berganti dan berjalan paralel.
  */
-export async function consumeRateLimit(
-  policy: RateLimitPolicy,
-  identityParts: readonly string[],
+export async function consumeRateLimits(
+  uses: ReadonlyArray<readonly [policy: RateLimitPolicy, identity: readonly string[]]>,
 ): Promise<RateLimitResult> {
-  if (
-    !/^[a-z0-9:_-]{1,64}$/.test(policy.scope) ||
-    !Number.isInteger(policy.limit) ||
-    policy.limit < 1 ||
-    !Number.isInteger(policy.windowSeconds) ||
-    policy.windowSeconds < 1
-  ) {
-    throw new Error("Kebijakan rate limit internal tidak valid.");
-  }
+  const taken = await attempt("security:rate-limit", UNAVAILABLE, async () =>
+    takeQuotas(await Promise.all(uses.map(([policy, identity]) => quotaFor(policy, identity)))),
+  );
+  return taken.ok ? toResult(taken.data) : taken;
+}
 
-  try {
-    const keyHash = rateLimitKeyHash(policy, identityParts);
-    const { data, error } = await createAdminSupabase().rpc(
-      "consume_rate_limit",
-      {
-        p_scope: policy.scope,
-        p_key_hash: keyHash,
-        p_limit: policy.limit,
-        p_window_seconds: policy.windowSeconds,
-      },
-    );
-    if (error) {
-      const migrationRequired =
-        isSchemaOutdatedError(error) ||
-        /consume_rate_limit|function/i.test(error.message);
-      console.error("[security:rate-limit] pemeriksaan gagal", {
-        scope: policy.scope,
-        code: error.code,
-        message: error.message,
-        migrationRequired,
-      });
-      return {
-        ok: false,
-        migrationRequired,
-        error: migrationRequired
-          ? SCHEMA_OUTDATED_MESSAGE
-          : "Layanan perlindungan permintaan sedang tidak tersedia.",
-      };
-    }
+export const consumeRateLimit = (
+  policy: RateLimitPolicy,
+  identity: readonly string[],
+): Promise<RateLimitResult> => consumeRateLimits([[policy, identity]]);
 
-    const decision = data?.[0];
-    if (!decision || typeof decision.allowed !== "boolean") {
-      console.error("[security:rate-limit] respons RPC tidak valid", {
-        scope: policy.scope,
-      });
-      return {
-        ok: false,
-        migrationRequired: false,
-        error: "Layanan perlindungan permintaan sedang tidak tersedia.",
-      };
-    }
-    return {
-      ok: true,
-      allowed: decision.allowed,
-      retryAfterSeconds: Math.max(1, decision.retry_after_seconds || 1),
-    };
-  } catch (error) {
-    console.error("[security:rate-limit] pemeriksaan melempar error", {
-      scope: policy.scope,
-      message: error instanceof Error ? error.message : String(error),
-    });
-    return {
-      ok: false,
-      migrationRequired: false,
-      error: "Konfigurasi keamanan server tidak valid.",
-    };
-  }
+/**
+ * Kuota dan status blokir IP untuk satu aksi publik. Bila tidak bisa dipastikan,
+ * aksinya ditolak. Status blokir tidak pernah dipakai saat membaca halaman atau
+ * mencatat kunjungan.
+ */
+export async function checkPublicAccess(
+  policy: RateLimitPolicy,
+  headers: Headers,
+): Promise<{ limit: RateLimitResult; blocked: boolean }> {
+  const gate = await attempt("security:public-access", UNAVAILABLE, async () =>
+    takePublicQuota(
+      await quotaFor(policy, requestRateLimitIdentity(headers)),
+      getClientIp(headers),
+    ),
+  );
+  return gate.ok
+    ? { limit: toResult(gate.data.wait), blocked: gate.data.blocked }
+    : { limit: gate, blocked: true };
+}
+
+/** Pesan formulir saat kuotanya habis; `null` = boleh dilanjutkan. */
+export function rateLimitError(result: RateLimitResult, reason: string): string | null {
+  if (!result.ok) return result.error;
+  return result.allowed
+    ? null
+    : `${reason} Coba lagi dalam ${result.retryAfterSeconds} detik.`;
 }

@@ -15,6 +15,7 @@ updates:
       next-react-major:
         patterns:
           - "next"
+          - "@next/env"
           - "eslint-config-next"
           - "react"
           - "react-dom"
@@ -27,6 +28,7 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: eslint
         update-types: ["version-update:semver-major"]
+      - dependency-name: pglite-17
 
   - package-ecosystem: github-actions
     directory: /

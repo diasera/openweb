@@ -1,383 +1,248 @@
 import "server-only";
-
-import { NextResponse } from "next/server";
-import { canAccess, getCurrentAdmin } from "@/lib/auth";
 import { guardPublicInteraction } from "@/lib/api/public-mutation";
-import { rateLimitResponse } from "@/lib/api/responses";
+import { failureResponse, rateLimitResponse } from "@/lib/api/responses";
+import { canAccess, getCurrentAdmin } from "@/lib/auth";
 import { STORAGE_BUCKETS, UPLOAD_LIMITS } from "@/lib/constants";
+import type { AdminAccount, MediaStatus } from "@/lib/db/rows";
 import {
   consumeRateLimit,
   RATE_LIMITS,
   requestRateLimitIdentity,
 } from "@/lib/security/rate-limit";
-import type { AdminAccount, MediaStatus, MediaType } from "@/lib/types/database";
-import { removeMusicObjectIfUnused } from "@/lib/music/library";
+import { type PinFile, pinStatusByFiles } from "@/lib/store/pins";
 import {
   finalizeStoredUpload,
-  finalizeStoredUploads,
   type FinalizedStoredUpload,
+  finalizeStoredUploads,
+  type StoredUploadsFinalizationResult,
 } from "@/lib/uploads/finalize";
-import {
-  verifyUploadTicket,
-  type UploadTicketPayload,
-} from "@/lib/uploads/ticket";
-import { removeMediaPathIfUnused, storedMediaStatus } from "./upload";
+import { type UploadTicketPayload, verifyUploadTicket } from "@/lib/uploads/ticket";
+import { getClientIp } from "@/lib/utils/request";
+import { mediaFileUrl, removeUnusedFiles } from "./files";
+import type { PinUpload } from "./metadata-schema";
 
-type CreateFinalizeInput = {
-  mode: "create";
-  request: Request;
-  /** Satu tiket per item carousel, berurutan (item pertama = sampul). */
-  tokens: readonly string[];
-};
-
-type EditFinalizeInput = {
-  mode: "edit";
-  request: Request;
-  /** Item baru (tambahan atau hasil edit foto) untuk pin yang sudah ada. */
-  tokens: readonly string[];
-  admin: AdminAccount;
-};
-
-type GuardFailure = {
-  ok: false;
-  reason: "guard";
+/** Kuota atau gangguan sementara tidak menghapus unggahan; penolakan lain menghapusnya. */
+interface GuardFailure {
   response: Response;
-};
-
-/** Respons guard beserta sifatnya: kuota/gangguan sementara tidak menghapus unggahan. */
-type GuardResponse = { response: Response; retryable: boolean };
-
-type CommonFailure =
-  | GuardFailure
-  | { ok: false; reason: "invalid-ticket" }
-  | { ok: false; reason: "invalid-descriptor" }
-  | { ok: false; reason: "stored-invalid" | "stored-unavailable" };
-
-export interface FinalizedMediaItem {
-  ticket: UploadTicketPayload;
-  mediaType: MediaType;
-  mimeType: string;
+  retryable: boolean;
 }
 
-type CreateFinalizeResult =
-  | CommonFailure
-  | { ok: false; reason: "invalid-admin-session" }
+export type FinalizeFailure =
+  | { ok: false; reason: "guard"; response: Response }
   | {
-      ok: true;
-      /** Urutan sama dengan `tokens`. */
-      items: FinalizedMediaItem[];
-      source: UploadTicketPayload["source"];
-      admin: AdminAccount | null;
-      publicIp: string | null;
+      ok: false;
+      reason: "invalid-descriptor" | "invalid-ticket" | "stored-invalid" | "stored-unavailable";
     };
 
-type EditFinalizeResult =
-  | CommonFailure
-  | {
-      ok: true;
-      /** Urutan sama dengan `tokens`; kosong bila editor hanya mengatur ulang. */
-      items: FinalizedMediaItem[];
-    };
-
-type RejectedFinalizeContext =
-  | { mode: "create" }
-  | { mode: "edit"; adminId: string };
-
-/** Tiket milik kiriman pin: foto/video maupun lagu yang ikut diunggah. */
-function isPinTicket(
-  ticket: UploadTicketPayload | null,
-): ticket is UploadTicketPayload {
-  return (
-    (ticket?.kind === "media" && ticket.bucket === STORAGE_BUCKETS.mediaInbox) ||
-    (ticket?.kind === "pin-music" && ticket.bucket === STORAGE_BUCKETS.musicInbox)
-  );
-}
-
-function validToken(value: unknown): string | null {
-  return typeof value === "string" && value.length >= 1 && value.length <= 4096
-    ? value
-    : null;
-}
-
-function ticketOf(value: unknown): unknown {
-  return value && typeof value === "object" ? (value as Record<string, unknown>).ticket : null;
-}
-
-/** Tiket dari body yang ditolak: carousel `items[]`, lagu, maupun bentuk lama `ticket`. */
-function rejectedTokens(input: unknown): string[] {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return [];
-  const body = input as Record<string, unknown>;
-  const items = Array.isArray(body.items)
-    ? body.items.slice(0, UPLOAD_LIMITS.mediaPerPost)
-    : [];
-  const tokens = [
-    body.ticket,
-    ticketOf(body.music_upload),
-    ...items.map(ticketOf),
-  ].flatMap((value) => validToken(value) ?? []);
-  return [...new Set(tokens)];
-}
-
-async function cleanupTicket(ticket: UploadTicketPayload): Promise<void> {
-  if (ticket.kind === "pin-music") await removeMusicObjectIfUnused(ticket.path, ticket.bucket);
-  else await removeMediaPathIfUnused(ticket.path);
-}
-
-/** Satu pin maksimal `mediaPerPost` item dan seluruh tiketnya satu pemilik. */
-function acceptMediaBatch(tickets: UploadTicketPayload[]): boolean {
-  return (
-    tickets.length <= UPLOAD_LIMITS.mediaPerPost &&
-    tickets.every(
-      (ticket) =>
-        ticket.source === tickets[0].source &&
-        ticket.adminId === tickets[0].adminId,
-    )
-  );
-}
-
-function toMediaItems(uploads: readonly FinalizedStoredUpload[]): FinalizedMediaItem[] {
-  return uploads.map((upload) => {
-    if (!upload.policy.mediaType) {
-      throw new Error("Tipe finalisasi media tidak valid.");
-    }
-    return {
-      ticket: upload.ticket,
-      mediaType: upload.policy.mediaType as MediaType,
-      mimeType: upload.mimeType,
-    };
-  });
-}
-
-async function adminRateLimitResponse(
-  request: Request,
-  adminId: string,
-): Promise<GuardResponse | null> {
-  const limited = await consumeRateLimit(
-    RATE_LIMITS.adminUpload,
-    requestRateLimitIdentity(request.headers, adminId),
-  );
-  return !limited.ok || !limited.allowed
-    ? { response: rateLimitResponse(limited), retryable: true }
-    : null;
-}
+const toFailure = (
+  failure: Extract<StoredUploadsFinalizationResult<GuardFailure>, { ok: false }>,
+): FinalizeFailure =>
+  failure.reason === "guard"
+    ? { ok: false, reason: "guard", response: failure.guard.response }
+    : { ok: false, reason: failure.reason };
 
 /** Admin aktif dengan akses media; route edit memeriksanya sebelum membaca body. */
-export async function getMediaUploadAdmin(): Promise<AdminAccount | null> {
+export async function getMediaAdmin(): Promise<AdminAccount | null> {
   const admin = await getCurrentAdmin();
   return admin && canAccess(admin, "media") ? admin : null;
 }
 
-/**
- * Bersihkan tiket yang masih dapat dipercaya ketika metadata route ditolak.
- * Tiket edit hanya boleh membersihkan objek milik admin yang sedang aktif.
- */
-export async function cleanupRejectedMediaFinalization(
-  input: unknown,
-  context: RejectedFinalizeContext,
-): Promise<void> {
-  const tickets = await Promise.all(rejectedTokens(input).map(verifyUploadTicket));
-  await Promise.all(
-    tickets.map(async (ticket) => {
-      if (!isPinTicket(ticket)) return;
-      if (
-        context.mode === "edit" &&
-        (ticket.source !== "admin" || ticket.adminId !== context.adminId)
-      ) {
-        return;
-      }
-      await cleanupTicket(ticket);
-    }),
+async function guardAdminUpload(request: Request, adminId: string): Promise<GuardFailure | null> {
+  const limited = await consumeRateLimit(
+    RATE_LIMITS.adminUpload,
+    requestRateLimitIdentity(request.headers, adminId),
   );
+  return limited.ok && limited.allowed
+    ? null
+    : { response: rateLimitResponse(limited), retryable: true };
 }
 
-export function finalizeMediaUpload(
-  input: CreateFinalizeInput,
-): Promise<CreateFinalizeResult>;
-export function finalizeMediaUpload(
-  input: EditFinalizeInput,
-): Promise<EditFinalizeResult>;
+async function guardPublicUpload(request: Request): Promise<GuardFailure | null> {
+  const guarded = await guardPublicInteraction(
+    request,
+    RATE_LIMITS.uploadFinalize,
+    "Kamu tidak dapat mengunggah.",
+  );
+  return guarded.ok ? null : guarded;
+}
+
+/** Hapus unggahan sebuah tiket, kecuali sudah dipakai Pin atau lagu. */
+const discardTicket = (ticket: UploadTicketPayload): Promise<void> =>
+  removeUnusedFiles(
+    ticket.kind === "pin-music"
+      ? { urls: [], song: ticket.path }
+      : { urls: [mediaFileUrl(ticket.path)], song: null },
+  );
+
+const MEDIA_RULES = {
+  kind: "media",
+  bucket: STORAGE_BUCKETS.mediaInbox,
+  // Satu pin = satu pemilik: tiket publik dan admin tidak boleh dicampur.
+  acceptBatch: (tickets: UploadTicketPayload[]) =>
+    tickets.length <= UPLOAD_LIMITS.mediaPerPost &&
+    tickets.every(
+      ({ source, adminId }) => source === tickets[0].source && adminId === tickets[0].adminId,
+    ),
+  acceptDescriptor: ({ mediaType }: { mediaType?: string }) => Boolean(mediaType),
+  cleanup: discardTicket,
+} as const;
+
+function toPinFiles(
+  uploads: readonly PinUpload[],
+  finalized: readonly FinalizedStoredUpload[],
+): PinFile[] {
+  return finalized.map(({ ticket, policy, mimeType }, index) => {
+    if (!policy.mediaType) throw new Error("Tipe finalisasi media tidak valid.");
+    const { width, height } = uploads[index];
+    return {
+      type: policy.mediaType,
+      url: mediaFileUrl(ticket.path),
+      mime_type: mimeType,
+      width,
+      height,
+    };
+  });
+}
 
 /**
- * Validasi keamanan finalisasi direct-upload. Metadata bisnis dan mutasi record
- * tetap dimiliki route pemanggil.
+ * Periksa berkas sebuah Pin baru, berurutan (item pertama = sampul). Kuota
+ * dihitung sekali per Pin. `admin: null` = kiriman pengunjung.
  */
-export async function finalizeMediaUpload(
-  input: CreateFinalizeInput | EditFinalizeInput,
-): Promise<CreateFinalizeResult | EditFinalizeResult> {
-  if (input.mode === "edit") {
-    // Hanya mengurutkan/menghapus: tidak ada byte baru yang perlu diverifikasi.
-    if (input.tokens.length === 0) return { ok: true, items: [] };
-    const finalized = await finalizeStoredUploads<GuardResponse>({
-      tokens: input.tokens,
-      kind: "media",
-      bucket: STORAGE_BUCKETS.mediaInbox,
-      acceptTicket: (ticket) =>
-        ticket.source === "admin" &&
-        ticket.adminId === input.admin.id &&
-        canAccess(input.admin, "media"),
-      acceptBatch: acceptMediaBatch,
-      acceptDescriptor: (policy) => Boolean(policy.mediaType),
-      cleanup: cleanupTicket,
-      guard: {
-        phase: "before-descriptor",
-        run: () => adminRateLimitResponse(input.request, input.admin.id),
-        retainOnFailure: (failure) => failure.retryable,
-      },
-    });
-    if (!finalized.ok) {
-      return finalized.reason === "guard"
-        ? { ok: false, reason: "guard", response: finalized.guard.response }
-        : finalized;
-    }
-    return { ok: true, items: toMediaItems(finalized.uploads) };
-  }
-
-  type CreateGuardFailure =
-    | { kind: "invalid-admin-session" }
-    | ({ kind: "response" } & GuardResponse);
-  const createContext: {
-    current: { admin: AdminAccount | null; publicIp: string | null } | null;
-  } = { current: null };
-  const finalized = await finalizeStoredUploads<CreateGuardFailure>({
-    tokens: input.tokens,
-    kind: "media",
-    bucket: STORAGE_BUCKETS.mediaInbox,
-    // Satu pin = satu pemilik: tiket publik dan admin tidak boleh dicampur.
-    acceptBatch: acceptMediaBatch,
-    acceptDescriptor: (policy) => Boolean(policy.mediaType),
-    cleanup: cleanupTicket,
+export async function finalizeNewPin(
+  request: Request,
+  uploads: readonly PinUpload[],
+): Promise<
+  | FinalizeFailure
+  | { ok: true; files: PinFile[]; admin: AdminAccount | null; ip: string | null }
+> {
+  const admin = await getMediaAdmin();
+  const finalized = await finalizeStoredUploads<GuardFailure>({
+    ...MEDIA_RULES,
+    tokens: uploads.map((upload) => upload.ticket),
     guard: {
       phase: "after-descriptor",
-      retainOnFailure: (failure) =>
-        failure.kind === "response" && failure.retryable,
-      // Kuota publik/admin dihitung sekali per pin, bukan per item carousel.
       run: async ([ticket]) => {
-        const admin = await getCurrentAdmin();
-        let publicIp: string | null = null;
-        if (ticket.source === "admin") {
-          if (
-            !admin ||
-            admin.id !== ticket.adminId ||
-            !canAccess(admin, "media")
-          ) {
-            return { kind: "invalid-admin-session" };
-          }
-          const limited = await adminRateLimitResponse(input.request, admin.id);
-          if (limited) return { kind: "response", ...limited };
-        } else {
-          const guarded = await guardPublicInteraction(
-            input.request,
-            RATE_LIMITS.uploadFinalize,
-            "Kamu tidak dapat mengunggah.",
-          );
-          if (!guarded.ok) {
-            return {
-              kind: "response",
-              response: guarded.response,
-              retryable: guarded.retryable,
-            };
-          }
-          publicIp = guarded.access.ip;
-        }
-        createContext.current = { admin, publicIp };
-        return null;
+        if (ticket.source === "public") return guardPublicUpload(request);
+        if (admin && admin.id === ticket.adminId) return guardAdminUpload(request, admin.id);
+        const response = failureResponse({ error: "Sesi admin tidak valid.", status: 403 });
+        return { response, retryable: false };
       },
+      retainOnFailure: (failure) => failure.retryable,
     },
   });
-  if (!finalized.ok) {
-    if (finalized.reason !== "guard") return finalized;
-    return finalized.guard.kind === "invalid-admin-session"
-      ? { ok: false, reason: "invalid-admin-session" }
-      : { ok: false, reason: "guard", response: finalized.guard.response };
-  }
-  const context = createContext.current;
-  if (!context) {
-    throw new Error("Konteks finalisasi media tidak valid.");
-  }
-  const items = toMediaItems(finalized.uploads);
-  return {
-    ok: true,
-    items,
-    source: items[0].ticket.source,
-    admin: context.admin,
-    publicIp: context.publicIp,
-  };
-}
-
-type PinMusicFinalizeResult =
-  | { ok: true; path: string; mimeType: string }
-  | Exclude<CommonFailure, GuardFailure>;
-
-/**
- * Verifikasi lagu yang diunggah bersama pin. Dipanggil setelah media pinnya
- * lolos, sehingga kuota dan sesi sudah diperiksa; lagu wajib satu pemilik
- * dengan media itu.
- */
-export async function finalizePinMusicUpload(
-  token: string,
-  owner: { source: UploadTicketPayload["source"]; adminId: string | null },
-): Promise<PinMusicFinalizeResult> {
-  const finalized = await finalizeStoredUpload({
-    token,
-    kind: "pin-music",
-    bucket: STORAGE_BUCKETS.musicInbox,
-    acceptTicket: (ticket) =>
-      ticket.source === owner.source &&
-      (ticket.source === "public" || ticket.adminId === owner.adminId),
-    cleanup: cleanupTicket,
-  });
-  if (finalized.ok) {
-    return { ok: true, path: finalized.ticket.path, mimeType: finalized.mimeType };
-  }
-  // Tanpa guard, kegagalan "guard" tidak mungkin terjadi.
-  if (finalized.reason === "guard") throw new Error("Finalisasi lagu tidak memakai guard.");
-  return finalized;
+  if (!finalized.ok) return toFailure(finalized);
+  const files = toPinFiles(uploads, finalized.uploads);
+  return finalized.uploads[0].ticket.source === "admin"
+    ? { ok: true, files, admin, ip: null }
+    : { ok: true, files, admin: null, ip: getClientIp(request.headers) };
 }
 
 /**
  * Status Pin yang sudah tersimpan dari tiket-tiket ini, bila ada. Formulir
  * mengirim ulang ketika jawabannya hilang di jalan; itu bukan kiriman baru.
  */
-export async function sentMediaStatus(tokens: readonly string[]): Promise<MediaStatus | null> {
-  const tickets = await Promise.all(tokens.map(verifyUploadTicket));
-  const paths = tickets.flatMap((ticket) => (ticket?.kind === "media" ? ticket.path : []));
-  return paths.length === tokens.length ? storedMediaStatus(paths) : null;
+export async function sentPinStatus(uploads: readonly PinUpload[]): Promise<MediaStatus | null> {
+  const tickets = await Promise.all(uploads.map(({ ticket }) => verifyUploadTicket(ticket)));
+  const urls = tickets.flatMap((ticket) =>
+    ticket?.kind === "media" ? mediaFileUrl(ticket.path) : [],
+  );
+  return urls.length === uploads.length ? pinStatusByFiles(urls) : null;
+}
+
+/** Periksa berkas tambahan untuk "Edit postingan"; boleh kosong bila susunannya saja yang diubah. */
+export async function finalizePinEdit(
+  request: Request,
+  uploads: readonly PinUpload[],
+  admin: AdminAccount,
+): Promise<FinalizeFailure | { ok: true; files: PinFile[] }> {
+  if (uploads.length === 0) return { ok: true, files: [] };
+  const finalized = await finalizeStoredUploads<GuardFailure>({
+    ...MEDIA_RULES,
+    tokens: uploads.map((upload) => upload.ticket),
+    acceptTicket: (ticket) => ticket.source === "admin" && ticket.adminId === admin.id,
+    guard: {
+      phase: "before-descriptor",
+      run: () => guardAdminUpload(request, admin.id),
+      retainOnFailure: (failure) => failure.retryable,
+    },
+  });
+  return finalized.ok
+    ? { ok: true, files: toPinFiles(uploads, finalized.uploads) }
+    : toFailure(finalized);
 }
 
 /**
- * Satu sumber pemetaan respons HTTP kegagalan finalisasi direct-upload media
- * (dipakai bersama oleh POST /api/media dan POST /api/media/[id]/edit).
+ * Periksa lagu yang diunggah bersama Pin baru. Dipanggil setelah medianya
+ * lolos, jadi kuota dan sesinya sudah diperiksa; pemiliknya wajib sama.
  */
-export function mediaFinalizeErrorResponse(
-  failure: Extract<CreateFinalizeResult | EditFinalizeResult, { ok: false }>,
-  retryVerb = "finalisasi",
-): Response {
-  if (failure.reason === "guard") return failure.response;
-  if (failure.reason === "invalid-ticket") {
-    return NextResponse.json(
-      { error: "Tiket unggahan tidak valid." },
-      { status: 401 },
-    );
-  }
-  if (failure.reason === "invalid-descriptor") {
-    return NextResponse.json(
-      { error: "File media tidak valid." },
-      { status: 400 },
-    );
-  }
-  if (failure.reason === "invalid-admin-session") {
-    return NextResponse.json(
-      { error: "Sesi admin tidak valid." },
-      { status: 403 },
-    );
-  }
-  return NextResponse.json(
-    {
-      error:
-        failure.reason === "stored-invalid"
-          ? "Unggahan belum lengkap atau tipe file berubah. Silakan coba lagi."
-          : `Penyimpanan belum dapat memverifikasi file. Coba ${retryVerb} lagi.`,
-    },
-    { status: failure.reason === "stored-invalid" ? 409 : 503 },
+export async function finalizePinSong(
+  ticket: string,
+  admin: AdminAccount | null,
+): Promise<FinalizeFailure | { ok: true; path: string; mimeType: string }> {
+  const finalized = await finalizeStoredUpload<GuardFailure>({
+    token: ticket,
+    kind: "pin-music",
+    bucket: STORAGE_BUCKETS.musicInbox,
+    acceptTicket: ({ source, adminId }) =>
+      admin ? source === "admin" && adminId === admin.id : source === "public",
+    cleanup: discardTicket,
+  });
+  return finalized.ok
+    ? { ok: true, path: finalized.ticket.path, mimeType: finalized.mimeType }
+    : toFailure(finalized);
+}
+
+const ticketOf = (value: unknown): unknown =>
+  value && typeof value === "object" ? (value as Record<string, unknown>).ticket : null;
+
+/** Tiket dari body yang ditolak: carousel `items[]`, lagu, maupun bentuk lama `ticket`. */
+function rejectedTickets(input: unknown): string[] {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return [];
+  const body = input as Record<string, unknown>;
+  const items = Array.isArray(body.items) ? body.items.slice(0, UPLOAD_LIMITS.mediaPerPost) : [];
+  const tickets = [body.ticket, ticketOf(body.music_upload), ...items.map(ticketOf)];
+  return [
+    ...new Set(
+      tickets.flatMap((ticket) =>
+        typeof ticket === "string" && ticket && ticket.length <= 4096 ? ticket : [],
+      ),
+    ),
+  ];
+}
+
+/**
+ * Bersihkan unggahan dari body yang ditolak, selama tiketnya masih dapat
+ * dipercaya. `adminId` = hanya boleh menghapus unggahan milik admin itu.
+ */
+export async function discardRejectedUploads(input: unknown, adminId?: string): Promise<void> {
+  const tickets = await Promise.all(rejectedTickets(input).map(verifyUploadTicket));
+  await Promise.all(
+    tickets.map(async (ticket) => {
+      if (ticket?.kind !== "media" && ticket?.kind !== "pin-music") return;
+      if (adminId && (ticket.source !== "admin" || ticket.adminId !== adminId)) return;
+      await discardTicket(ticket);
+    }),
   );
+}
+
+/** Respons untuk unggahan yang tidak lolos; `retryVerb` = tindakan yang diminta diulang. */
+export function finalizeFailureResponse(failure: FinalizeFailure, retryVerb: string): Response {
+  switch (failure.reason) {
+    case "guard":
+      return failure.response;
+    case "invalid-ticket":
+      return failureResponse({ error: "Tiket unggahan tidak valid.", status: 401 });
+    case "invalid-descriptor":
+      return failureResponse({ error: "File media tidak valid.", status: 400 });
+    case "stored-invalid":
+      return failureResponse({
+        error: "Unggahan belum lengkap atau tipe file berubah. Silakan coba lagi.",
+        status: 409,
+      });
+    case "stored-unavailable":
+      return failureResponse({
+        error: `Penyimpanan belum dapat memverifikasi file. Coba ${retryVerb} lagi.`,
+        status: 503,
+      });
+  }
 }

@@ -53,32 +53,29 @@ export function normalizeArticleResourceHref(
   }
 }
 
+const INTERNAL_ORIGIN = "https://internal.invalid";
+const MAX_NOTIFICATION_HREF = 500;
+/** Sama dengan `is_safe_notification_url` di database: path sendiri, atau HTTPS tanpa port. */
+const NOTIFICATION_HREF = /^(?:\/(?:$|[^/\\])|https:\/\/[a-z0-9.-]+(?:[/?#]|$))/i;
+
 /**
  * Normalisasi tujuan notifikasi publik. Hanya path internal absolut dan HTTPS
  * yang boleh menjadi tautan; skema aktif seperti javascript:/data: ditolak.
+ * Yang diperiksa hasil akhirnya, karena "/a/..//situs-lain" baru terlihat
+ * keluar dari situs ini setelah dinormalkan.
  */
 export function normalizeNotificationHref(value: string | null | undefined) {
   const href = value?.trim() ?? "";
   if (!href || /[\u0000-\u001f\u007f]/.test(href)) return null;
 
-  if (
-    href.startsWith("/") &&
-    !href.startsWith("//") &&
-    !href.startsWith("/\\")
-  ) {
-    try {
-      const url = new URL(href, "https://internal.invalid");
-      if (url.origin !== "https://internal.invalid") return null;
-      return `${url.pathname}${url.search}${url.hash}`;
-    } catch {
-      return null;
-    }
-  }
-
+  const internal = href.startsWith("/");
   try {
-    const url = new URL(href);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    return url.toString();
+    const url = internal ? new URL(href, INTERNAL_ORIGIN) : new URL(href);
+    if (url.username || url.password || (internal && url.origin !== INTERNAL_ORIGIN)) return null;
+    const normalized = internal ? `${url.pathname}${url.search}${url.hash}` : url.toString();
+    return normalized.length <= MAX_NOTIFICATION_HREF && NOTIFICATION_HREF.test(normalized)
+      ? normalized
+      : null;
   } catch {
     return null;
   }
@@ -87,7 +84,7 @@ export function normalizeNotificationHref(value: string | null | undefined) {
 /** Baca parameter ?page= dari searchParams menjadi nomor halaman >= 1. */
 export function parsePageParam(value: string | undefined): number {
   const page = Number.parseInt(value ?? "1", 10);
-  return Number.isInteger(page) && page >= 1 ? page : 1;
+  return Number.isSafeInteger(page) && page >= 1 ? page : 1;
 }
 
 /** Normalisasi parameter filter teks dari query string (kategori, tag, dsb.). */

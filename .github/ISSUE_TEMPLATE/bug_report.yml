@@ -82,6 +82,6 @@ body:
     attributes:
       label: Pemeriksaan
       options:
-        - label: Saya sudah menjalankan ulang `supabase/schema.sql` versi terbaru (khusus mode produksi).
+        - label: "`npm run db:migrate` tidak menyebut perubahan yang belum diterapkan (khusus situs dengan database)."
         - label: Saya sudah mencari issue serupa dan tidak menemukannya.
           required: true

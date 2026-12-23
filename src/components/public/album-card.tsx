@@ -1,14 +1,14 @@
 import { Images } from "lucide-react";
 import { MotionLink } from "@/components/motion";
 import { MediaPreview } from "@/components/ui/media-preview";
-import type { AlbumSummaryRow } from "@/lib/types/database";
+import type { AlbumSummary } from "@/lib/data";
 
 /** Kartu album: sampul media terbaru + judul + jumlah media. */
 export function AlbumCard({
   album,
   priority = false,
 }: {
-  album: AlbumSummaryRow;
+  album: AlbumSummary;
   priority?: boolean;
 }) {
   return (

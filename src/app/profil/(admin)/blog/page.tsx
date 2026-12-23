@@ -6,11 +6,11 @@ import {
   getAdminPosts,
   getPostStatusCounts,
   type BlogFilter,
-} from "@/lib/admin/blog";
+} from "@/lib/admin";
 import { isOneOf } from "@/lib/admin/guard";
 import { adminBlogEditorHref, adminFeatureHref } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";
-import type { PostStatus } from "@/lib/types/database";
+import type { PostStatus } from "@/lib/db/rows";
 import { parsePageParam } from "@/lib/utils/url";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";

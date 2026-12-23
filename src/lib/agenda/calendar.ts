@@ -1,4 +1,4 @@
-import type { EventRow } from "@/lib/types/database";
+import type { EventRow } from "@/lib/db/rows";
 import { eventEndMs } from "./status";
 
 export type CalendarEvent = Pick<

@@ -4,17 +4,19 @@ import {
   MANAGED_IMAGE_SPECS,
   type ManagedImageKind,
 } from "./managed-image-specs";
+import { headerMatchesFormat, inspectBlobHeader } from "@/lib/media-formats";
 import {
   consumeRateLimit,
   RATE_LIMITS,
 } from "@/lib/security/rate-limit";
-import {
-  extractStorageObjectPath,
-  getStoragePublicUrl,
-  removeStorageObject,
-  uploadToBucket,
-} from "@/lib/supabase/storage";
+import { removeFiles, storeFile } from "@/lib/storage";
+import { publicFilePath, publicFileUrl } from "@/lib/storage/address.mts";
 import { finalizeStoredUpload } from "@/lib/uploads/finalize";
+import {
+  descriptorFromFile,
+  newUploadPath,
+  validateUploadDescriptor,
+} from "@/lib/uploads/policy";
 import { UUID_REGEX_SOURCE } from "@/lib/utils/id";
 
 export type { ManagedImageKind } from "./managed-image-specs";
@@ -43,7 +45,7 @@ function escapeRegExp(value: string): string {
  */
 function trustedManagedPath(kind: ManagedImageKind, rawUrl: string): string | null {
   const spec = MANAGED_IMAGE_SPECS[kind];
-  const path = extractStorageObjectPath(spec.bucket, rawUrl);
+  const path = publicFilePath(spec.bucket, rawUrl);
   if (!path || path.includes("/")) return null;
 
   const expected = new RegExp(
@@ -58,30 +60,31 @@ export function isManagedImageUrl(kind: ManagedImageKind, url: string): boolean 
   return trustedManagedPath(kind, url) !== null;
 }
 
-/** Satu pintu upload untuk seluruh gambar admin yang punya lifecycle DB. */
-export async function uploadManagedImage(
+/** Simpan gambar kecil yang terlanjur dikirim bersama formulirnya. */
+async function uploadManagedImage(
   kind: ManagedImageKind,
   file: File,
-  options: { adminId?: string } = {},
+  adminId: string,
 ): Promise<UploadManagedImageResult> {
-  if (options.adminId) {
-    const limited = await consumeRateLimit(RATE_LIMITS.adminUpload, [
-      options.adminId,
-    ]);
-    if (!limited.ok) return { ok: false, error: limited.error };
-    if (!limited.allowed) {
-      return {
-        ok: false,
-        error: `Kuota unggah admin tercapai. Coba lagi dalam ${limited.retryAfterSeconds} detik.`,
-      };
-    }
+  const limited = await consumeRateLimit(RATE_LIMITS.adminUpload, [adminId]);
+  if (!limited.ok) return { ok: false, error: limited.error };
+  if (!limited.allowed) {
+    return {
+      ok: false,
+      error: `Kuota unggah admin tercapai. Coba lagi dalam ${limited.retryAfterSeconds} detik.`,
+    };
   }
-  const spec = MANAGED_IMAGE_SPECS[kind];
-  const uploaded = await uploadToBucket(spec.bucket, file, spec.prefix);
-  if (uploaded.error || !uploaded.url) {
-    return { ok: false, error: uploaded.error ?? "Gagal mengunggah gambar" };
+  const policy = validateUploadDescriptor(descriptorFromFile(kind, file));
+  if (!policy.ok) return policy;
+  const { bucket, format, extension } = policy;
+  if (!headerMatchesFormat(format, await inspectBlobHeader(file))) {
+    return { ok: false, error: "Isi file tidak cocok dengan format gambar." };
   }
-  return { ok: true, asset: { kind, url: uploaded.url } };
+  const path = newUploadPath(kind, extension, "admin");
+  if (!(await storeFile(bucket, path, file, format.canonicalMime))) {
+    return { ok: false, error: "Gagal mengunggah gambar" };
+  }
+  return { ok: true, asset: { kind, url: publicFileUrl(bucket, path) } };
 }
 
 /**
@@ -106,7 +109,7 @@ export async function finalizeManagedImageTicket(
       !ticket.path.includes("/"),
     acceptDescriptor: (policy) => policy.mediaType === "photo",
     cleanup: async (ticket) => {
-      await removeStorageObject(ticket.bucket, ticket.path);
+      await removeFiles(ticket.bucket, [ticket.path]);
     },
   });
   if (!finalized.ok) {
@@ -131,7 +134,7 @@ export async function finalizeManagedImageTicket(
     ok: true,
     asset: {
       kind,
-      url: getStoragePublicUrl(spec.bucket, finalized.ticket.path),
+      url: publicFileUrl(spec.bucket, finalized.ticket.path),
     },
   };
 }
@@ -153,7 +156,7 @@ export async function resolveManagedImageFromForm(
   }
   const file = formData.get(formKey);
   if (file instanceof File && file.size > 0) {
-    return uploadManagedImage(kind, file, { adminId });
+    return uploadManagedImage(kind, file, adminId);
   }
   return { ok: true };
 }
@@ -180,7 +183,7 @@ export async function removeManagedImageIfUnused(
     return false;
   }
 
-  return removeStorageObject(MANAGED_IMAGE_SPECS[asset.kind].bucket, path);
+  return removeFiles(MANAGED_IMAGE_SPECS[asset.kind].bucket, [path]);
 }
 
 export async function removeManagedImagesIfUnused(

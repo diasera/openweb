@@ -1,54 +1,36 @@
 import { NextResponse } from "next/server";
-import { guardPublicMutation } from "@/lib/api/public-mutation";
-import { invalidJsonResponse } from "@/lib/api/responses";
-import { getVisitorId } from "@/lib/visitors";
-import { getUserAgent } from "@/lib/utils/request";
-import { readJsonBody } from "@/lib/api/request";
+import { z } from "zod";
+import { readPublicMutation } from "@/lib/api/public-mutation";
+import { failureResponse, tooManyRequestsResponse } from "@/lib/api/responses";
+import { validatePushSubscriptionPayload } from "@/lib/push/subscriptions";
 import { RATE_LIMITS } from "@/lib/security/rate-limit";
-import {
-  savePushSubscription,
-  validatePushSubscriptionPayload,
-} from "@/lib/push/subscriptions";
+import { attempt } from "@/lib/store/job";
+import { savePushDevice } from "@/lib/store/push";
+import { getUserAgent } from "@/lib/utils/request";
+import { ensureVisitorId } from "@/lib/visitors";
+
+const schema = z.unknown().transform((body, context) => {
+  const device = validatePushSubscriptionPayload(body);
+  if (device) return device;
+  context.addIssue({ code: "custom", message: "Langganan push tidak valid." });
+  return z.NEVER;
+});
 
 /** POST /api/push/subscribe — tautkan langganan push per perangkat ke
  *  pengunjung (dipanggil hook lonceng & service worker saat resubscribe). */
-export async function POST(req: Request) {
-  const guarded = await guardPublicMutation(
-    req,
-    RATE_LIMITS.pushSubscribe,
-    "Kamu tidak dapat mengaktifkan notifikasi.",
-  );
-  if (!guarded.ok) return guarded.response;
-
-  const body = await readJsonBody(req, 2048);
-  if (!body.ok) return invalidJsonResponse(body);
-
-  const subscription = validatePushSubscriptionPayload(body.data);
-  if (!subscription) {
-    return NextResponse.json(
-      { error: "Langganan push tidak valid." },
-      { status: 400 },
-    );
-  }
-
-  const vid = await getVisitorId(true, req.headers);
-  if (!vid) {
-    return NextResponse.json(
-      { error: "Terlalu banyak permintaan. Coba lagi sebentar." },
-      { status: 429 },
-    );
-  }
-
-  const saved = await savePushSubscription({
-    visitorId: vid,
-    ...subscription,
-    userAgent: getUserAgent(req.headers),
+export async function POST(request: Request) {
+  const input = await readPublicMutation(request, {
+    policy: RATE_LIMITS.pushSubscribe,
+    blocked: "Kamu tidak dapat mengaktifkan notifikasi.",
+    schema,
+    maxBytes: 2048,
   });
-  if (saved.error) {
-    return NextResponse.json(
-      { error: "Gagal menyimpan langganan push." },
-      { status: 500 },
-    );
-  }
-  return NextResponse.json({ ok: true });
+  if (!input.ok) return input.response;
+
+  const visitorId = await ensureVisitorId(request.headers);
+  if (!visitorId) return tooManyRequestsResponse();
+  const saved = await attempt("push:subscribe", "Gagal menyimpan langganan push.", () =>
+    savePushDevice(visitorId, input.data, getUserAgent(request.headers)),
+  );
+  return saved.ok ? NextResponse.json({ ok: true }) : failureResponse(saved);
 }

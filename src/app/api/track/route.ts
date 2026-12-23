@@ -1,24 +1,19 @@
 import { after, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { isSupabaseConfigured } from "@/lib/supabase/public";
-import { getClientIp, getUserAgent, parseDevice } from "@/lib/utils/request";
-import { getVisitorId, recordVisit } from "@/lib/visitors";
 import { mutationPrerequisiteResponse } from "@/lib/api/public-mutation";
+import { hasDatabase } from "@/lib/db";
 import { runScheduledMaintenance } from "@/lib/security/maintenance";
+import { ensureVisitorId, trackVisit } from "@/lib/visitors";
 
 /** POST /api/track — catat kunjungan tanpa memengaruhi akses baca publik. */
 export async function POST(request: Request) {
-  if (!isSupabaseConfigured()) return new NextResponse(null, { status: 204 });
+  const tracked = new NextResponse(null, { status: 204 });
+  if (!hasDatabase()) return tracked;
   const prerequisite = mutationPrerequisiteResponse(request);
   if (prerequisite) return prerequisite;
 
-  const hdrs = await headers();
-  const ip = getClientIp(hdrs);
-  const userAgent = getUserAgent(hdrs);
-
-  const vid = await getVisitorId(true, hdrs);
-  if (!vid) return new NextResponse(null, { status: 204 });
-  await recordVisit(vid, ip, userAgent, parseDevice(userAgent, hdrs));
+  const visitorId = await ensureVisitorId(request.headers);
+  if (!visitorId) return tracked;
+  await trackVisit(visitorId, request.headers);
   after(runScheduledMaintenance);
-  return new NextResponse(null, { status: 204 });
+  return tracked;
 }

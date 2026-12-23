@@ -1,11 +1,11 @@
 import { FolderOpen, Images, MessageSquareText } from "lucide-react";
 import { requireFeature } from "@/lib/auth";
 import {
+  getAdminAlbumOptions,
   getAdminMedia,
   getMediaStatusCounts,
   type MediaFilter,
-} from "@/lib/admin/media";
-import { getAdminAlbumOptions } from "@/lib/admin/albums";
+} from "@/lib/admin";
 import { isOneOf } from "@/lib/admin/guard";
 import { adminFeatureHref, MEDIA_ADMIN_SECTIONS } from "@/lib/constants";
 import { buildAdminPageMetadata } from "@/lib/seo";

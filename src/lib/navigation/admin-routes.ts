@@ -4,6 +4,7 @@
  * 565 baris registry format unggahan ke root bundle.
  */
 import type { SkeletonLayoutId } from "@/lib/navigation/app-routes";
+import type { SiteSettingsTabId } from "@/lib/site-config/options";
 
 // Fitur admin — sumber tunggal untuk menu, guard route, & editor izin admin.
 export const ADMIN_FEATURES = [
@@ -53,6 +54,11 @@ export function adminFeatureHref(feature: AdminFeature): string {
 /** Tab filter tertentu pada daftar admin (?status=…), sama dengan href AdminTabs. */
 export function adminFilterHref(feature: AdminFeature, status: string): string {
   return `${adminFeatureHref(feature)}?status=${encodeURIComponent(status)}`;
+}
+
+/** Tautan ke salah satu tab Pengaturan. */
+export function adminSettingsHref(tab: SiteSettingsTabId): string {
+  return `${adminFeatureHref("setting")}?tab=${tab}`;
 }
 
 const ADMIN_CHILD_FEATURES = ADMIN_FEATURES.filter(

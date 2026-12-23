@@ -1,4 +1,4 @@
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 
 export type HeroSettings = Pick<
   SiteSettingsRow,

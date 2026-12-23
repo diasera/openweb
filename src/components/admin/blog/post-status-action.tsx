@@ -2,7 +2,7 @@
 
 import { Archive, Send } from "lucide-react";
 import { setPostStatus } from "@/app/profil/(admin)/blog/actions";
-import type { PostStatus } from "@/lib/types/database";
+import type { PostStatus } from "@/lib/db/rows";
 import { IconAction } from "../admin-actions";
 
 /** Terbitkan draf/arsip, atau arsipkan artikel yang sudah terbit. */

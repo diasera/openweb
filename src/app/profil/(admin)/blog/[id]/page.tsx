@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireFeature } from "@/lib/auth";
-import { getPostById } from "@/lib/admin/blog";
+import { getPostById } from "@/lib/admin";
 import { getSettings } from "@/lib/data";
 import { buildAdminPageMetadata } from "@/lib/seo";
 import { getSiteOrigin } from "@/lib/site-config";

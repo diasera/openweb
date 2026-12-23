@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_SETTINGS } from "@/lib/data/demo";
+import { DEMO_SETTINGS } from "@/lib/data/demo/content";
+import type { PublicMedia } from "@/lib/data/shapes";
 import {
   albumPositions,
   mediaDescription,
@@ -9,11 +10,10 @@ import {
 } from "@/lib/seo/media";
 import { mediaStructuredData } from "@/lib/seo/structured-data";
 import { xmlEscape } from "@/lib/seo/xml";
-import type { MediaRow } from "@/lib/types/database";
 
 const settings = { ...DEMO_SETTINGS, site_name: "Ruang Uji", site_url: "https://contoh.test" };
 
-function pin(overrides: Partial<MediaRow> = {}): MediaRow {
+function pin(overrides: Partial<PublicMedia> = {}): PublicMedia {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     type: "photo",
@@ -29,9 +29,6 @@ function pin(overrides: Partial<MediaRow> = {}): MediaRow {
     source: "admin",
     width: 1200,
     height: 1600,
-    ip_address: null,
-    reviewed_by: null,
-    reviewed_at: null,
     album_id: null,
     // 14.05 WIB (zona situs bawaan Asia/Jakarta).
     created_at: "2026-12-16T07:05:00.000Z",

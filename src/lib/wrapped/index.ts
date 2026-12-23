@@ -1,17 +1,16 @@
 import "server-only";
-import { unstable_cache } from "next/cache";
 import {
   getAlbumSummaries,
   getApprovedMedia,
+  getMediaMemberTagPairs,
   getMembers,
   getPastEvents,
+  getPlaylist,
   getPublicMessages,
   getPublishedPosts,
   getUpcomingEvents,
 } from "@/lib/data";
-import { getPublicMusicTracks } from "@/lib/data/music";
-import { optionalRead } from "@/lib/data/read";
-import { getMediaMemberTagPairs } from "@/lib/members/activity";
+import { stored } from "@/lib/data/source";
 import { mediaMentionValues } from "@/lib/members/mention-values";
 import { textMentionsMember } from "@/lib/members/name-match";
 import { parseSongfessContent } from "@/lib/messages/songfess";
@@ -111,28 +110,24 @@ function monthOf(iso: string | null | undefined): number | null {
 }
 
 /**
- * Rangkuman "Kilas Balik" komunitas tanpa tabel baru: seluruh sumber dibaca
- * paralel lewat `optionalRead` sehingga satu modul kosong tidak menjatuhkan
- * halaman. Mendukung filter per tahun (`?tahun=YYYY`) atau sepanjang masa.
+ * Rangkuman "Kilas Balik" komunitas tanpa tabel baru, per tahun (`?tahun=YYYY`)
+ * atau sepanjang masa. Bila satu sumber gagal dibaca, rangkumannya tidak
+ * disimpan: versi terakhir yang lengkap tetap tampil, bukan angka yang kurang.
  */
 async function computeCommunityWrapped(
   requestedYear?: number | null,
 ): Promise<CommunityWrappedData> {
   const [media, posts, members, upcoming, past, albums, messages, tracks, tagPairs] =
     await Promise.all([
-      optionalRead(
-        "wrapped-media",
-        () => getApprovedMedia({ limit: 500, slideCounts: false }),
-        [],
-      ),
-      optionalRead("wrapped-posts", () => getPublishedPosts(250), []),
-      optionalRead("wrapped-members", () => getMembers(), []),
-      optionalRead("wrapped-events-up", () => getUpcomingEvents(50), []),
-      optionalRead("wrapped-events-past", () => getPastEvents(50), []),
-      optionalRead("wrapped-albums", () => getAlbumSummaries(), []),
-      optionalRead("wrapped-messages", () => getPublicMessages({ limit: 250 }), []),
-      optionalRead("wrapped-music", () => getPublicMusicTracks(), []),
-      optionalRead("wrapped-member-tags", () => getMediaMemberTagPairs(), null),
+      getApprovedMedia({ limit: 500, slideCounts: false }),
+      getPublishedPosts(250),
+      getMembers(),
+      getUpcomingEvents(50),
+      getPastEvents(50),
+      getAlbumSummaries(),
+      getPublicMessages({ limit: 250 }),
+      getPlaylist(),
+      getMediaMemberTagPairs(),
     ]);
 
   const events = [...upcoming, ...past];
@@ -390,10 +385,9 @@ async function computeCommunityWrapped(
   };
 }
 
-const cachedCommunityWrapped = unstable_cache(
-  async (yearKey: string) =>
-    computeCommunityWrapped(yearKey === "all" ? null : Number(yearKey)),
-  ["community-wrapped"],
+const cachedCommunityWrapped = stored(
+  (yearKey: string) => computeCommunityWrapped(yearKey === "all" ? null : Number(yearKey)),
+  "community-wrapped",
   { revalidate: 300, tags: ["wrapped"] },
 );
 

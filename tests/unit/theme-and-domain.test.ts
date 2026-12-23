@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  ensureMemberSlugs,
   memberProfilePath,
-  nextAvailableMemberSlug,
+  RESERVED_MEMBER_SLUGS,
   slugifyMemberName,
 } from "@/lib/members/slug";
+import { firstFreeSlug } from "@/lib/utils/slug";
 import {
   encodeSongfessContent,
   MAX_SONGFESS_TEXT_LENGTH,
@@ -190,19 +190,20 @@ describe("Songfess encoder & parser", () => {
 describe("Member slug contract", () => {
   it("menghindari rute admin terpesan dan menomori tabrakan nama secara deterministik", () => {
     expect(slugifyMemberName("Nadia Putri, S.Kom.")).toBe("nadia-putri-s-kom");
-    expect(nextAvailableMemberSlug("Login", [])).toBe("login-2");
-    expect(nextAvailableMemberSlug("Budi", ["budi", "budi-2"])).toBe("budi-3");
-    // Mempertahankan slug lama bila masih varian nama yang sama
-    expect(nextAvailableMemberSlug("Budi", ["budi"], "budi-2")).toBe("budi-2");
+    expect(slugifyMemberName("  Dímás  ")).toBe("dimas");
+    expect(slugifyMemberName("山田")).toBe("member");
 
-    const members = ensureMemberSlugs([
-      { name: "Raka", slug: null },
-      { name: "Raka", slug: null },
-    ]);
-    expect(members.map((m) => memberProfilePath(m))).toEqual([
-      "/profil/raka",
-      "/profil/raka-2",
-    ]);
+    for (const name of ["Admin", "Login", "Setup", "Ringkasan"]) {
+      const slug = slugifyMemberName(name);
+      expect(firstFreeSlug(slug, RESERVED_MEMBER_SLUGS)).toBe(`${slug}-2`);
+    }
+    expect(firstFreeSlug("budi", new Set(["budi", "budi-2"]))).toBe("budi-3");
+    expect(firstFreeSlug("dimas-2", new Set(["dimas", "dimas-2"]))).toBe("dimas-2-2");
+    // Mempertahankan slug lama bila masih varian nama yang sama
+    expect(firstFreeSlug("budi", new Set(["budi"]), "budi-2")).toBe("budi-2");
+    expect(firstFreeSlug("budi", new Set(), "budi-2")).toBe("budi-2");
+    expect(firstFreeSlug("budi", new Set(), "dimas-2")).toBe("budi");
+    expect(memberProfilePath({ slug: "budi-2" })).toBe("/profil/budi-2");
   });
 });
 

@@ -1,4 +1,4 @@
-import type { BlogPostRow, MediaRow } from "@/lib/types/database";
+import type { BlogPostRow, MediaRow } from "@/lib/db/rows";
 
 type MediaMentionSource = Pick<
   MediaRow,

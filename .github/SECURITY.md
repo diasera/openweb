@@ -9,8 +9,8 @@ Perbaikan keamanan hanya dirilis untuk versi minor terbaru.
 
 | Versi | Didukung |
 | --- | --- |
-| 1.1.x | ✅ |
-| < 1.1 | ❌ |
+| 1.5.x | ✅ |
+| < 1.5 | ❌ |
 
 ## Melaporkan celah keamanan
 
@@ -43,27 +43,35 @@ catatan rilis (bila kamu berkenan) setelah perbaikan dipublikasikan.
 
 Termasuk cakupan:
 
-- Kode di repository ini (`src/`, `supabase/schema.sql`, `scripts/`,
-  `public/sw.js`).
-- Kebijakan RLS, RPC, dan bucket Storage yang didefinisikan di `schema.sql`.
+- Kode di repository ini (`src/`, `database/`, `scripts/`, `public/sw.js`).
+- Kebijakan RLS, hak akses, dan bucket Storage yang didefinisikan di `database/`.
 
 Di luar cakupan:
 
 - Celah pada layanan pihak ketiga (Supabase, Vercel, dsb.) — laporkan langsung
   ke penyedianya.
-- Instalasi yang salah konfigurasi oleh pemiliknya (mis. service role key yang
-  terekspos, `TRUSTED_PROXY` yang tidak sesuai).
+- Instalasi yang salah konfigurasi oleh pemiliknya (mis. kunci rahasia Supabase
+  yang terekspos, `TRUSTED_PROXY` yang tidak sesuai).
 - Serangan yang memerlukan akses fisik ke perangkat atau akun owner.
 
 ## Praktik keamanan bagi pemilik instalasi
 
-- Jangan pernah commit `.env`, `.env.local`, service role key, atau
-  `AUTH_SECRET`. Rotasi secret yang pernah terekspos, termasuk di Git history.
-- Jalankan ulang `supabase/schema.sql` setiap memperbarui aplikasi agar
-  kebijakan RLS dan fungsi keamanan terbaru ikut terpasang.
+- Jangan pernah commit `.env` atau membagikan `DATABASE_URL`: nilainya membuka
+  seluruh data situs, termasuk rahasia yang disimpan di database. Ganti sandi
+  dan kunci yang pernah terekspos, termasuk di riwayat Git; caranya ada di
+  [Mengganti sandi dan rahasia](../docs/CONFIGURATION.md#mengganti-sandi-dan-rahasia).
+- Buat akun Owner segera setelah situs tayang. Pendaftar pertama menjadi
+  pemiliknya.
+- Di luar Vercel, jalankan `npm run db:migrate -- --apply` setiap memperbarui
+  aplikasi agar hak akses terbaru ikut terpasang. Build situs yang tayang di
+  Vercel melakukannya sendiri.
+- Setelah pindah dari versi 1.5 ke bawah, nonaktifkan kunci `anon` dan
+  `service_role` lama di dasbor Supabase. Aplikasi ini tidak memakainya lagi.
+- Folder `cadangan/` hasil `npm run db:backup` memuat data pribadi pengunjung.
+  Simpan di tempat aman dan jangan dibagikan.
 - Biarkan `TRUSTED_PROXY` kosong kecuali origin hanya menerima trafik dari
   proxy tepercaya.
 - Selalu perbarui ke versi terbaru.
 
 Ringkasan mekanisme keamanan aplikasi tersedia di bagian
-[Keamanan](../docs/ARCHITECTURE.md#keamanan-berlapis) pada dokumentasi arsitektur.
+[Keamanan](../docs/ARCHITECTURE.md#6-keamanan-berlapis) pada dokumentasi arsitektur.

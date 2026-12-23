@@ -1,9 +1,11 @@
 import "server-only";
 import { STORAGE_BUCKETS } from "@/lib/constants";
-import { isSchemaOutdatedError } from "@/lib/database/errors";
-import { consumeRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { getStoragePublicUrl } from "@/lib/supabase/storage";
+import { mediaFileUrl } from "@/lib/media/files";
+import { listFiles, removeFiles } from "@/lib/storage";
+import { articleFilesInUse } from "@/lib/store/content";
+import { attempt } from "@/lib/store/job";
+import { pinFilesInUse } from "@/lib/store/pins";
+import { songFilesInUse } from "@/lib/store/songs";
 import { UPLOAD_TICKET_TTL_SECONDS } from "./ticket";
 
 const SWEEP_BATCH = 100;
@@ -20,52 +22,15 @@ type SweepTarget = {
   graceMs: number;
   /** Hanya objek dengan nama yang cocok yang boleh disapu. */
   names?: RegExp;
-  /** Path yang masih dipakai; null bila status referensi tidak pasti. */
-  referencedPaths: (paths: string[]) => Promise<Set<string> | null>;
+  /** Path yang masih dirujuk database. */
+  inUse: (paths: string[]) => Promise<Set<string>>;
 };
 
-/**
- * Media dirujuk lewat kolom url di baris pin (`media`) maupun slide carousel
- * (`media_slides`).
- */
-async function referencedMediaPaths(paths: string[]) {
-  const urls = new Map(
-    paths.map((path) => [getStoragePublicUrl(STORAGE_BUCKETS.media, path), path]),
-  );
-  const sb = createAdminSupabase();
-  const candidates = [...urls.keys()];
-  const [pinUrls, slideUrls] = await Promise.all([
-    sb.from("media").select("url").in("url", candidates),
-    sb.from("media_slides").select("url").in("url", candidates),
-  ]);
-  if (pinUrls.error) return null;
-  // Tabel slide belum dimigrasi berarti belum ada slide; error lain fail-closed.
-  if (slideUrls.error && !isSchemaOutdatedError(slideUrls.error)) return null;
-  const referencedUrls = [
-    ...pinUrls.data.map((row) => row.url),
-    ...(slideUrls.data ?? []).map((row) => row.url),
-  ];
-  return new Set(
-    referencedUrls.flatMap((url) => (url ? (urls.get(url) ?? []) : [])),
-  );
-}
-
-async function referencedTrackPaths(paths: string[]) {
-  const { data, error } = await createAdminSupabase()
-    .from("music_tracks")
-    .select("storage_path")
-    .in("storage_path", paths);
-  if (error) return null;
-  return new Set(data.map((row) => row.storage_path));
-}
-
-async function referencedArticlePaths(paths: string[]) {
-  const { data, error } = await createAdminSupabase().rpc(
-    "blog_asset_paths_in_use",
-    { p_paths: paths },
-  );
-  if (error) return null;
-  return new Set(data ?? []);
+/** Berkas Pin dirujuk lewat alamat publiknya, bukan path-nya. */
+async function pinPathsInUse(paths: string[]): Promise<Set<string>> {
+  const byUrl = new Map(paths.map((path) => [mediaFileUrl(path), path]));
+  const used = await pinFilesInUse([...byUrl.keys()]);
+  return new Set([...used].flatMap((url) => byUrl.get(url) ?? []));
 }
 
 const SWEEP_TARGETS: readonly SweepTarget[] = [
@@ -73,25 +38,25 @@ const SWEEP_TARGETS: readonly SweepTarget[] = [
     bucket: STORAGE_BUCKETS.mediaInbox,
     folder: "public",
     graceMs: DIRECT_UPLOAD_GRACE_MS,
-    referencedPaths: referencedMediaPaths,
+    inUse: pinPathsInUse,
   },
   {
     bucket: STORAGE_BUCKETS.mediaInbox,
     folder: "admin",
     graceMs: DIRECT_UPLOAD_GRACE_MS,
-    referencedPaths: referencedMediaPaths,
+    inUse: pinPathsInUse,
   },
   {
     bucket: STORAGE_BUCKETS.music,
     folder: "tracks",
     graceMs: DIRECT_UPLOAD_GRACE_MS,
-    referencedPaths: referencedTrackPaths,
+    inUse: songFilesInUse,
   },
   {
     bucket: STORAGE_BUCKETS.musicInbox,
     folder: "tracks",
     graceMs: DIRECT_UPLOAD_GRACE_MS,
-    referencedPaths: referencedTrackPaths,
+    inUse: songFilesInUse,
   },
   {
     // Gambar inline artikel yang dibuang dari editor/draf tak pernah disimpan.
@@ -99,7 +64,7 @@ const SWEEP_TARGETS: readonly SweepTarget[] = [
     folder: "",
     graceMs: ARTICLE_IMAGE_GRACE_MS,
     names: /^(?:in|cover)-/,
-    referencedPaths: referencedArticlePaths,
+    inUse: articleFilesInUse,
   },
 ];
 
@@ -110,73 +75,49 @@ const SWEEP_TARGETS: readonly SweepTarget[] = [
  * terjangkau meski ada ratusan objek lama yang sah.
  */
 async function sweepTarget(target: SweepTarget, now: number): Promise<number> {
-  const storage = createAdminSupabase().storage.from(target.bucket);
+  const { bucket, folder, names } = target;
   const cutoff = now - target.graceMs;
-  const prefix = target.folder ? `${target.folder}/` : "";
+  const prefix = folder ? `${folder}/` : "";
   let offset = 0;
   let removedTotal = 0;
 
   for (let page = 0; page < SWEEP_MAX_PAGES; page += 1) {
-    const { data, error } = await storage.list(target.folder, {
-      limit: SWEEP_BATCH,
-      offset,
-      sortBy: { column: "created_at", order: "asc" },
-    });
-    if (error || !data || data.length === 0) break;
-
+    const objects = await listFiles(bucket, folder, { limit: SWEEP_BATCH, offset });
     // Folder tidak punya id/created_at; hanya objek file yang dinilai.
-    const files = data.flatMap((object) =>
+    const files = objects.flatMap((object) =>
       object.id && object.created_at
         ? [{ name: object.name, createdAt: Date.parse(object.created_at) }]
         : [],
     );
     const stale = files
-      .filter(
-        (file) =>
-          file.createdAt < cutoff && (!target.names || target.names.test(file.name)),
-      )
+      .filter((file) => file.createdAt < cutoff && (!names || names.test(file.name)))
       .map((file) => `${prefix}${file.name}`);
-    const reachedFresh = files.some((file) => file.createdAt >= cutoff);
 
-    let removed = 0;
-    if (stale.length > 0) {
-      const referenced = await target.referencedPaths(stale);
-      if (!referenced) break; // fail-closed: jangan hapus bila referensi tidak pasti
-      const abandoned = stale.filter((path) => !referenced.has(path));
-      if (abandoned.length > 0) {
-        const { error: removeError } = await storage.remove(abandoned);
-        if (!removeError) removed = abandoned.length;
-      }
-    }
+    // Bila daftar atau database gagal dibaca, galatnya menghentikan sapuan: tidak ada yang dihapus.
+    const referenced = stale.length > 0 ? await target.inUse(stale) : new Set<string>();
+    const abandoned = stale.filter((path) => !referenced.has(path));
+    const removed = (await removeFiles(bucket, abandoned)) ? abandoned.length : 0;
     removedTotal += removed;
 
-    if (reachedFresh || data.length < SWEEP_BATCH) break;
+    const reachedFresh = files.some((file) => file.createdAt >= cutoff);
+    if (reachedFresh || objects.length < SWEEP_BATCH) break;
     // Objek yang dihapus menggeser daftar; offset maju hanya sebanyak yang tersisa.
-    offset += data.length - removed;
+    offset += objects.length - removed;
   }
   return removedTotal;
 }
 
 /**
  * Bersihkan unggahan yang tidak pernah difinalisasi (tab ditutup, koneksi
- * putus) dan gambar artikel yang tidak lagi dirujuk. Dibatasi global.
+ * putus) dan gambar artikel yang tidak lagi dirujuk.
  */
 export async function sweepAbandonedUploads(): Promise<void> {
-  try {
-    const slot = await consumeRateLimit(RATE_LIMITS.uploadSweep, ["global"]);
-    if (!slot.ok || !slot.allowed) return;
-
-    const now = Date.now();
-    const removed = await Promise.all(
-      SWEEP_TARGETS.map((target) => sweepTarget(target, now)),
-    );
-    const total = removed.reduce((sum, count) => sum + count, 0);
-    if (total > 0) {
-      console.info("[uploads:sweep] objek yatim dibersihkan", { total });
-    }
-  } catch (error) {
-    console.warn("[uploads:sweep] sapuan gagal", {
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
+  const now = Date.now();
+  const swept = await Promise.all(
+    SWEEP_TARGETS.map((target) =>
+      attempt(`uploads:sweep ${target.bucket}`, "", () => sweepTarget(target, now)),
+    ),
+  );
+  const total = swept.reduce((sum, result) => sum + (result.ok ? result.data : 0), 0);
+  if (total > 0) console.info("[uploads:sweep] objek yatim dibersihkan", { total });
 }

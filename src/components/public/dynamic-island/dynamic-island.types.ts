@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { FeedbackStatus } from "@/lib/feedback/types";
-import type { EventRow, NotificationRow } from "@/lib/types/database";
+import type { EventRow, NotificationRow } from "@/lib/db/rows";
 
 /** Isi dasar island yang mengikuti halaman publik aktif. */
 export type IslandRouteConfig =

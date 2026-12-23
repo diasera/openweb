@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { useMotionValue, useSpring, useTransform } from "motion/react";
+import { prefersReducedMotion } from "@/lib/utils/dom";
 import {
   SPRING_LIQUID_JELLY,
   SPRING_LIQUID_LIFT,
@@ -24,10 +25,6 @@ export interface ScrubSlotRect {
   y: number;
   w: number;
   h: number;
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function trackOrigin(container: HTMLElement) {

@@ -29,7 +29,7 @@ import { useFormDirty } from "@/lib/hooks/use-form-dirty";
 import { hasPreparingImageDraft } from "@/lib/hooks/use-image-draft";
 import { useSaveShortcut } from "@/lib/hooks/use-save-shortcut";
 import { prepareFormManagedImageTickets } from "@/lib/uploads/form-images";
-import type { BlogPostRow, PostStatus } from "@/lib/types/database";
+import type { BlogPostRow, PostStatus } from "@/lib/db/rows";
 import { plainText } from "@/lib/utils/reading-time";
 import { slugify } from "@/lib/utils/slug";
 import { CategoryField, ChoiceChip, FormSection, TextAreaField, TextField } from "../form-controls";

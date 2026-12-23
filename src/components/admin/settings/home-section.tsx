@@ -23,7 +23,7 @@ import {
   SITE_CONFIG_LIMITS,
 } from "@/lib/site-config/client";
 import { zonedParts } from "@/lib/utils/time";
-import type { SiteSettingsRow } from "@/lib/types/database";
+import type { SiteSettingsRow } from "@/lib/db/rows";
 import { saveHomeSettings } from "@/app/profil/(admin)/setting/actions";
 import {
   FieldGroup,

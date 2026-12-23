@@ -8,6 +8,7 @@ import {
   FreshnessSync,
   readNotificationLastSeen,
 } from "@/components/public/notification-freshness";
+import { usePushKey } from "@/components/public/push-key";
 import {
   getDevicePushStatus,
   type DevicePushStatus,
@@ -18,7 +19,7 @@ import { LiquidBanner, type LiquidBannerTone } from "@/components/ui/liquid-bann
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Segmented } from "@/components/ui/segmented";
 import { useHydrated, useNow } from "@/lib/hooks/use-now";
-import type { NotificationRow } from "@/lib/types/database";
+import type { NotificationRow } from "@/lib/db/rows";
 import { isExternalHref, normalizeNotificationHref } from "@/lib/utils/url";
 
 type PublicNotification = Pick<
@@ -43,10 +44,11 @@ function DeviceStatusCard({
   bellEnabled: boolean;
 }) {
   const hydrated = useHydrated();
+  const pushKey = usePushKey();
   const status: DevicePushStatus | "demo" = !configured
     ? "demo"
     : hydrated
-      ? getDevicePushStatus()
+      ? getDevicePushStatus(pushKey)
       : "prompt";
 
   const meta: {
@@ -60,7 +62,7 @@ function DeviceStatusCard({
           icon: Info,
           tone: "info",
           title: "Mode Demo",
-          desc: "Contoh notifikasi komunitas — lonceng push aktif saat proyek terhubung Supabase & VAPID.",
+          desc: "Contoh notifikasi komunitas — lonceng push aktif saat situs terhubung ke database.",
         }
       : status === "granted" && bellEnabled
         ? {

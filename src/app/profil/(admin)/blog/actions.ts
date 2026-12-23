@@ -2,33 +2,29 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { requireFeature } from "@/lib/auth";
-import { createAdminSupabase } from "@/lib/supabase/admin";
-import { slugify, withPreviousSlug } from "@/lib/utils/slug";
-import { checkedMutation } from "@/lib/database/mutation";
-import { findAvailableSlug } from "@/lib/database/unique-slug";
-import { INVALID_INPUT, isOneOf, isValidId } from "@/lib/admin/guard";
-import { adminFeatureHref } from "@/lib/constants";
-import type { Database, PostStatus } from "@/lib/types/database";
 import {
-  validationErrorMessage,
   type ActionResult,
+  finishAction,
+  validationErrorMessage,
 } from "@/lib/action-result";
-import { syncMemberMentions } from "@/lib/members/mentions";
-import { blogMentionValues } from "@/lib/members/mention-values";
+import { INVALID_INPUT, isOneOf, isValidId } from "@/lib/admin/guard";
+import {
+  isManagedImageUrl,
+  type ManagedImageAsset,
+  removeManagedImagesIfUnused,
+  resolveManagedImageFromForm,
+} from "@/lib/assets/managed-images";
+import { requireFeature } from "@/lib/auth";
 import {
   articleImageSources,
   normalizeArticleHtml,
   normalizeArticleJson,
 } from "@/lib/blog/content";
-import {
-  isManagedImageUrl,
-  removeManagedImagesIfUnused,
-  resolveManagedImageFromForm,
-  type ManagedImageAsset,
-} from "@/lib/assets/managed-images";
+import { adminFeatureHref } from "@/lib/constants";
+import type { PostStatus } from "@/lib/db/rows";
 import { revalidateSeoIndexes } from "@/lib/seo/revalidate";
+import * as content from "@/lib/store/content";
+import { attempt } from "@/lib/store/job";
 
 const POST_STATUSES = ["draft", "published", "archived"] as const satisfies readonly PostStatus[];
 
@@ -43,25 +39,18 @@ const schema = z.object({
   status: z.enum(POST_STATUSES),
 });
 
-type Sb = SupabaseClient<Database>;
-
 /**
  * Gambar artikel (cover maupun inline) masih dipakai bila nama objeknya muncul
  * di cover_image_url atau content_html artikel mana pun. Gagal cek = dipertahankan.
  */
-async function isBlogAssetReferenced(sb: Sb, url: string): Promise<boolean> {
+async function isArticleImageInUse(url: string): Promise<boolean> {
   const name = new URL(url).pathname.split("/").pop();
   if (!name) return true;
-  const { data, error } = await sb.rpc("blog_asset_paths_in_use", {
-    p_paths: [decodeURIComponent(name)],
-  });
-  if (error) throw new Error(error.message);
-  return (data ?? []).length > 0;
+  return (await content.articleFilesInUse([decodeURIComponent(name)])).size > 0;
 }
 
-async function removeBlogAssetsIfUnused(sb: Sb, assets: ManagedImageAsset[]) {
-  await removeManagedImagesIfUnused(assets, (url) => isBlogAssetReferenced(sb, url));
-}
+const removeImagesIfUnused = (assets: readonly ManagedImageAsset[]) =>
+  removeManagedImagesIfUnused(assets, isArticleImageInUse);
 
 /** Gambar inline terkelola yang ada di `previousHtml` tetapi tidak lagi di `nextHtml`. */
 function droppedInlineImages(previousHtml: string, nextHtml = ""): ManagedImageAsset[] {
@@ -71,15 +60,27 @@ function droppedInlineImages(previousHtml: string, nextHtml = ""): ManagedImageA
     .map((url) => ({ kind: "blog-inline" as const, url }));
 }
 
+/** Gambar sebuah artikel yang tidak lagi muncul di versi barunya. */
+const replacedImages = (
+  previous: content.PreviousPost | null,
+  coverChanged: boolean,
+  nextHtml?: string,
+): ManagedImageAsset[] => [
+  ...(coverChanged && previous?.cover_image_url
+    ? [{ kind: "blog-cover" as const, url: previous.cover_image_url }]
+    : []),
+  ...droppedInlineImages(previous?.content_html ?? "", nextHtml),
+];
+
 /** Artikel tampil di admin, dasbor, beranda, /blog, detailnya, Kilas Balik, sitemap, dan feed. */
-function revalidateBlog(slugs: ReadonlyArray<string | null | undefined>) {
+function revalidateBlog(slugs: readonly string[]) {
   revalidatePath(adminFeatureHref("blog"));
   revalidatePath("/profil");
   revalidatePath("/");
   revalidatePath("/blog");
   revalidatePath("/kilas-balik");
   updateTag("wrapped");
-  for (const slug of new Set(slugs)) if (slug) revalidatePath(`/blog/${slug}`);
+  for (const slug of new Set(slugs)) revalidatePath(`/blog/${slug}`);
   revalidateSeoIndexes();
 }
 
@@ -102,189 +103,65 @@ export async function savePost(formData: FormData): Promise<ActionResult & { id?
     status: formData.get("status") ?? "draft",
   });
   if (!parsed.success) return { error: validationErrorMessage(parsed) };
-  const d = parsed.data;
-  const id = d.id || null;
-  const sb = createAdminSupabase();
+  const { id, title, excerpt, category, status, ...input } = parsed.data;
 
-  let contentJson: unknown = null;
+  let contentJson: object | null = null;
   try {
-    contentJson = d.content_json ? normalizeArticleJson(JSON.parse(d.content_json)) : null;
+    contentJson = input.content_json ? normalizeArticleJson(JSON.parse(input.content_json)) : null;
   } catch {
     return { error: "Konten editor tidak valid. Muat ulang halaman agar isi artikel tidak rusak." };
   }
+  const contentHtml = normalizeArticleHtml(input.content_html);
+  const tags = parseTags(input.tags);
 
-  const current = id
-    ? await checkedMutation(
-        "blog.load-update",
-        "Gagal membaca artikel sebelum diperbarui.",
-        sb
-          .from("blog_posts")
-          .select("id, slug, previous_slugs, published_at, author_name, cover_image_url, content_html")
-          .eq("id", id)
-          .maybeSingle(),
-      )
-    : null;
-  if (current && !current.ok) return { error: current.error };
+  // Cover opsional — diperiksa terakhir, setelah semua isian lolos.
+  const cover = await resolveManagedImageFromForm("blog-cover", formData, "cover", admin.id);
+  if (!cover.ok) return { error: cover.error };
+  const removesCover = formData.get("cover_remove") === "1";
 
-  const slugResult = await findAvailableSlug(
-    "blog",
-    slugify(d.title) || "artikel",
-    id,
-    (pattern) => sb.from("blog_posts").select("id, slug").like("slug", pattern).limit(200),
-    current?.data.slug,
-  );
-  if (!slugResult.ok) return { error: slugResult.error };
-  const slug = slugResult.data;
-
-  // published_at hanya di-set saat pertama kali terbit.
-  const publishedAt =
-    d.status === "published"
-      ? (current?.data.published_at ?? new Date().toISOString())
-      : undefined;
-  const tags = parseTags(d.tags);
-
-  // Verifikasi tiket cover dilakukan terakhir setelah semua validasi/query awal lolos
-  // agar file baru tidak menjadi yatim bila ID atau konten artikel bermasalah.
-  const uploaded = await resolveManagedImageFromForm(
-    "blog-cover",
-    formData,
-    "cover",
-    admin.id,
-  );
-  if (!uploaded.ok) return { error: uploaded.error };
-  const uploadedCover: ManagedImageAsset | undefined = uploaded.asset;
-  const removeCover = !uploadedCover && formData.get("cover_remove") === "1";
-  const coverChanged = Boolean(uploadedCover || removeCover);
-
-  const contentHtml = normalizeArticleHtml(d.content_html);
-  // content_text & reading_minutes dihitung otomatis oleh trigger DB saat content_html disimpan,
-  // sehingga instalasi lama sebelum migrasi schema.sql tetap bisa menyimpan artikel tanpa error.
-  const payload = {
-    title: d.title,
-    slug,
-    // URL yang pernah terbit tetap hidup: slug lama dialihkan ke slug baru.
-    ...(current?.data.published_at && current.data.slug !== slug
-      ? { previous_slugs: withPreviousSlug(current.data.previous_slugs, current.data.slug, slug) }
-      : {}),
-    excerpt: d.excerpt || null,
-    category: d.category || null,
-    tags: tags.length ? tags : null,
-    content_html: contentHtml,
-    content_json: contentJson,
-    status: d.status,
-    ...(uploadedCover
-      ? { cover_image_url: uploadedCover.url }
-      : removeCover
-        ? { cover_image_url: null }
-        : {}),
-    ...(publishedAt ? { published_at: publishedAt } : {}),
-    ...(id ? {} : { author_id: admin.id, author_name: admin.name }),
-  };
-  const mentionValues = blogMentionValues({
-    title: d.title,
-    excerpt: d.excerpt,
-    category: d.category,
-    tags,
-    // Artikel baru ditulis admin ini; artikel lama memakai penulis tersimpan.
-    author_name: current ? current.data.author_name : admin.name,
-    content_html: contentHtml,
-  });
-
-  if (id) {
-    const updateQuery = sb.from("blog_posts").update(payload).eq("id", id);
-    // Cover yang diganti dijaga terhadap perubahan dari sesi lain.
-    const guardedUpdate = coverChanged
-      ? current?.data.cover_image_url
-        ? updateQuery.eq("cover_image_url", current.data.cover_image_url)
-        : updateQuery.is("cover_image_url", null)
-      : updateQuery;
-    const saved = await checkedMutation(
-      "blog.update",
-      "Gagal memperbarui artikel.",
-      guardedUpdate.select("id").maybeSingle(),
+  const fallback = id ? "Gagal memperbarui artikel." : "Gagal membuat artikel.";
+  const saved = await attempt("blog:save", fallback, () =>
+    content.savePost(
+      id || null,
       {
-        duplicateMessage: "URL artikel sudah dipakai. Coba judul lain.",
-        notFoundMessage: "Artikel berubah di sesi lain. Muat ulang sebelum menyimpan kembali.",
+        title,
+        excerpt: excerpt || null,
+        category: category || null,
+        tags: tags.length ? tags : null,
+        content_html: contentHtml,
+        content_json: contentJson,
+        status,
+        cover_image_url: cover.asset?.url ?? (removesCover ? null : undefined),
       },
-    );
-    if (!saved.ok) {
-      if (uploadedCover) await removeBlogAssetsIfUnused(sb, [uploadedCover]);
-      return { error: saved.error };
-    }
-    const replacedCover =
-      coverChanged && current?.data.cover_image_url && current.data.cover_image_url !== uploadedCover?.url
-        ? [{ kind: "blog-cover" as const, url: current.data.cover_image_url }]
-        : [];
-    await removeBlogAssetsIfUnused(sb, [
-      ...replacedCover,
-      ...droppedInlineImages(current?.data.content_html ?? "", contentHtml),
-    ]);
-    await syncMemberMentions({ blogPostId: id }, mentionValues);
-    revalidateBlog([current?.data.slug, slug]);
-    return { id };
-  }
-
-  const saved = await checkedMutation(
-    "blog.create",
-    "Gagal membuat artikel.",
-    sb.from("blog_posts").insert(payload).select("id").maybeSingle(),
-    { duplicateMessage: "URL artikel sudah dipakai. Coba judul lain." },
+      admin,
+    ),
   );
   if (!saved.ok) {
-    if (uploadedCover) await removeBlogAssetsIfUnused(sb, [uploadedCover]);
+    if (cover.asset) await removeImagesIfUnused([cover.asset]);
     return { error: saved.error };
   }
-  await syncMemberMentions({ blogPostId: saved.data.id }, mentionValues);
-  revalidateBlog([slug]);
+  const { slug, previous } = saved.data;
+  const coverChanged = Boolean(cover.asset) || removesCover;
+  await removeImagesIfUnused(replacedImages(previous, coverChanged, contentHtml));
+  revalidateBlog(previous ? [previous.slug, slug] : [slug]);
   return { id: saved.data.id };
 }
 
 export async function setPostStatus(id: string, status: PostStatus): Promise<ActionResult> {
   await requireFeature("blog");
   if (!isValidId(id) || !isOneOf(status, POST_STATUSES)) return INVALID_INPUT;
-  const sb = createAdminSupabase();
-  const current = await checkedMutation(
-    "blog.load-status",
-    "Gagal membaca status artikel.",
-    sb.from("blog_posts").select("id, slug, published_at").eq("id", id).maybeSingle(),
+  const saved = await attempt("blog:status", "Gagal mengubah status artikel.", () =>
+    content.setPostStatus(id, status),
   );
-  if (!current.ok) return { error: current.error };
-
-  const patch: { status: PostStatus; published_at?: string } = { status };
-  if (status === "published" && !current.data.published_at) {
-    patch.published_at = new Date().toISOString();
-  }
-  const saved = await checkedMutation(
-    "blog.status",
-    "Gagal mengubah status artikel.",
-    sb.from("blog_posts").update(patch).eq("id", id).select("id").maybeSingle(),
-  );
-  if (!saved.ok) return { error: saved.error };
-  revalidateBlog([current.data.slug]);
-  return {};
+  return finishAction(saved, (slug) => revalidateBlog([slug]));
 }
 
 export async function deletePost(id: string): Promise<ActionResult> {
   await requireFeature("blog");
   if (!isValidId(id)) return INVALID_INPUT;
-  const sb = createAdminSupabase();
-  const deleted = await checkedMutation(
-    "blog.delete",
-    "Gagal menghapus artikel.",
-    sb
-      .from("blog_posts")
-      .delete()
-      .eq("id", id)
-      .select("id, slug, cover_image_url, content_html")
-      .maybeSingle(),
+  const deleted = await attempt("blog:delete", "Gagal menghapus artikel.", () =>
+    content.deletePost(id),
   );
-  if (!deleted.ok) return { error: deleted.error };
-  await removeBlogAssetsIfUnused(sb, [
-    ...(deleted.data.cover_image_url
-      ? [{ kind: "blog-cover" as const, url: deleted.data.cover_image_url }]
-      : []),
-    ...droppedInlineImages(deleted.data.content_html),
-  ]);
-  revalidateBlog([deleted.data.slug]);
-  return {};
+  if (deleted.ok) await removeImagesIfUnused(replacedImages(deleted.data, true));
+  return finishAction(deleted, ({ slug }) => revalidateBlog([slug]));
 }
