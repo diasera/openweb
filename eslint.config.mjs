@@ -5,6 +5,25 @@ import nextTypeScript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,
+  {
+    // Kode yang baru diunduh saat dipakai bisa gagal diunduh. Lewat satu pintu,
+    // halamannya tetap utuh dan alasannya bisa dibaca pengguna.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.name='dynamic']:not(CallExpression[callee.name='onDemand'] CallExpression)",
+          message: "Bungkus dengan onDemand dari @/components/ui/on-demand.",
+        },
+        {
+          selector: "AwaitExpression > ImportExpression",
+          message: "Pakai loadOnDemand dari @/lib/utils/on-demand.",
+        },
+      ],
+    },
+  },
   // Abaikan artefak build, deklarasi bawaan Next.js, direktori konfigurasi tersembunyi, dan folder referensi lokal.
   globalIgnores([
     ".next/**",

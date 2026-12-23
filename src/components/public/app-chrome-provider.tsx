@@ -23,6 +23,7 @@ import {
 import { TabBar } from "./tab-bar";
 import { DynamicIslandContext } from "./dynamic-island/dynamic-island-context";
 import { DynamicIslandViewport } from "./dynamic-island/dynamic-island-viewport";
+import { onDemand } from "@/components/ui/on-demand";
 import { ToastProvider } from "@/components/ui/toast";
 import type {
   IslandAnnouncement,
@@ -36,9 +37,8 @@ import type {
   PageChromeRegistration,
 } from "./dynamic-island/dynamic-island.types";
 
-const NotifPrompt = dynamic(
-  () => import("./notif-prompt").then((mod) => mod.NotifPrompt),
-  { ssr: false },
+const NotifPrompt = onDemand(() =>
+  dynamic(() => import("./notif-prompt").then((mod) => mod.NotifPrompt), { ssr: false }),
 );
 
 function resolveChromeConfig(
@@ -275,7 +275,7 @@ export function AppChromeProvider({
           </>
         )}
         {visible && canSubscribePush && page.notificationPromptVisible && (
-          <NotifPrompt siteName={siteName} />
+          <NotifPrompt siteName={siteName} whenFailed={null} />
         )}
       </ToastProvider>
     </DynamicIslandContext>

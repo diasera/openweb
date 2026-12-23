@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useToast } from "@/components/ui/toast";
 import type { StoryCardSpec } from "@/lib/story-card";
 import { cn } from "@/lib/utils/cn";
+import { loadOnDemand } from "@/lib/utils/on-demand";
 
 /**
  * Satu alur Kartu Story 9:16: render di perangkat, lalu bagikan atau unduh.
@@ -21,7 +22,9 @@ export function useStoryShare(spec: StoryCardSpec) {
     if (busy) return;
     setBusy(true);
     try {
-      const { shareOrDownloadStoryCard } = await import("@/lib/story-card");
+      const { shareOrDownloadStoryCard } = await loadOnDemand(
+        () => import("@/lib/story-card"),
+      );
       const outcome = await shareOrDownloadStoryCard(spec);
       if (outcome === "downloaded") {
         toast.success("Kartu Story 9:16 diunduh", {

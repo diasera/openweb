@@ -8,6 +8,7 @@ import {
 } from "@/lib/media-editor";
 import { loadImageElement } from "@/lib/media/image-element";
 import { formatUploadLimit, uploadMaxBytes } from "@/lib/constants";
+import { loadOnDemand } from "@/lib/utils/on-demand";
 import {
   canonicalMimeForFormat,
   resolveMediaFormat,
@@ -63,7 +64,7 @@ async function portableJpegFile(blob: Blob, source: File): Promise<File> {
 }
 
 async function convertHeicOnMainThread(file: File): Promise<Blob> {
-  const { heicTo, isHeic } = await import("heic-to/csp");
+  const { heicTo, isHeic } = await loadOnDemand(() => import("heic-to/csp"));
   if (!(await isHeic(file))) {
     throw new Error("Isi file tidak cocok dengan format HEIC/HEIF.");
   }

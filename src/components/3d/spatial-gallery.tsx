@@ -59,6 +59,23 @@ export function SpatialGallery({
 
   if (!activeItem) return null;
 
+  /** Pengganti panggung 3D di mode hemat, atau saat mesin 3D gagal diunduh. */
+  const lightCard = (
+    <MotionLink
+      href={`/pin/${activeItem.id}`}
+      prefetch={false}
+      aria-label={`Buka ${activeItem.title || "media"}`}
+      className="motion-pressable bg-surface-2 relative block aspect-4/5 h-3/4 max-w-[90%] overflow-hidden rounded-pin shadow-lg"
+    >
+      <MediaPreview
+        media={activeItem}
+        alt=""
+        sizes="(min-width: 640px) 264px, 216px"
+        seed={activeItem.id}
+      />
+    </MotionLink>
+  );
+
   return (
     <section
       aria-label="Galeri Spasial 3D"
@@ -99,21 +116,14 @@ export function SpatialGallery({
 
       <div className="relative grid h-[22.5rem] w-full place-items-center sm:h-[27.5rem]">
         {enabled ? (
-          <LazyGalleryStage items={items} activeIndex={clampedIndex} onChange={setActiveIndex} />
+          <LazyGalleryStage
+            items={items}
+            activeIndex={clampedIndex}
+            onChange={setActiveIndex}
+            whenFailed={lightCard}
+          />
         ) : (
-          <MotionLink
-            href={`/pin/${activeItem.id}`}
-            prefetch={false}
-            aria-label={`Buka ${activeItem.title || "media"}`}
-            className="motion-pressable bg-surface-2 relative block aspect-4/5 h-3/4 max-w-[90%] overflow-hidden rounded-pin shadow-lg"
-          >
-            <MediaPreview
-              media={activeItem}
-              alt=""
-              sizes="(min-width: 640px) 264px, 216px"
-              seed={activeItem.id}
-            />
-          </MotionLink>
+          lightCard
         )}
       </div>
 

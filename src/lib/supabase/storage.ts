@@ -1,4 +1,5 @@
 import "server-only";
+import { StorageApiError } from "@supabase/supabase-js";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { STORAGE_BUCKETS } from "@/lib/constants";
 import {
@@ -76,7 +77,9 @@ export async function verifyStoredObject(
       code: error?.name,
       message: error?.message,
     });
-    return { ok: false, reason: "unavailable" };
+    // Yang tidak ada di tempatnya tidak akan muncul sendiri; harus diunggah ulang.
+    const missing = error instanceof StorageApiError && error.statusCode === "404";
+    return { ok: false, reason: missing ? "invalid" : "unavailable" };
   }
   const contentType = data.contentType?.split(";", 1)[0]?.trim().toLowerCase();
   const expectedContentType = expectedMime

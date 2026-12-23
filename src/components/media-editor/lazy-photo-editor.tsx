@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { onDemand } from "@/components/ui/on-demand";
 import type { PhotoEditorProps } from "./photo-editor";
 
-const DynamicPhotoEditor = dynamic(
-  () => import("./photo-editor").then((mod) => mod.PhotoEditor),
-  { ssr: false },
+const DynamicPhotoEditor = onDemand(() =>
+  dynamic(() => import("./photo-editor").then((mod) => mod.PhotoEditor), { ssr: false }),
 );
 
 /**
@@ -15,5 +15,5 @@ const DynamicPhotoEditor = dynamic(
  */
 export function PhotoEditor(props: PhotoEditorProps) {
   if (!props.open) return null;
-  return <DynamicPhotoEditor {...props} />;
+  return <DynamicPhotoEditor {...props} onLoadFailed={props.onCancel} />;
 }

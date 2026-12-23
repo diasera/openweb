@@ -16,26 +16,29 @@ import type {
   IslandNotice,
   IslandRouteConfig,
 } from "./dynamic-island.types";
+// Dimuat bersama halamannya: pesan "koneksi terputus" harus bisa tampil justru
+// saat tidak ada jaringan untuk mengunduh penampilnya.
+import { NoticeView } from "./views/notice-view";
 import { RouteView } from "./views/route-view";
 import { useUnreadAnnouncement } from "./views/announcement-activity";
 import { useMusic } from "@/components/public/music";
 import { CrystalGlass } from "@/components/ui/crystal-glass";
+import { onDemand } from "@/components/ui/on-demand";
 import styles from "./dynamic-island.module.css";
 
-const NoticeView = dynamic(
-  () => import("./views/notice-view").then((mod) => mod.NoticeView),
-  { ssr: false },
+const ExpandedRouteView = onDemand(() =>
+  dynamic(
+    () =>
+      import("./views/expanded-route-view").then((mod) => mod.ExpandedRouteView),
+    { ssr: false },
+  ),
 );
 
-const ExpandedRouteView = dynamic(
-  () =>
-    import("./views/expanded-route-view").then((mod) => mod.ExpandedRouteView),
-  { ssr: false },
-);
-
-const MusicIslandView = dynamic(
-  () => import("./views/music-island-view").then((mod) => mod.MusicIslandView),
-  { ssr: false },
+const MusicIslandView = onDemand(() =>
+  dynamic(
+    () => import("./views/music-island-view").then((mod) => mod.MusicIslandView),
+    { ssr: false },
+  ),
 );
 
 type IslandView =
@@ -52,12 +55,13 @@ interface IslandViewContext {
   announcement: IslandAnnouncement | null;
   onExpand: (options?: IslandExpandOptions) => void;
   onCollapse: () => void;
+  onCloseMusic: () => void;
   focusSearch: boolean;
 }
 
 function renderView(view: IslandView, context: IslandViewContext) {
   if (view.kind === "notice") return <NoticeView notice={view.notice} />;
-  if (view.kind === "music") return <MusicIslandView />;
+  if (view.kind === "music") return <MusicIslandView onLoadFailed={context.onCloseMusic} />;
   if (view.kind === "expandedRoute") {
     return (
       <ExpandedRouteView
@@ -66,6 +70,7 @@ function renderView(view: IslandView, context: IslandViewContext) {
         event={context.event}
         announcement={context.announcement}
         onNavigate={context.onCollapse}
+        onLoadFailed={context.onCollapse}
         autoFocusSearch={context.focusSearch}
       />
     );
@@ -308,6 +313,7 @@ export const DynamicIslandViewport = memo(function DynamicIslandViewport({
                     announcement,
                     onExpand: handleExpand,
                     onCollapse: collapse,
+                    onCloseMusic: music.closePlayer,
                     focusSearch: Boolean(expanded?.focusSearch),
                   })}
                 </m.div>

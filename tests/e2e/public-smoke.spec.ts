@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { masonryImageSizes } from "@/components/ui/masonry";
 import { responsiveImageSizes } from "@/lib/media/display";
 import nextConfig from "../../next.config";
@@ -274,6 +274,154 @@ test.describe("Keyboard & dialog interactions", () => {
     });
     expect(tabBarCheck.lifted).toBeNull();
     expect(tabBarCheck.baseClip).toBe("none");
+  });
+});
+
+test.describe("Jaringan terputus saat situs dipakai", () => {
+  /** Formulir Buat Pin yang sudah berisi satu foto dan judul, siap dikirim. */
+  async function fillPinForm(page: Page) {
+    await page.goto("/buat", { waitUntil: "networkidle" });
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 64;
+      canvas.getContext("2d")!.fillRect(0, 0, 32, 32);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await page
+      .locator('input[type="file"]')
+      .first()
+      .setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    const title = page.locator('[name="title"]');
+    await title.fill("Judul yang harus bertahan");
+    const submit = page.getByRole("button", { name: "Bagikan Pin" });
+    await expect(submit).toBeEnabled();
+    return { title, submit };
+  }
+
+  test("kiriman Pin mendapat pesan yang jelas dan isiannya tidak hilang", async ({
+    page,
+    context,
+  }) => {
+    const { title, submit } = await fillPinForm(page);
+    await context.setOffline(true);
+    await submit.click();
+    await expect(page.getByText("Tidak dapat terhubung. Periksa koneksi").first()).toBeVisible();
+    await expect(title).toHaveValue("Judul yang harus bertahan");
+    await expect(submit).toBeEnabled();
+  });
+
+  test("editor foto yang belum terunduh tidak menghapus isian formulir", async ({
+    page,
+    context,
+  }) => {
+    const { title } = await fillPinForm(page);
+    const edit = page.getByRole("button", { name: "Edit foto" }).first();
+    await context.setOffline(true);
+    await edit.click();
+    await expect(page.getByText("Belum bisa dibuka").first()).toBeVisible();
+    await expect(title).toHaveValue("Judul yang harus bertahan");
+
+    await context.setOffline(false);
+    await edit.click();
+    await expect(page.getByRole("dialog", { name: "Edit foto" })).toBeVisible();
+    await expect(title).toHaveValue("Judul yang harus bertahan");
+  });
+
+  const PARTS: ReadonlyArray<{
+    name: string;
+    width: number;
+    open: (page: Page) => Promise<void>;
+    opened: (page: Page) => Locator;
+  }> = [
+    {
+      name: "panel cepat",
+      width: 1280,
+      open: (page) => page.keyboard.press("Control+k"),
+      opened: (page) => page.getByRole("combobox"),
+    },
+    {
+      name: "pemutar musik",
+      width: 1280,
+      open: (page) => page.getByRole("button", { name: /Aktifkan musik|Buka pemutar musik/ }).first().click(),
+      opened: (page) => page.getByRole("button", { name: "Tutup pemutar musik" }),
+    },
+    {
+      name: "menu tahan tombol Buat",
+      width: 390,
+      open: (page) => page.locator("[data-tab-fab]").dispatchEvent("contextmenu"),
+      opened: (page) => page.getByRole("menuitem", { name: "Pesan Anonim" }),
+    },
+  ];
+  for (const { name, width, open, opened } of PARTS) {
+    test(`${name} yang gagal diunduh tidak merusak halaman, lalu terbuka setelah tersambung`, async ({
+      page,
+      context,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/galeri", { waitUntil: "networkidle" });
+      await context.setOffline(true);
+      await open(page);
+      await expect(page.getByText("Periksa koneksi lalu coba lagi").first()).toBeVisible();
+      await expect(page.locator("#main-content")).toBeVisible();
+
+      await context.setOffline(false);
+      await open(page);
+      await expect(opened(page)).toBeVisible();
+    });
+  }
+
+  /** Gagalkan berkas yang tidak disebut di HTML halamannya, yaitu yang diunduh belakangan. */
+  async function failLateDownloads(page: Page) {
+    let html = "";
+    let failing = true;
+    let failed = 0;
+    await page.route("**/_next/static/chunks/**", (route) => {
+      if (!failing || html.includes(new URL(route.request().url()).pathname)) return route.continue();
+      failed += 1;
+      return route.abort();
+    });
+    return {
+      open: async (path: string) => {
+        html = await (await page.request.get(path)).text();
+        failed = 0;
+        await page.goto(path, { waitUntil: "networkidle" });
+        expect(failed, `berkas yang digagalkan di ${path}`).toBeGreaterThan(0);
+      },
+      recover: () => {
+        failing = false;
+      },
+    };
+  }
+
+  test("halaman tetap utuh walau semua yang diunduh belakangan gagal", async ({ page }) => {
+    const downloads = await failLateDownloads(page);
+    for (const path of ["/", "/galeri?view=3d", "/pesan", "/kilas-balik"]) {
+      await downloads.open(path);
+      await expect(page.locator("#main-content")).toBeVisible();
+      await expect(page.locator("header[data-dynamic-island]")).toBeVisible();
+      await expect(page.getByText("Halaman belum bisa dimuat")).toHaveCount(0);
+    }
+  });
+
+  test("panel yang masuk dengan animasi terlihat setelah pustaka animasinya sempat gagal", async ({
+    page,
+  }) => {
+    const downloads = await failLateDownloads(page);
+    await downloads.open("/galeri");
+    downloads.recover();
+    await page.keyboard.press("Control+k");
+    const panel = page.getByRole("dialog", { name: "Panel cepat situs" });
+    await expect
+      .poll(() =>
+        panel.evaluate((element) => {
+          let opacity = 1;
+          for (let node: Element | null = element; node; node = node.parentElement) {
+            opacity *= Number(getComputedStyle(node).opacity);
+          }
+          return opacity;
+        }),
+      )
+      .toBe(1);
   });
 });
 

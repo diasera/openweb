@@ -39,6 +39,7 @@ import {
   type SoundtrackState,
 } from "@/lib/music/soundtrack";
 import type { PublicMusicTrack } from "@/lib/music/types";
+import { loadOnDemand } from "@/lib/utils/on-demand";
 
 type LibraryStatus = "idle" | "loading" | "ready" | "empty" | "error";
 export type MusicRepeatMode = "off" | "all" | "one";
@@ -127,7 +128,9 @@ function isPlaybackAborted(error: unknown) {
 
 /** Muat sumber audio; reaktor frekuensi hanya untuk berkas yang aman CORS. */
 async function loadAudioSource(audio: HTMLAudioElement, url: string) {
-  const { isCorsSafeAudioUrl } = await import("@/lib/audio/audio-reactor");
+  const { isCorsSafeAudioUrl } = await loadOnDemand(
+    () => import("@/lib/audio/audio-reactor"),
+  );
   if (isCorsSafeAudioUrl(url, window.location.origin)) {
     audio.crossOrigin = "anonymous";
   } else {
@@ -209,11 +212,12 @@ export function MusicProvider({
       if (audioReactorRef.current) {
         audioReactorRef.current.start(audio);
       } else {
+        // Hanya hiasan: bila gagal diunduh, lagunya tetap jalan.
         void import("@/lib/audio/audio-reactor").then(({ AudioReactorController }) => {
           if (cancelled) return;
           audioReactorRef.current ??= new AudioReactorController();
           audioReactorRef.current.start(audio);
-        });
+        }, () => {});
       }
     } else {
       audioReactorRef.current?.stop();
@@ -236,8 +240,8 @@ export function MusicProvider({
     setStatus("loading");
     setError(null);
     const promise = (async () => {
-      const { fetchPublicMusicTracks } = await import(
-        "@/lib/music/browser-library"
+      const { fetchPublicMusicTracks } = await loadOnDemand(
+        () => import("@/lib/music/browser-library"),
       );
       const nextTracks = compatibleAudioTracks(await fetchPublicMusicTracks());
       setTracks(nextTracks);

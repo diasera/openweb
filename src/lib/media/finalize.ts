@@ -10,7 +10,7 @@ import {
   RATE_LIMITS,
   requestRateLimitIdentity,
 } from "@/lib/security/rate-limit";
-import type { AdminAccount, MediaType } from "@/lib/types/database";
+import type { AdminAccount, MediaStatus, MediaType } from "@/lib/types/database";
 import {
   finalizeStoredUploads,
   type FinalizedStoredUpload,
@@ -19,7 +19,7 @@ import {
   verifyUploadTicket,
   type UploadTicketPayload,
 } from "@/lib/uploads/ticket";
-import { removeMediaPathIfUnused } from "./upload";
+import { removeMediaPathIfUnused, storedMediaStatus } from "./upload";
 
 type CreateFinalizeInput = {
   mode: "create";
@@ -296,6 +296,16 @@ export async function finalizeMediaUpload(
     admin: context.admin,
     publicIp: context.publicIp,
   };
+}
+
+/**
+ * Status Pin yang sudah tersimpan dari tiket-tiket ini, bila ada. Formulir
+ * mengirim ulang ketika jawabannya hilang di jalan; itu bukan kiriman baru.
+ */
+export async function sentMediaStatus(tokens: readonly string[]): Promise<MediaStatus | null> {
+  const tickets = await Promise.all(tokens.map(verifyUploadTicket));
+  const paths = tickets.flatMap((ticket) => (isMediaTicket(ticket) ? ticket.path : []));
+  return paths.length === tokens.length ? storedMediaStatus(paths) : null;
 }
 
 /**

@@ -18,6 +18,7 @@ import {
 import { savePost } from "@/app/profil/(admin)/blog/actions";
 import { useIslandActions } from "@/components/public/dynamic-island";
 import { buttonClass } from "@/components/ui/button";
+import { onDemand } from "@/components/ui/on-demand";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SkeletonEditor, SkeletonScreen } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -38,16 +39,15 @@ import { SerpPreview } from "../serp-preview";
 import { useAdminAction } from "../use-admin-action";
 import type { RichEditorSnapshot } from "./rich-editor";
 
-const RichEditor = dynamic(
-  () => import("./rich-editor").then((mod) => mod.RichEditor),
-  {
+const RichEditor = onDemand(() =>
+  dynamic(() => import("./rich-editor").then((mod) => mod.RichEditor), {
     ssr: false,
     loading: () => (
       <SkeletonScreen label="Menyiapkan editor">
         <SkeletonEditor />
       </SkeletonScreen>
     ),
-  },
+  }),
 );
 
 const STATUS_CHOICES: ReadonlyArray<{ value: PostStatus; label: string; description: string }> = [

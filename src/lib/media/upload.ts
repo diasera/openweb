@@ -319,6 +319,24 @@ async function loadMediaItems(mediaId: string) {
   };
 }
 
+/** Status Pin yang isinya persis berkas-berkas ini, berurutan; `null` = belum ada. */
+export async function storedMediaStatus(
+  paths: readonly string[],
+): Promise<MediaStatus | null> {
+  const urls = paths.map((path) => getStoragePublicUrl(STORAGE_BUCKETS.media, path));
+  const { data } = await createAdminSupabase()
+    .from("media")
+    .select("id")
+    .eq("url", urls[0])
+    .maybeSingle();
+  const stored = data && (await loadMediaItems(data.id));
+  const same =
+    stored?.found &&
+    stored.items.length === urls.length &&
+    stored.items.every((item, index) => item.url === urls[index]);
+  return same ? stored.status : null;
+}
+
 /** Kegagalan RPC update_media_post → pesan untuk admin. */
 function updatePostErrorMessage(error: { code?: string; message?: string }): string {
   if (isSchemaOutdatedError(error)) return SCHEMA_OUTDATED_MESSAGE;

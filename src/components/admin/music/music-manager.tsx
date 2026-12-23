@@ -28,7 +28,7 @@ import { useToast } from "@/components/ui/toast";
 import { getActionError } from "@/lib/action-result";
 import { AUDIO_UPLOAD_ACCEPT, AUDIO_UPLOAD_HELP } from "@/lib/constants";
 import { prepareAudioFile, probePlayableMedia } from "@/lib/media-formats";
-import { requestSignedUpload, uploadFileDirectly } from "@/lib/uploads/client";
+import { uploadFile } from "@/lib/uploads/client";
 import type { MusicTrackRow } from "@/lib/types/database";
 import { formatClock } from "@/lib/utils/time";
 import { cn } from "@/lib/utils/cn";
@@ -42,6 +42,19 @@ function titleFromFile(file: File) {
   return file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim().slice(0, 120);
 }
 
+/** Lagu yang sedang dikirim; `ticket` terisi setelah terunggah, jadi menyimpan ulang tidak mengunggah ulang. */
+interface PendingSong {
+  file: File;
+  durationSeconds: number | null;
+  ticket?: string;
+}
+
+async function prepareSong(source: File): Promise<PendingSong> {
+  const { file } = await prepareAudioFile(source);
+  const { duration } = await probePlayableMedia(file, "audio");
+  return { file, durationSeconds: duration === null ? null : Math.round(duration) };
+}
+
 /**
  * Playlist website: unggah audio langsung ke Storage (signed URL/TUS, tidak
  * lewat server aplikasi) dengan progres, lalu kelola judul/artis, urutan,
@@ -52,11 +65,7 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
-  const pendingUploadRef = useRef<{
-    fileKey: string;
-    ticket: string;
-    durationSeconds: number | null;
-  } | null>(null);
+  const pendingUploadRef = useRef<PendingSong | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -75,41 +84,24 @@ export function MusicManager({ tracks }: { tracks: MusicTrackRow[] }) {
       return;
     }
 
-    const fileKey = `${file.name}:${file.size}:${file.lastModified}`;
     const nextSortOrder =
       tracks.reduce((max, item) => Math.max(max, item.sort_order), -1) + 1;
 
     setUploading(true);
-    setProgress(pendingUploadRef.current?.fileKey === fileKey ? 100 : 0);
+    setProgress(pendingUploadRef.current?.ticket ? 100 : 0);
     try {
-      let cached =
-        pendingUploadRef.current?.fileKey === fileKey
-          ? pendingUploadRef.current
-          : null;
-      if (!cached) {
-        const prepared = await prepareAudioFile(file);
-        const [signed, metadata] = await Promise.all([
-          requestSignedUpload("music", prepared.file),
-          probePlayableMedia(prepared.file, "audio"),
-        ]);
-        await uploadFileDirectly(prepared.file, signed, ({ percentage }) =>
-          setProgress(percentage),
-        );
-        cached = {
-          fileKey,
-          ticket: signed.ticket,
-          durationSeconds:
-            metadata.duration === null ? null : Math.round(metadata.duration),
-        };
-        pendingUploadRef.current = cached;
-      }
+      const pending = pendingUploadRef.current ?? (await prepareSong(file));
+      pendingUploadRef.current = pending;
+      pending.ticket ??= (
+        await uploadFile("music", pending.file, ({ percentage }) => setProgress(percentage))
+      ).ticket;
 
       const error = getActionError(
         await finalizeMusicUpload({
-          ticket: cached.ticket,
+          ticket: pending.ticket,
           title,
           artist: form.get("artist")?.toString().trim() ?? "",
-          durationSeconds: cached.durationSeconds,
+          durationSeconds: pending.durationSeconds,
           sortOrder: nextSortOrder,
         }),
       );

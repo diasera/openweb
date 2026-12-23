@@ -8,6 +8,7 @@ import {
   cleanupRejectedMediaFinalization,
   finalizeMediaUpload,
   mediaFinalizeErrorResponse,
+  sentMediaStatus,
 } from "@/lib/media/finalize";
 import {
   revalidateMediaAdminPages,
@@ -66,11 +67,23 @@ export async function POST(request: Request) {
     await cleanupRejectedMediaFinalization(body.data, { mode: "create" });
     return NextResponse.json({ error: "Data media tidak valid." }, { status: 400 });
   }
-  const finalized = await finalizeMediaUpload({
-    mode: "create",
-    request,
-    tokens: parsed.data.items.map((item) => item.ticket),
-  });
+  const tokens = parsed.data.items.map((item) => item.ticket);
+  const response = await save(request, tokens, parsed.data);
+  if (response.status !== 409) return response;
+  // Berkasnya bentrok: mungkin karena kiriman yang sama sudah tersimpan.
+  const status = await sentMediaStatus(tokens);
+  return status
+    ? NextResponse.json({ ok: true, approved: status === "approved" })
+    : response;
+}
+
+/** Periksa berkasnya, lalu simpan Pin-nya. */
+async function save(
+  request: Request,
+  tokens: readonly string[],
+  input: z.infer<typeof schema>,
+): Promise<Response> {
+  const finalized = await finalizeMediaUpload({ mode: "create", request, tokens });
   if (!finalized.ok) {
     return mediaFinalizeErrorResponse(finalized, "finalisasi");
   }
@@ -81,20 +94,20 @@ export async function POST(request: Request) {
       path: item.ticket.path,
       mediaType: item.mediaType,
       mimeType: item.mimeType,
-      width: parsed.data.items[index].width,
-      height: parsed.data.items[index].height,
+      width: input.items[index].width,
+      height: input.items[index].height,
     })),
-    title: parsed.data.title || null,
-    category: parsed.data.category || null,
-    caption: parsed.data.caption || null,
+    title: input.title || null,
+    category: input.category || null,
+    caption: input.caption || null,
     uploaderName: resolveUploaderName(
-      parsed.data.uploader_name,
+      input.uploader_name,
       approved ? finalized.admin?.name : null,
     ),
-    allowComments: parsed.data.allow_comments,
-    memberIds: parsed.data.member_ids ?? [],
-    music: parsed.data.music?.track_id
-      ? { trackId: parsed.data.music.track_id, startSeconds: parsed.data.music.start_seconds }
+    allowComments: input.allow_comments,
+    memberIds: input.member_ids ?? [],
+    music: input.music?.track_id
+      ? { trackId: input.music.track_id, startSeconds: input.music.start_seconds }
       : null,
     status: approved ? "approved" : "pending",
     source: approved ? "admin" : "public",

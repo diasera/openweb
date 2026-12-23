@@ -43,6 +43,7 @@ import { useToast } from "@/components/ui/toast";
 import type { CommunityWrappedData } from "@/lib/wrapped";
 import { buildQueryHref } from "@/lib/utils/url";
 import { cn } from "@/lib/utils/cn";
+import { loadOnDemand } from "@/lib/utils/on-demand";
 
 /**
  * Antarmuka interaktif Kilas Balik Komunitas: pemilih periode tahun,
@@ -96,8 +97,8 @@ export function WrappedShowcase({
     setExportingVideo(true);
     setVideoProgress(0);
     try {
-      const { exportWrappedVideoRecap } = await import(
-        "@/lib/story-card/video-recap"
+      const { exportWrappedVideoRecap } = await loadOnDemand(
+        () => import("@/lib/story-card/video-recap"),
       );
       const result = await exportWrappedVideoRecap({
         data,

@@ -43,6 +43,15 @@ dan proyek ini menganut [Semantic Versioning](https://semver.org/lang/id/).
 - Unggahan di atas 6 MB tidak lagi gagal dengan pesan koneksi terputus. Unggahan bertahap memakai alamat unggah bertanda tangan (`/storage/v1/upload/resumable/sign`), dan pesan galat membedakan file terlalu besar, penolakan penyimpanan, dan koneksi yang benar-benar terputus.
 - Sitemap meng-escape URL dan teks, sehingga tanda `&` atau `<` tidak lagi merusak seluruh `/sitemap.xml`.
 - Mengetik judul atau caption di Edit postingan tidak lagi membuat halamannya rusak.
+- Bagian situs yang baru diunduh saat dipakai tidak lagi mengganti seluruh halaman dengan layar galat ketika unduhannya gagal, misalnya karena perangkat sekejap offline. Ini berlaku untuk panel cepat, pemutar musik, editor foto, foto layar penuh, menu tahan tombol Buat, editor artikel, galeri 3D, dan hiasan 3D. Alasannya tampil di layar, isian formulir tetap ada, dan bagiannya bisa dibuka lagi setelah tersambung.
+- Panel dan pesan di kapsul atas tetap terlihat walau pustaka animasinya sempat gagal diunduh. Sebelumnya isinya transparan sampai halaman dimuat ulang.
+- Perangkat yang offline saat mengirim formulir tidak lagi melihat seluruh halamannya diganti layar galat. Pesannya tampil di kapsul atas, dan foto, caption, serta isian lain tetap ada.
+- Pesan koneksi terputus kini berbahasa Indonesia di semua formulir publik. Sebelumnya yang tampil pesan bawaan peramban dalam bahasa Inggris.
+- Unggahan tidak lagi langsung gagal saat perangkat sekejap offline, misalnya ketika berpindah dari WiFi ke data seluler. Pengirimannya dicoba lagi otomatis selama hampir 40 detik, termasuk untuk berkas kecil yang sebelumnya hanya dicoba sekali.
+- Menekan Kirim lagi setelah unggahan besar terputus kini melanjutkan dari potongan terakhir. Sebelumnya mulai lagi dari nol.
+- Koneksi yang putus tepat saat Pin disimpan tidak lagi membuat berkasnya diunggah ulang atau Pin-nya tersimpan dua kali.
+- Unggahan tidak lagi berhenti selamanya ketika sambungannya mati diam-diam. Setelah satu menit tanpa kemajuan, pengirimannya dicoba lagi.
+- Pesan unggahan membedakan koneksi yang putus, penyimpanan yang sedang sibuk, dan kuota penyimpanan situs yang habis.
 - Pengaturan situs dinormalkan setiap kali dibaca dari cache. Cache yang masih berisi data versi sebelumnya tidak lagi membuat halaman gagal dimuat setelah pembaruan.
 - Setelah memilih item di menu kalender, fokus keyboard kembali ke tombol pemicu alih-alih hilang ke awal halaman.
 - Peramban yang belum punya encoder WebP untuk canvas tidak lagi menyimpan hasil edit atau normalisasi foto sebagai PNG lossless berukuran besar. Sumber JPEG kini disimpan sebagai JPEG, sedangkan sumber yang bisa transparan tetap PNG.

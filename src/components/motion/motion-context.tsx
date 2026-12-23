@@ -15,15 +15,17 @@ import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { GraphicsProvider } from "@/components/3d/graphics-provider";
 import { LazyMotion, MotionConfig } from "motion/react";
-
-const loadMotionFeatures = () =>
-  import("./motion-features").then((mod) => mod.default);
 import { getAppTabs, type AppTabSlot } from "@/lib/navigation/app-routes";
+import { loadUntilReady } from "@/lib/utils/on-demand";
 import { getRouteMotion, type RouteMotionKind } from "./route-motion";
 import { useDepthPointer } from "./use-depth-pointer";
 import { useGlobalLiquidJelly } from "./use-global-liquid-jelly";
 import { useTriggerOriginTracker } from "./trigger-origin";
 import { useSpatial4DRuntime } from "./spatial-4d";
+
+/** Tanpa ini, elemen yang masuk dengan animasi tetap transparan. */
+const loadMotionFeatures = () =>
+  loadUntilReady(() => import("./motion-features").then((mod) => mod.default));
 
 interface RouteHistoryEntry {
   path: string;

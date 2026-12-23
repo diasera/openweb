@@ -44,7 +44,7 @@ import { LiquidPillScrubber } from "@/components/ui/liquid-pill-scrubber";
 import { SkeletonEditor, SkeletonScreen } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { requestJson } from "@/lib/api/client";
-import { uploadManagedImageDirect } from "@/lib/uploads/form-images";
+import { uploadFile } from "@/lib/uploads/client";
 import {
   CALLOUT_LABELS,
   CALLOUT_TONES,
@@ -250,7 +250,7 @@ export function RichEditor({
   async function uploadAndInsertImage(file: File, signal: AbortSignal) {
     const validation = validateImageFile(file);
     if (!validation.ok) throw new Error(validation.error);
-    const ticket = await uploadManagedImageDirect("blog-inline", file);
+    const { ticket } = await uploadFile("blog-inline", file);
     if (signal.aborted) return;
     const data = await requestJson<{ url?: string }>(
       "/api/blog-image",

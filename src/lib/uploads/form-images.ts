@@ -4,21 +4,7 @@ import {
   isManagedImageKind,
   type ManagedImageKind,
 } from "@/lib/assets/managed-image-specs";
-import { requestSignedUpload, uploadFileDirectly } from "./client";
-
-/**
- * Unggah satu gambar terkelola admin langsung ke Supabase Storage via signed
- * URL / TUS dan kembalikan token tiket untuk diverifikasi di Server Action
- * atau Route Handler. Byte gambar tidak pernah melewati Server Action.
- */
-export async function uploadManagedImageDirect(
-  kind: ManagedImageKind,
-  file: File,
-): Promise<string> {
-  const signed = await requestSignedUpload(kind, file);
-  await uploadFileDirectly(file, signed);
-  return signed.ticket;
-}
+import { uploadFile } from "./client";
 
 /**
  * Temukan seluruh input file milik ImageField di dalam form, unggah gambar
@@ -57,7 +43,7 @@ export async function prepareFormManagedImageTickets(
   const tickets = await Promise.all(
     pending.map(async (item) => ({
       name: item.name,
-      ticket: await uploadManagedImageDirect(item.kind, item.file),
+      ticket: (await uploadFile(item.kind, item.file)).ticket,
     })),
   );
   for (const item of tickets) {

@@ -18,6 +18,7 @@ import { MessageSquareHeart, Sparkles, type LucideIcon } from "lucide-react";
 import { MotionLink, useLiquidJelly, useLiquidScrub } from "@/components/motion";
 import { CrystalGlass } from "@/components/ui/crystal-glass";
 import type { MetaballOrbAction } from "@/components/ui/liquid-metaball";
+import { onDemand } from "@/components/ui/on-demand";
 import {
   DESTINATION_ICONS,
   destinationIcon,
@@ -26,12 +27,14 @@ import { useViewportMode } from "@/lib/hooks/use-viewport-mode";
 import { getActiveAppTabIndex, type AppTab } from "@/lib/navigation/app-routes";
 import { cn } from "@/lib/utils/cn";
 
-const LiquidMetaballMenu = dynamic(
-  () =>
-    import("@/components/ui/liquid-metaball").then(
-      (mod) => mod.LiquidMetaballMenu,
-    ),
-  { ssr: false },
+const LiquidMetaballMenu = onDemand(() =>
+  dynamic(
+    () =>
+      import("@/components/ui/liquid-metaball").then(
+        (mod) => mod.LiquidMetaballMenu,
+      ),
+    { ssr: false },
+  ),
 );
 
 const CreateIcon = DESTINATION_ICONS["/buat"];
@@ -195,6 +198,10 @@ function MobileTabBar({ tabs }: { tabs: readonly AppTab[] }) {
         <LiquidMetaballMenu
           open={metaballOpen}
           onClose={() => openMetaball(false)}
+          onLoadFailed={() => {
+            setMetaballOpen(false);
+            setMetaballMounted(false);
+          }}
           actions={metaballActions}
           ariaLabel="Aksi cepat cair"
         />

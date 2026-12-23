@@ -23,6 +23,7 @@ import { StoryShareButton } from "@/components/public/story-share-button";
 import { memberProfilePath } from "@/lib/members/slug";
 import type { MemberRow } from "@/lib/types/database";
 import { cn } from "@/lib/utils/cn";
+import { loadOnDemand } from "@/lib/utils/on-demand";
 import { formatSiteDate } from "@/lib/utils/time";
 
 export interface MemberPassData {
@@ -98,7 +99,7 @@ export function MemberPassModal({
     if (downloadingPng) return;
     setDownloadingPng(true);
     try {
-      const { downloadStoryCardPng } = await import("@/lib/story-card");
+      const { downloadStoryCardPng } = await loadOnDemand(() => import("@/lib/story-card"));
       await downloadStoryCardPng(memberStorySpec);
       toast.success("Kartu ID Digital PNG diunduh");
     } catch (error) {

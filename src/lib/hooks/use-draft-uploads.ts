@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { requestSignedUpload, uploadFileDirectly } from "@/lib/uploads/client";
+import { uploadFile } from "@/lib/uploads/client";
 import type { SignedUpload } from "@/lib/uploads/types";
 import { mapWithConcurrency } from "@/lib/utils/concurrency";
 
@@ -15,9 +15,9 @@ export interface DraftUploadItem {
 /**
  * Unggah langsung beberapa file media ke Storage (Buat Pin & Edit postingan):
  * progres per item + total, dan file yang sudah terkirim diingat (tiket
- * berlaku 2 jam) sehingga kirim ulang hanya mengunggah sisanya sebelum
- * finalisasi diulang. Panggil `forget()` setelah finalisasi berhasil atau
- * ditolak permanen.
+ * berlaku 2 jam) sehingga kirim ulang hanya mengunggah sisanya, dan berkas
+ * besar yang terputus dilanjutkan, sebelum finalisasi diulang. Panggil
+ * `forget()` setelah finalisasi berhasil atau ditolak permanen.
  */
 export function useDraftUploads() {
   const uploadedRef = useRef(new Map<File, SignedUpload>());
@@ -42,10 +42,9 @@ export function useDraftUploads() {
         report(item.id, item.file.size, 100);
         return cached;
       }
-      const upload = await requestSignedUpload("media", item.file);
-      await uploadFileDirectly(item.file, upload, ({ sent: bytes, percentage }) => {
-        report(item.id, bytes, percentage);
-      });
+      const upload = await uploadFile("media", item.file, ({ sent: bytes, percentage }) =>
+        report(item.id, bytes, percentage),
+      );
       uploadedRef.current.set(item.file, upload);
       return upload;
     });

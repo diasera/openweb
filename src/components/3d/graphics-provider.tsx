@@ -10,14 +10,16 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { onDemand } from "@/components/ui/on-demand";
 import { useAppearancePrefs } from "@/lib/appearance";
 import { useViewportMode } from "@/lib/hooks/use-viewport-mode";
 import { networkConnection, prefersSaveData } from "@/lib/utils/network";
 import { createScrollFrameBudget } from "./math";
 
-const LiquidBackdrop = dynamic(
-  () => import("../public/liquid-backdrop").then((mod) => mod.LiquidBackdrop),
-  { ssr: false },
+const LiquidBackdrop = onDemand(() =>
+  dynamic(() => import("../public/liquid-backdrop").then((mod) => mod.LiquidBackdrop), {
+    ssr: false,
+  }),
 );
 
 const LIGHT_MEDIA =
@@ -122,7 +124,13 @@ export function GraphicsProvider({ children }: { children: ReactNode }) {
 
   return (
     <GraphicsContext value={{ enabled, lite, backdropReady: desktop && status === "ready", reportFailure }}>
-      {desktop && <LiquidBackdrop onReady={reportReady} onUnavailable={reportFailure} />}
+      {desktop && (
+        <LiquidBackdrop
+          onReady={reportReady}
+          onUnavailable={reportFailure}
+          whenFailed={null}
+        />
+      )}
       {children}
     </GraphicsContext>
   );
